@@ -1,0 +1,118 @@
+using Microsoft.AspNetCore.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using TrueCommerce.Api.Application;
+using TrueCommerce.Api.Infrastructure;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddOpenApi();
+builder.Services.AddControllers().AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.PropertyNamingPolicy = null;
+    options.JsonSerializerOptions.DictionaryKeyPolicy = null;
+});
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Web", policy =>
+    {
+        policy
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowAnyOrigin();
+    });
+});
+
+builder.Services.AddDbContext<TrueCommerceDbContext>(options =>
+{
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+        ?? "Server=localhost\\SQLEXPRESS;Database=TrueCommerce;Trusted_Connection=True;TrustServerCertificate=True";
+    options.UseSqlServer(connectionString);
+});
+
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.PropertyNamingPolicy = null;
+    options.SerializerOptions.DictionaryKeyPolicy = null;
+});
+
+builder.Services.AddSingleton(OperationalCatalog.Create());
+builder.Services.AddSingleton<SystemLogStream>();
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapGet("/swagger", () => Results.Content("""
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TrueCommerce.Api Swagger</title>
+    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
+    <style>
+      body { margin: 0; background: #f4f6f8; }
+      #swagger-ui { max-width: 1400px; margin: 0 auto; }
+    </style>
+  </head>
+  <body>
+    <div id="swagger-ui"></div>
+    <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+    <script>
+      window.ui = SwaggerUIBundle({
+        url: '/openapi/v1.json',
+        dom_id: '#swagger-ui',
+        deepLinking: true,
+        presets: [SwaggerUIBundle.presets.apis],
+        layout: 'BaseLayout'
+      });
+    </script>
+  </body>
+</html>
+""", "text/html")).ExcludeFromDescription();
+}
+
+app.UseCors("Web");
+
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<TrueCommerceDbContext>();
+    var logStream = scope.ServiceProvider.GetRequiredService<SystemLogStream>();
+
+    try
+    {
+        dbContext.Database.Migrate();
+        logStream.Append("Information", "Startup", "Database migration succeeded or no changes were required.");
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning(ex, "Database migration could not be applied at startup.");
+        logStream.Append("Warning", "Startup", "Database migration could not be applied at startup.");
+    }
+}
+
+app.MapGet("/health", () => Results.Ok(new { Status = "Healthy", Service = "TrueCommerce.Api" }))
+    .WithName("GetHealth");
+
+app.MapGet("/system/logs", (SystemLogStream logStream) =>
+    Results.Ok(logStream.Snapshot()))
+    .WithName("GetSystemLogs");
+
+app.MapGet("/system/logs/stream", async (HttpContext context, SystemLogStream logStream) =>
+{
+    context.Response.Headers.Append("Content-Type", "text/event-stream");
+    context.Response.Headers.Append("Cache-Control", "no-cache");
+    context.Response.Headers.Append("X-Accel-Buffering", "no");
+
+    await foreach (var entry in logStream.StreamAsync(context.RequestAborted))
+    {
+        await context.Response.WriteAsync($"data: {System.Text.Json.JsonSerializer.Serialize(entry)}\n\n");
+        await context.Response.Body.FlushAsync(context.RequestAborted);
+    }
+})
+.ExcludeFromDescription();
+
+app.MapControllers();
+
+app.Run();

@@ -1,0 +1,8 @@
+local.secrets.json
+logs/
+src/TrueCommerce.Api/bin/
+src/TrueCommerce.Api/obj/
+src/TrueCommerce.Web/node_modules/
+src/TrueCommerce.Web/dist/
+tests/TrueCommerce.Tests/bin/
+tests/TrueCommerce.Tests/obj/
