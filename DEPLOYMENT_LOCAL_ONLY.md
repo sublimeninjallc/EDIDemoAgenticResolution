@@ -1,8 +1,8 @@
 # LOCAL DEPLOYMENT GUIDE
-## Docker + SQL Server (No Production Deployment)
+## Docker + Local SQL Server (No Production Deployment)
 
-**Deployment Strategy:** Local Docker only  
-**Database:** SQL Server 2022 (containerized)  
+**Deployment Strategy:** React + API in Docker; SQL Server on local machine  
+**Database:** SQL Server (SUBLIMENINJA\SQLEXPRESS on host machine)  
 **Status:** Ready to launch immediately
 
 ---
@@ -28,36 +28,45 @@ docker-compose --version
 # Expected: Docker 20.10+ and Docker Compose 2.0+
 ```
 
-### Step 2: Launch Full Stack
+### Step 2: Verify Local SQL Server is Running
+```bash
+# Make sure SQLEXPRESS is running on your local machine
+# SQL Server should be listening on 127.0.0.1\SQLEXPRESS
+
+# Test connection locally
+sqlcmd -S localhost\SQLEXPRESS -U sa -Q "SELECT @@VERSION"
+```
+
+### Step 3: Launch Docker Services
 ```bash
 cd /path/to/TrueCommerce/Solution
 
-# Build and start all services
+# Build and start React + API containers
 docker-compose up --build
 
-# Wait for SQL Server health check (~30 seconds)
-# Look for: "sqlserver is healthy" in logs
+# Wait for services to start (~30 seconds)
+# Look for: "Now listening on: http://[::]:5000" in logs
 ```
 
-### Step 3: Verify Services Are Running
+### Step 4: Verify Services Are Running
 ```bash
 # In another terminal
 docker ps
 
-# Expected: 3 containers running
-# - truecommerce-sqlserver (SQL Server 2022)
-# - truecommerce-api (API service)
-# - truecommerce-web (React UI)
+# Expected: 2 containers running
+# - truecommerce-api (API service, port 5000)
+# - truecommerce-web (React UI, port 3000)
+# - SQL Server: running on local machine (not in Docker)
 ```
 
-### Step 4: Access the Platform
+### Step 5: Access the Platform
 
 | Component | URL | Purpose |
 |-----------|-----|---------|
 | **Dashboard** | http://localhost:3000 | React UI |
 | **API** | http://localhost:5000 | REST endpoints |
 | **Swagger** | http://localhost:5000/swagger | API documentation |
-| **SQL Server** | localhost:1433 | Database (sa/YourStrong@Password123) |
+| **SQL Server** | localhost\SQLEXPRESS | Database on local machine (sa/YourStrong@Password123) |
 
 ---
 
@@ -77,52 +86,58 @@ Expected: React dashboard loads with overview, partners, events, anomalies secti
 
 ### Test Database
 ```bash
-# Connect to SQL Server
-# Host: localhost:1433
+# Connect to local SQL Server SQLEXPRESS
+# Host: localhost\SQLEXPRESS (or SUBLIMENINJA\SQLEXPRESS)
 # User: sa
 # Password: YourStrong@Password123
 # Database: TrueCommerce
 
-# Verify tables exist
-SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES
+# Using sqlcmd
+sqlcmd -S localhost\SQLEXPRESS -U sa -P "YourStrong@Password123" -d TrueCommerce
+1> SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES
+2> GO
 ```
 
 ---
 
-## 📋 DOCKER DEPLOYMENT ARCHITECTURE
+## 📋 DEPLOYMENT ARCHITECTURE
 
 ```
-┌─────────────────────────────────────┐
-│      Docker Compose Network         │
-├─────────────────────────────────────┤
-│                                     │
-│  ┌──────────────────────────────┐   │
-│  │  SQL Server 2022 Container   │   │
-│  │  Port: 1433                  │   │
-│  │  Volume: sqlserver_data      │   │
-│  │  Health: Checking every 10s  │   │
-│  └──────────────────────────────┘   │
-│           ↑                          │
-│     depends_on                       │
-│      (healthy)                       │
-│           ↓                          │
-│  ┌──────────────────────────────┐   │
-│  │  TrueCommerce API Container  │   │
-│  │  Port: 5000                  │   │
-│  │  Base: dotnet/aspnet:10.0.0  │   │
-│  │  Non-root user: dotnetuser   │   │
-│  └──────────────────────────────┘   │
-│           ↑                          │
-│     depends_on                       │
-│           ↓                          │
-│  ┌──────────────────────────────┐   │
-│  │  React UI Container          │   │
-│  │  Port: 3000                  │   │
-│  │  Base: node:20-alpine        │   │
-│  │  API URL: http://api:5000    │   │
-│  └──────────────────────────────┘   │
-│                                     │
-└─────────────────────────────────────┘
+┌──────────────────────────────────────────────┐
+│           Docker Compose Network             │
+│                                              │
+│  ┌────────────────────────────────────────┐  │
+│  │  TrueCommerce API Container            │  │
+│  │  Port: 5000                            │  │
+│  │  Base: dotnet/aspnet:8.0                │  │
+│  │  Non-root user: dotnetuser             │  │
+│  │                                        │  │
+│  │  Connection: 172.17.0.1:1433           │  │
+│  │  (Docker gateway to local SQL Server)  │  │
+│  └────────────────────────────────────────┘  │
+│           ↑                                   │
+│     Depends on API                           │
+│           ↓                                   │
+│  ┌────────────────────────────────────────┐  │
+│  │  React UI Container                    │  │
+│  │  Port: 3000                            │  │
+│  │  Base: node:20-alpine                  │  │
+│  │  API URL: http://api:5000              │  │
+│  └────────────────────────────────────────┘  │
+│                                              │
+└──────────────────────────────────────────────┘
+           ↓ (via Docker gateway)
+┌──────────────────────────────────────────────┐
+│      LOCAL MACHINE (HOST OS)                 │
+│                                              │
+│  SQL Server SQLEXPRESS                       │
+│  Instance: SUBLIMENINJA\SQLEXPRESS           │
+│  Port: 1433 (TCP/IP)                         │
+│  Database: TrueCommerce                      │
+│                                              │
+│  Connection from Docker: 172.17.0.1:1433    │
+│  Connection from host: localhost\SQLEXPRESS │
+└──────────────────────────────────────────────┘
 ```
 
 ---
@@ -284,27 +299,31 @@ WHERE ProcessedAtUtc > DATEADD(HOUR, -1, GETUTCDATE())
 
 ## 🚨 TROUBLESHOOTING
 
-### SQL Server Won't Start
+### SQL Server Won't Connect
 ```bash
-# Check Docker memory
-docker info | grep Memory
+# Verify SQLEXPRESS is running on your local machine
+sqlcmd -S localhost\SQLEXPRESS -U sa -Q "SELECT @@VERSION"
 
-# Need at least 4GB
-# Docker Desktop → Preferences → Resources → Memory: 4GB+
+# If it fails:
+# 1. Open SQL Server Configuration Manager
+# 2. Enable TCP/IP protocol for SQLEXPRESS
+# 3. Restart the service
 
-# Check logs
-docker-compose logs sqlserver
+# From Docker perspective:
+# - API container connects to 172.17.0.1:1433 (Docker gateway to host)
+# - Make sure SQL Server is listening on TCP/IP (default is named pipes)
 ```
 
 ### API Can't Connect to Database
 ```bash
-# Verify SQL Server is healthy
-docker-compose logs sqlserver
-# Should see: "SQL Server is now ready for client connections"
+# Check API logs
+docker-compose logs api | grep -i "connection\|error\|migrate"
 
-# Check connection string
-# Should be: Server=sqlserver;Database=TrueCommerce;...
-# NOT: Server=localhost (use service name in compose network)
+# Connection string should be:
+# Server=172.17.0.1,1433;Database=TrueCommerce;User Id=sa;Password=YourStrong@Password123;
+
+# Verify API can reach host:
+# (API uses Docker gateway IP 172.17.0.1 to reach host's SQL Server on port 1433)
 ```
 
 ### Port Already in Use
