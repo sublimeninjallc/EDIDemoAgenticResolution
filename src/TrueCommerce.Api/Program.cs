@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Serilog;
+using Serilog.Formatting.Compact;
 using TrueCommerce.Api.Application;
 using TrueCommerce.Api.Application.Agents;
 using TrueCommerce.Api.Application.Broadcasting;
@@ -14,6 +16,10 @@ using TrueCommerce.Api.Infrastructure.Repositories;
 using TrueCommerce.Api.Infrastructure.Resilience;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Configure Serilog for structured logging with rolling daily files
+var logDirectory = Path.Combine(AppContext.BaseDirectory, "logs");
+Directory.CreateDirectory(logDirectory);
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
@@ -130,6 +136,25 @@ builder.Services.AddSingleton<IEventBroadcaster>(provider =>
         provider.GetRequiredService<OperationalCatalog>(),
         provider.GetRequiredService<SystemLogStream>(),
         provider.GetRequiredService<IHttpClientFactory>());
+});
+
+// Configure Serilog for structured logging with rolling daily files and UI streaming
+builder.Host.UseSerilog((context, serviceProvider, loggerConfig) =>
+{
+    var logStream = serviceProvider.GetRequiredService<SystemLogStream>();
+
+    loggerConfig
+        .MinimumLevel.Information()
+        .WriteTo.Console()
+        .WriteTo.File(
+            path: Path.Combine(logDirectory, "truecommerce-.log"),
+            rollingInterval: RollingInterval.Day,
+            outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}",
+            retainedFileCountLimit: 14)
+        .WriteTo.Sink(new SystemLogStreamSink(logStream))
+        .Enrich.FromLogContext()
+        .Enrich.WithMachineName()
+        .Enrich.WithEnvironmentName();
 });
 
 var app = builder.Build();
