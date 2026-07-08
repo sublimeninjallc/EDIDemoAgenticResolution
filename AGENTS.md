@@ -218,8 +218,17 @@ TrueCommerce.Solution/
 3. **GitHub-first** - Create detailed issue BEFORE starting work
 4. **One issue = One commit** - Each GitHub issue gets one feature branch
 5. **Close on merge** - Issue closes when committed and tests pass
-6. **No approval loops** - Just execute with discipline per CLAUDE.md
+6. **No approval loops** - Just execute with discipline per AGENTS.md
 7. **Remove noise** - Refine/clean code before committing (no debug code, unused vars, etc.)
+8. **ROOT FOLDER DISCIPLINE** - Only essential files in root:
+   - `docker-compose.yml` (deployment config)
+   - `README.md` (project overview)
+   - `.gitignore` (version control rules)
+   - `AGENTS.md` (this rules file)
+   - `Dockerfile` (container build)
+   - `.github/workflows/*` (CI/CD pipelines)
+   - **ALL other files → `Implementation/` subfolder**
+   - **NEVER create unnecessary documentation/scripts in root**
 
 ### The Loop
 ```

@@ -1,0 +1,179 @@
+================================================================================
+        SQL SERVER TCP/IP CONFIGURATION FOR DOCKER - QUICK START
+================================================================================
+
+CURRENT ISSUE:
+Docker containers CANNOT connect to local SQL Server because TCP/IP is disabled
+
+CURRENT STATUS:
+  SQL Server Service:     RUNNING (MSSQL$SQLEXPRESS01)
+  SQL Server Browser:     STOPPED (needs to be started)
+  TCP/IP Protocol:        DISABLED (Enabled = 0) <-- MAIN ISSUE
+  TCP Port Configuration: NOT SET (using dynamic ports)
+  Windows Firewall:       ENABLED (no rules for port 1433)
+
+================================================================================
+                           QUICK START (5 MINUTES)
+================================================================================
+
+CRITICAL REQUIREMENT:
+You must run these scripts as Administrator. Windows will not allow registry
+modifications without admin privileges.
+
+STEP 1: Run TCP/IP Configuration Script
+========================================
+1. Right-click PowerShell
+2. Select "Run as Administrator"
+3. Navigate to: C:\Users\SublimeNinjaUser\Desktop\TrueCommerce\Solution
+4. Run: .\Enable-SQLServerTCP-IP.ps1
+5. Wait for it to complete (you'll see green checkmarks for success)
+
+STEP 2: Configure Windows Firewall
+===================================
+1. In the same Administrator PowerShell window, run:
+   .\Add-SQLServerFirewallRule.ps1
+2. Wait for firewall rules to be created
+
+STEP 3: Test the Configuration
+===============================
+1. In PowerShell (doesn't need admin), run:
+   .\Test-SQLServerConnectivity.ps1
+2. Verify all tests pass (green checkmarks)
+
+STEP 4: Update Your Docker API Connection String
+==================================================
+Use this connection string in your Docker containers:
+  Server=host.docker.internal,1433;Trusted_Connection=true;
+
+================================================================================
+                            ALTERNATIVE METHOD
+================================================================================
+If you want to run all scripts at once:
+1. Right-click RunScriptsAsAdmin.bat
+2. Select "Run as Administrator"
+3. Follow the prompts
+
+================================================================================
+                              MANUAL VERIFICATION
+================================================================================
+
+After running the scripts, manually verify using SQL Server Configuration Manager:
+
+1. Open "SQL Server Configuration Manager"
+2. Go to: SQL Server Network Configuration → Protocols for SQLEXPRESS01
+3. Verify TCP/IP is Enabled
+4. Right-click TCP/IP → Properties
+5. In the IP Addresses tab:
+   - Scroll down to IPAll
+   - TCP Port should be: 1433
+   - TCP Dynamic Ports should be: (empty)
+
+================================================================================
+                              TROUBLESHOOTING
+================================================================================
+
+Q: Scripts say "Access Denied"
+A: You must run as Administrator. Right-click PowerShell and select
+   "Run as Administrator"
+
+Q: Connection timeout after running scripts
+A: Check that SQL Server Browser is running:
+   Get-Service SQLBrowser | Select-Object Status
+
+   If stopped, start it manually:
+   Start-Service SQLBrowser
+
+Q: "Named Pipes Provider: Could not open a connection to SQL Server"
+A: This means TCP/IP is still not enabled. Re-run Enable-SQLServerTCP-IP.ps1
+   and make sure you see the green checkmark for "TCP/IP protocol enabled"
+
+Q: Docker container still can't connect
+A: 1. Verify port 1433 is listening:
+      netstat -ano | findstr 1433
+
+   2. Check firewall rules are enabled:
+      Get-NetFirewallRule -DisplayName "*SQL*1433*"
+
+   3. Test from host first:
+      sqlcmd -S localhost,1433 -E
+
+================================================================================
+                              FILES CREATED
+================================================================================
+
+1. Enable-SQLServerTCP-IP.ps1
+   - Main configuration script
+   - Enables TCP/IP protocol
+   - Sets port to 1433
+   - Restarts SQL Server
+   - Includes connectivity tests
+
+2. Add-SQLServerFirewallRule.ps1
+   - Creates firewall rules for port 1433
+   - Inbound and outbound rules
+   - Required for Docker connectivity
+
+3. Test-SQLServerConnectivity.ps1
+   - Comprehensive connectivity test suite
+   - Doesn't require admin privileges
+   - Shows all configuration details
+
+4. RunScriptsAsAdmin.bat
+   - Convenience script to run everything
+   - Right-click > Run as Administrator
+
+5. SQLSERVER_TCP_IP_SETUP.md
+   - Detailed documentation
+   - Troubleshooting guide
+   - Registry reference
+
+6. QUICK_START_GUIDE.txt
+   - This file
+
+================================================================================
+                              NEXT STEPS
+================================================================================
+
+1. Open PowerShell as Administrator
+2. Run: .\Enable-SQLServerTCP-IP.ps1
+3. Run: .\Add-SQLServerFirewallRule.ps1
+4. Run: .\Test-SQLServerConnectivity.ps1
+5. Verify all tests pass
+6. Update your Docker connection strings
+7. Restart Docker containers
+8. Verify Docker can connect to SQL Server
+
+EXPECTED CONNECTION STRING FOR DOCKER:
+  Server=host.docker.internal,1433;Trusted_Connection=true;
+
+================================================================================
+                           EXPECTED OUTCOMES
+================================================================================
+
+After successful configuration, you should see:
+
+From Windows Command Prompt:
+  C:\> sqlcmd -S localhost,1433 -E
+  1> SELECT @@VERSION
+  2> GO
+  [Version info should be displayed]
+
+From Docker Container:
+  root@container:/app# sqlcmd -S host.docker.internal,1433 -E
+  1> SELECT @@VERSION
+  2> GO
+  [Version info should be displayed]
+
+From C# Application:
+  var connection = "Server=host.docker.internal,1433;Trusted_Connection=true;";
+  using (var conn = new SqlConnection(connection))
+  {
+      conn.Open();
+      // Successfully connected!
+  }
+
+================================================================================
+
+For detailed information, see: SQLSERVER_TCP_IP_SETUP.md
+
+Need help? Run: Get-Help .\Enable-SQLServerTCP-IP.ps1 -Detailed

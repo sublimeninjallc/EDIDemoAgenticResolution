@@ -26,6 +26,9 @@ RUN groupadd -r dotnetuser && useradd -r -g dotnetuser dotnetuser
 # Copy published files from builder
 COPY --from=builder /app/publish .
 
+# Create logs directory and set permissions for non-root user
+RUN mkdir -p /app/logs && chown -R dotnetuser:dotnetuser /app/logs
+
 # Health check - verify API endpoint is responding
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
     CMD curl -f http://localhost:5000/health || exit 1
