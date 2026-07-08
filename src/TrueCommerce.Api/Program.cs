@@ -53,6 +53,9 @@ builder.Services.AddSingleton<DatabaseOperationLogger>();
 builder.Services.AddScoped<TriagedEventRepository>();
 builder.Services.AddScoped<ResolutionTraceRepository>();
 
+// Register data reset service for testing
+builder.Services.AddScoped<ResetDataService>();
+
 // Register HTTP client for EventBroadcaster
 builder.Services.AddHttpClient("TrueCommerceApi", client =>
 {

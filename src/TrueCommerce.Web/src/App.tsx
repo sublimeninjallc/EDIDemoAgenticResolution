@@ -82,6 +82,15 @@ type AnomalyResolutionResponse = {
   Confidence: number
 }
 
+type AgentAction = {
+  Id: string
+  ToolName: string
+  Status: string
+  ExecutedAtUtc: string
+  DurationMs: number
+  Result: Record<string, unknown>
+}
+
 type DashboardState = {
   Health: HealthResponse | null
   Partners: PartnerProfile[]
@@ -112,10 +121,11 @@ const navigation = [
   { label: 'Overview', icon: LayoutDashboard },
   { label: 'Partners', icon: BookOpen },
   { label: 'Events', icon: Activity },
-  { label: 'Logs', icon: Activity, group: 'reference' },
+  { label: 'Anomalies', icon: AlertTriangle },
+  { label: 'Resolution Trace', icon: Sparkles },
+  { label: 'Operation Logs', icon: Activity, group: 'reference' },
   { label: 'API Docs', icon: BookOpen, group: 'reference' },
   { label: 'Documentation', icon: BookOpen, group: 'reference' },
-  { label: 'Anomalies', icon: AlertTriangle, group: 'reference' },
 ]
 
 const API_BASE_URL = import.meta.env.REACT_APP_API_URL || `${window.location.protocol}//${window.location.hostname}:5097`
@@ -169,6 +179,15 @@ export default function App() {
   const [toasts, setToasts] = useState<Toast[]>([])
   const [workflowStep, setWorkflowStep] = useState<'idle' | 'generate' | 'orchestrate' | 'resolve'>('idle')
   const [selectedAnomalyId, setSelectedAnomalyId] = useState<string | null>(null)
+
+  // Pagination state
+  const [logsPage, setLogsPage] = useState(1)
+  const [logsPageSize, setLogsPageSize] = useState(10)
+  const [resolutionPage, setResolutionPage] = useState(1)
+  const [resolutionPageSize, setResolutionPageSize] = useState(20)
+
+  // Agent actions state
+  const [agentActions, setAgentActions] = useState<AgentAction[]>([])
 
   function addLog(message: string, details?: Record<string, string>) {
     const timestamp = new Date().toLocaleTimeString()
@@ -413,6 +432,9 @@ export default function App() {
         timestamp: new Date().toLocaleTimeString()
       })
       setActionState((current) => ({ ...current, Resolution: response }))
+
+      // Load agent actions (what tools were called)
+      await loadAgentActions(anomaly.Id)
     } catch (error) {
       removeToast(toastId)
       setErrorMessage(error instanceof Error ? error.message : 'Resolution failed')
@@ -422,6 +444,16 @@ export default function App() {
         anomaly: anomaly.Title,
         timestamp: new Date().toLocaleTimeString()
       })
+    }
+  }
+
+  async function loadAgentActions(anomalyId: string) {
+    try {
+      const actions = await apiGet<AgentAction[]>(`/operational/anomalies/${anomalyId}/agent-actions`)
+      setAgentActions(actions)
+    } catch (error) {
+      console.error('Failed to load agent actions:', error)
+      setAgentActions([])
     }
   }
 
@@ -751,128 +783,41 @@ export default function App() {
             )}
           </div>
 
-          {/* BOTTOM ROW: Resolution Trace (Full Width) */}
-          <article className="panel resolution-trace-section">
-            <div className="panel-heading">
-              <h2>
-                <Activity size={18} />
-                Resolution Trace
-                <span className="tooltip-icon" title="Step-by-step log of resolution workflow: what happened, when, and outcomes.">
-                  <HelpCircle size={16} />
-                </span>
-              </h2>
-              <span className={`badge ${loadState}`}>{loadState}</span>
-            </div>
-            <div className="resolution-trace">
-              {resolutionLogs.length === 0 ? (
-                <p className="log-empty">Classify events to view resolution steps</p>
-              ) : (
-                resolutionLogs.map((log, idx) => {
-                  let logClass = 'log-line'
-                  let display: React.ReactNode = log
-
-                  try {
-                    const parsed = JSON.parse(log)
-                    if (parsed.message) {
-                      if (parsed.message.includes('✓')) logClass += ' log-success'
-                      else if (parsed.message.includes('✗')) logClass += ' log-error'
-                      else if (parsed.message.includes('→')) logClass += ' log-info'
-
-                      display = (
-                        <div className="log-entry">
-                          <div className="log-header">
-                            <span className="step-message">{parsed.message}</span>
-                          </div>
-                          <div className="log-details">
-                            {Object.entries(parsed).map(([key, val]) =>
-                              key !== 'message' && key !== 'timestamp' ? (
-                                <div key={key} className="log-detail-row">
-                                  <span className="log-key">{key}:</span>
-                                  <span className="log-value">{String(val)}</span>
-                                </div>
-                              ) : null
-                            )}
-                            {parsed.timestamp && (
-                              <div className="log-detail-row">
-                                <span className="log-key">timestamp:</span>
-                                <span className="log-value">{parsed.timestamp}</span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )
-                    }
-                  } catch (e) {
-                    if (log.includes('✓')) logClass += ' log-success'
-                    else if (log.includes('✗')) logClass += ' log-error'
-                    else if (log.includes('→')) logClass += ' log-info'
-                  }
-
-                  return (
-                    <div key={idx} className={logClass}>{display}</div>
-                  )
-                })
-              )}
-            </div>
-          </article>
         </section>
         )}
 
-        <section className={`content-grid ${activeSection === 'Partners' ? '' : 'compact-hide'}`}>
-          <article className="panel">
-            <div className="panel-heading">
-              <h2>Partners</h2>
-              <span className="subtle">Operational catalog</span>
-            </div>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Partner</th>
-                    <th>Tier</th>
-                    <th>Source</th>
-                    <th>Cadence</th>
-                    <th>Status</th>
+        <section className={`panel ${activeSection === 'Partners' ? '' : 'compact-hide'}`}>
+          <div className="panel-heading">
+            <h2>Partners</h2>
+            <span className="subtle">Operational catalog ({dashboard.Partners.length} partners)</span>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Partner</th>
+                  <th>Tier</th>
+                  <th>Source</th>
+                  <th>Cadence</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dashboard.Partners.map((partner) => (
+                  <tr key={partner.Id}>
+                    <td>
+                      <strong>{partner.PartnerName}</strong>
+                      <span>{partner.PartnerCode}</span>
+                    </td>
+                    <td>{partner.PartnerTier}</td>
+                    <td>{partner.SourceSystem}</td>
+                    <td>{partner.ExpectedCadence}</td>
+                    <td>{partner.IsActive ? 'Active' : 'Inactive'}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {dashboard.Partners.map((partner) => (
-                    <tr key={partner.Id}>
-                      <td>
-                        <strong>{partner.PartnerName}</strong>
-                        <span>{partner.PartnerCode}</span>
-                      </td>
-                      <td>{partner.PartnerTier}</td>
-                      <td>{partner.SourceSystem}</td>
-                      <td>{partner.ExpectedCadence}</td>
-                      <td>{partner.IsActive ? 'Active' : 'Inactive'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </article>
-
-          <article className="panel">
-            <div className="panel-heading">
-              <h2>Anomalies</h2>
-              <span className="subtle">Current working set</span>
-            </div>
-            <div className="stack">
-              {dashboard.Anomalies.map((anomaly) => (
-                <div className="list-item" key={anomaly.Id}>
-                  <div className="list-item-main">
-                    <strong>{anomaly.Title}</strong>
-                    <p>{anomaly.Summary}</p>
-                  </div>
-                  <div className="pill-row">
-                    <span className={`pill severity-${anomaly.Severity}`}>Severity {anomaly.Severity}</span>
-                    <span className="pill">{anomaly.Status}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </article>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section className={`panel ${activeSection === 'Events' ? '' : 'compact-hide'}`}>
@@ -1031,41 +976,268 @@ export default function App() {
           </div>
         </section>
 
-        <section className={`panel ${activeSection === 'Logs' ? '' : 'compact-hide'}`}>
+        <section className={`panel ${activeSection === 'Operation Logs' ? '' : 'compact-hide'}`}>
           <div className="panel-heading">
             <h2>
-              Operational Logs
+              Operation Logs
               <span className="tooltip-icon" title="Real-time system events: API calls, data operations, errors. Updates every 5 seconds.">
                 <HelpCircle size={16} />
               </span>
             </h2>
-            <span className="subtle">Live system events</span>
+            <span className="subtle">Live system events ({systemLogs.length} total)</span>
           </div>
+
+          {/* Pagination Controls */}
+          {systemLogs.length > 0 && (
+            <div style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e5e7eb', background: '#f9fafb' }}>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                <label style={{ fontSize: '12px', color: '#666' }}>Items per page:</label>
+                <select
+                  value={logsPageSize}
+                  onChange={(e) => {
+                    setLogsPageSize(Number(e.target.value))
+                    setLogsPage(1)
+                  }}
+                  style={{ padding: '4px 8px', fontSize: '12px', border: '1px solid #ddd', borderRadius: '4px' }}
+                >
+                  <option value={5}>5</option>
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                </select>
+              </div>
+              <div style={{ fontSize: '12px', color: '#666' }}>
+                Page {logsPage} of {Math.ceil(systemLogs.length / logsPageSize)}
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  onClick={() => setLogsPage(Math.max(1, logsPage - 1))}
+                  disabled={logsPage === 1}
+                  style={{ padding: '4px 8px', fontSize: '12px', cursor: logsPage === 1 ? 'not-allowed' : 'pointer', opacity: logsPage === 1 ? 0.5 : 1 }}
+                >
+                  ← Previous
+                </button>
+                <button
+                  onClick={() => setLogsPage(Math.min(Math.ceil(systemLogs.length / logsPageSize), logsPage + 1))}
+                  disabled={logsPage >= Math.ceil(systemLogs.length / logsPageSize)}
+                  style={{ padding: '4px 8px', fontSize: '12px', cursor: logsPage >= Math.ceil(systemLogs.length / logsPageSize) ? 'not-allowed' : 'pointer', opacity: logsPage >= Math.ceil(systemLogs.length / logsPageSize) ? 0.5 : 1 }}
+                >
+                  Next →
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="stack">
             {systemLogs.length === 0 ? (
               <p className="focus-copy">No operational logs available yet.</p>
             ) : (
-              systemLogs.reverse().map((log, idx) => (
-                <article className="event-card" key={idx}>
-                  <div className="event-header">
-                    <div>
-                      <strong>{log.Source}</strong>
-                      <p>{log.Message.substring(0, 100)}</p>
+              (() => {
+                const sortedLogs = [...systemLogs].reverse()
+                const startIdx = (logsPage - 1) * logsPageSize
+                const endIdx = startIdx + logsPageSize
+                const paginatedLogs = sortedLogs.slice(startIdx, endIdx)
+
+                return paginatedLogs.map((log, idx) => (
+                  <article className="event-card" key={idx}>
+                    <div className="event-header">
+                      <div>
+                        <strong>{log.Source}</strong>
+                        <p>{log.Message.substring(0, 100)}</p>
+                      </div>
+                      <span className={`pill ${log.Level === 'Error' ? 'severity-3' : log.Level === 'Warning' ? 'severity-2' : 'severity-1'}`}>{log.Level}</span>
                     </div>
-                    <span className={`pill ${log.Level === 'Error' ? 'severity-3' : log.Level === 'Warning' ? 'severity-2' : 'severity-1'}`}>{log.Level}</span>
-                  </div>
-                  <dl className="event-grid">
-                    <div>
-                      <dt>Timestamp</dt>
-                      <dd>{formatUtc(log.TimestampUtc)}</dd>
+                    <dl className="event-grid">
+                      <div>
+                        <dt>Timestamp</dt>
+                        <dd>{formatUtc(log.TimestampUtc)}</dd>
+                      </div>
+                      <div>
+                        <dt>Full Message</dt>
+                        <dd>{log.Message}</dd>
+                      </div>
+                    </dl>
+                  </article>
+                ))
+              })()
+            )}
+          </div>
+        </section>
+
+        <section className={`panel ${activeSection === 'Anomalies' && agentActions.length > 0 ? '' : 'compact-hide'}`}>
+          <div className="panel-heading">
+            <h2>
+              <Activity size={18} />
+              Agent Actions
+              <span className="tooltip-icon" title="Tools invoked by the resolution agent: health checks, tickets, notifications, escalations.">
+                <HelpCircle size={16} />
+              </span>
+            </h2>
+            <span className="subtle">Agent orchestration: {agentActions.length} tool calls</span>
+          </div>
+          <div className="stack">
+            {agentActions.length === 0 ? (
+              <p className="focus-copy">Run resolution to see agent actions</p>
+            ) : (
+              agentActions.map((action) => {
+                const toolLabel = action.ToolName
+                  .replace(/_/g, ' ')
+                  .split(' ')
+                  .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+                  .join(' ')
+
+                return (
+                  <article className="event-card" key={action.Id}>
+                    <div className="event-header">
+                      <div>
+                        <strong>{toolLabel}</strong>
+                        <p>Tool call: {action.ToolName}</p>
+                      </div>
+                      <span className={`pill ${action.Status === 'Completed' ? 'severity-1' : 'severity-3'}`}>
+                        {action.Status}
+                      </span>
                     </div>
-                    <div>
-                      <dt>Full Message</dt>
-                      <dd>{log.Message}</dd>
-                    </div>
-                  </dl>
-                </article>
-              ))
+                    <dl className="event-grid">
+                      <div>
+                        <dt>Duration</dt>
+                        <dd>{action.DurationMs}ms</dd>
+                      </div>
+                      <div>
+                        <dt>Executed At</dt>
+                        <dd>{formatUtc(action.ExecutedAtUtc)}</dd>
+                      </div>
+                    </dl>
+
+                    {Object.keys(action.Result).length > 0 && (
+                      <div style={{ marginTop: '12px', padding: '12px', background: '#f9fafb', borderRadius: '4px', borderLeft: '3px solid #3b82f6' }}>
+                        <strong style={{ fontSize: '12px', color: '#1f2937' }}>Tool Result:</strong>
+                        <dl style={{ fontSize: '12px', marginTop: '8px' }}>
+                          {Object.entries(action.Result).map(([key, value]) => (
+                            <div key={key} style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '8px', marginBottom: '6px' }}>
+                              <dt style={{ fontWeight: 500, color: '#666' }}>{key}:</dt>
+                              <dd style={{ color: '#1f2937', wordBreak: 'break-word' }}>
+                                {typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value)}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </div>
+                    )}
+                  </article>
+                )
+              })
+            )}
+          </div>
+        </section>
+
+        <section className={`panel ${activeSection === 'Resolution Trace' ? '' : 'compact-hide'}`}>
+          <div className="panel-heading">
+            <h2>
+              <Sparkles size={18} />
+              Resolution Trace
+              <span className="tooltip-icon" title="Step-by-step log of resolution workflow: what happened, when, and outcomes.">
+                <HelpCircle size={16} />
+              </span>
+            </h2>
+            <span className="subtle">Agent reasoning and actions ({resolutionLogs.length} steps)</span>
+          </div>
+
+          {/* Pagination Controls */}
+          {resolutionLogs.length > 0 && (
+            <div style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e5e7eb', background: '#f9fafb' }}>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                <label style={{ fontSize: '12px', color: '#666' }}>Items per page:</label>
+                <select
+                  value={resolutionPageSize}
+                  onChange={(e) => {
+                    setResolutionPageSize(Number(e.target.value))
+                    setResolutionPage(1)
+                  }}
+                  style={{ padding: '4px 8px', fontSize: '12px', border: '1px solid #ddd', borderRadius: '4px' }}
+                >
+                  <option value={5}>5</option>
+                  <option value={10}>10</option>
+                  <option value={20}>20</option>
+                  <option value={50}>50</option>
+                </select>
+              </div>
+              <div style={{ fontSize: '12px', color: '#666' }}>
+                Page {resolutionPage} of {Math.ceil(resolutionLogs.length / resolutionPageSize)}
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  onClick={() => setResolutionPage(Math.max(1, resolutionPage - 1))}
+                  disabled={resolutionPage === 1}
+                  style={{ padding: '4px 8px', fontSize: '12px', cursor: resolutionPage === 1 ? 'not-allowed' : 'pointer', opacity: resolutionPage === 1 ? 0.5 : 1 }}
+                >
+                  ← Previous
+                </button>
+                <button
+                  onClick={() => setResolutionPage(Math.min(Math.ceil(resolutionLogs.length / resolutionPageSize), resolutionPage + 1))}
+                  disabled={resolutionPage >= Math.ceil(resolutionLogs.length / resolutionPageSize)}
+                  style={{ padding: '4px 8px', fontSize: '12px', cursor: resolutionPage >= Math.ceil(resolutionLogs.length / resolutionPageSize) ? 'not-allowed' : 'pointer', opacity: resolutionPage >= Math.ceil(resolutionLogs.length / resolutionPageSize) ? 0.5 : 1 }}
+                >
+                  Next →
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="resolution-trace">
+            {resolutionLogs.length === 0 ? (
+              <p className="log-empty">Run resolution workflow to view trace steps</p>
+            ) : (
+              (() => {
+                const startIdx = (resolutionPage - 1) * resolutionPageSize
+                const endIdx = startIdx + resolutionPageSize
+                const paginatedLogs = resolutionLogs.slice(startIdx, endIdx)
+
+                return paginatedLogs.map((log, idx) => {
+                  let logClass = 'log-line'
+                  let display: React.ReactNode = log
+
+                  try {
+                    const parsed = JSON.parse(log)
+                    if (parsed.message) {
+                      if (parsed.message.includes('✓')) logClass += ' log-success'
+                      else if (parsed.message.includes('✗')) logClass += ' log-error'
+                      else if (parsed.message.includes('→')) logClass += ' log-info'
+
+                      display = (
+                        <div className="log-entry">
+                          <div className="log-header">
+                            <span className="step-message">{parsed.message}</span>
+                          </div>
+                          <div className="log-details">
+                            {Object.entries(parsed).map(([key, val]) =>
+                              key !== 'message' && key !== 'timestamp' ? (
+                                <div key={key} className="log-detail-row">
+                                  <span className="log-key">{key}:</span>
+                                  <span className="log-value">{String(val)}</span>
+                                </div>
+                              ) : null
+                            )}
+                            {parsed.timestamp && (
+                              <div className="log-detail-row">
+                                <span className="log-key">timestamp:</span>
+                                <span className="log-value">{parsed.timestamp}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    }
+                  } catch (e) {
+                    if (log.includes('✓')) logClass += ' log-success'
+                    else if (log.includes('✗')) logClass += ' log-error'
+                    else if (log.includes('→')) logClass += ' log-info'
+                  }
+
+                  return (
+                    <div key={idx} className={logClass}>{display}</div>
+                  )
+                })
+              })()
             )}
           </div>
         </section>
