@@ -113,6 +113,7 @@
   flex-direction: column;
   gap: 1.25rem;
   padding: 1.5rem;
+  scrollbar-gutter: stable;
 }
 
 .topbar,
@@ -1239,6 +1240,7 @@ td span {
   grid-column: 1 / -1;
   max-height: 400px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .resolution-trace {
