@@ -123,16 +123,25 @@ The only things that still need to be created are the project files, app depende
 
 ## Execution Guide
 
-When the implementation is present, this README will include:
+**→ [LOCAL_DEPLOYMENT.md](LOCAL_DEPLOYMENT.md)** - Complete setup and run instructions
 
-- prerequisites and local environment setup;
-- exact run commands for the API, UI, and database;
-- how to seed or reset mock data;
-- how to run tests;
-- how to open the API docs and UI;
-- how to use the walkthrough flow end to end;
-- how the GitHub Actions QA gate maps to the local validation steps;
-- how the system docs relate to the implementation.
+Quick start:
+
+```bash
+# Terminal 1: Start API (.NET 8.0)
+cd src/TrueCommerce.Api
+dotnet run
+# Runs on http://localhost:5000
+
+# Terminal 2: Start React UI
+cd src/TrueCommerce.Web
+npm install && npm start
+# Opens http://localhost:3000
+
+# Database: SUBLIMENINJA\SQLEXPRESS (Windows Auth, local)
+```
+
+For prerequisites, troubleshooting, testing, and verification steps, see [LOCAL_DEPLOYMENT.md](LOCAL_DEPLOYMENT.md).
 
 ## Current Delivery Model
 
