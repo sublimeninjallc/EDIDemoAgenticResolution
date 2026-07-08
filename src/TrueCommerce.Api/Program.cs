@@ -45,7 +45,20 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 builder.Services.AddSingleton(OperationalCatalog.Create());
 builder.Services.AddSingleton<SystemLogStream>();
-builder.Services.AddSingleton<IErrorClassifier, ErrorClassifier>();
+builder.Services.AddSingleton<IErrorClassifier>(provider =>
+{
+    var options = provider.GetRequiredService<IOptions<FoundryRuntimeOptions>>();
+    var deterministicClassifier = new ErrorClassifier();
+    var logger = provider.GetRequiredService<ILogger<ErrorClassifierLLM>>();
+
+    // Use LLM-based classifier if Azure OpenAI is configured, otherwise use rule-based
+    if (!string.IsNullOrWhiteSpace(options.Value.Endpoint) && !string.IsNullOrWhiteSpace(options.Value.Deployment))
+    {
+        return new ErrorClassifierLLM(options, deterministicClassifier, logger);
+    }
+
+    return deterministicClassifier;
+});
 builder.Services.AddSingleton<ISeverityScorer, SeverityScorer>();
 builder.Services.AddSingleton<DeterministicResolutionAgentProvider>();
 builder.Services.AddSingleton<IResolutionAgentProvider>(provider =>
@@ -54,13 +67,14 @@ builder.Services.AddSingleton<IResolutionAgentProvider>(provider =>
     var classifier = provider.GetRequiredService<IErrorClassifier>();
     var scorer = provider.GetRequiredService<ISeverityScorer>();
     var deterministic = provider.GetRequiredService<DeterministicResolutionAgentProvider>();
+    var logger = provider.GetRequiredService<ILogger<AzureFoundryAgentProvider>>();
 
     if (options.Value.FallbackMode == "Deterministic" || string.IsNullOrWhiteSpace(options.Value.Endpoint))
     {
         return deterministic;
     }
 
-    return new AzureFoundryAgentProvider(options, classifier, scorer, deterministic);
+    return new AzureFoundryAgentProvider(options, classifier, scorer, deterministic, logger);
 });
 builder.Services.AddSingleton<IOperationalTool, CheckPartnerHealthTool>();
 builder.Services.AddSingleton<IOperationalTool, CheckSyncHistoryTool>();
