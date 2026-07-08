@@ -345,6 +345,14 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
 
     private async Task<string> GetAccessTokenAsync()
     {
+        // Use API key if configured (simpler for local dev)
+        if (!string.IsNullOrWhiteSpace(_options.ApiKey))
+        {
+            _logger.LogDebug("Using configured API key for Azure OpenAI");
+            return _options.ApiKey;
+        }
+
+        // Fall back to DefaultAzureCredential for container/cloud deployment
         if (!string.IsNullOrWhiteSpace(_accessToken) && DateTime.UtcNow < _tokenExpiry.AddMinutes(-5))
         {
             return _accessToken;
@@ -356,7 +364,7 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
 
         _accessToken = tokenResult.Token;
         _tokenExpiry = tokenResult.ExpiresOn.UtcDateTime;
-        _logger.LogDebug("Refreshed Azure access token");
+        _logger.LogDebug("Refreshed Azure access token via DefaultAzureCredential");
 
         return _accessToken;
     }
@@ -400,10 +408,11 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
             var token = await GetAccessTokenAsync();
 
             var endpoint = _options.Endpoint.TrimEnd('/');
-            var url = $"{endpoint}/deployments/{_options.Deployment}/chat/completions?api-version=2024-02-15-preview";
+            var url = $"{endpoint}/chat/completions?api-version=2024-12-01-preview";
 
             var requestBody = new
             {
+                model = _options.Deployment,
                 messages = new object[]
                 {
                     new { role = "system", content = PlanningSystemPrompt },
