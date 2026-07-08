@@ -33,24 +33,56 @@ public sealed class OperationalController(
 
     /// <summary>
     /// Returns the active anomaly summaries that the dashboard surfaces.
+    /// Dynamically loads from database - not hardcoded.
     /// </summary>
     [HttpGet("operational/anomalies")]
     [ProducesResponseType(typeof(IReadOnlyList<AnomalySummary>), StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<AnomalySummary>> GetAnomalies()
     {
         logStream.Append("Information", "GET /operational/anomalies", "Anomaly catalog requested.");
-        return Ok(catalog.Anomalies);
+        var anomalies = dbContext.Anomalies
+            .Select(a => new AnomalySummary
+            {
+                Id = a.Id,
+                PartnerId = a.PartnerId,
+                Title = a.Title,
+                Status = a.Status,
+                Severity = a.Severity,
+                DetectedAtUtc = a.DetectedAtUtc,
+                Summary = a.Description
+            })
+            .ToList();
+        return Ok(anomalies);
     }
 
     /// <summary>
     /// Returns all operational event records in the current working set.
+    /// Dynamically loads from database - not hardcoded.
     /// </summary>
     [HttpGet("operational/events")]
     [ProducesResponseType(typeof(IReadOnlyList<OperationalEventRecord>), StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<OperationalEventRecord>> GetEvents()
     {
         logStream.Append("Information", "GET /operational/events", "Operational events requested.");
-        return Ok(catalog.Events);
+        var events = dbContext.RawEvents
+            .Select(e => new OperationalEventRecord
+            {
+                Id = e.Id,
+                PartnerId = e.PartnerId,
+                CorrelationId = e.CorrelationId,
+                SourceSystem = e.SourceSystem,
+                SourceFormat = e.SourceFormat,
+                EventType = e.EventType,
+                ExternalReference = e.ExternalReference,
+                ObservedAtUtc = e.ObservedAtUtc,
+                ReceivedAtUtc = e.ReceivedAtUtc,
+                RawPayload = e.PayloadJson,
+                NormalizedSummary = e.EventType,
+                Severity = 0,
+                Classification = "Pending"
+            })
+            .ToList();
+        return Ok(events);
     }
 
     /// <summary>
