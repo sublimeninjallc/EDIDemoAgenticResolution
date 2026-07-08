@@ -94,6 +94,13 @@ type ActionState = {
   Resolution: AnomalyResolutionResponse | null
 }
 
+type SystemLogEntry = {
+  TimestampUtc: string
+  Level: string
+  Source: string
+  Message: string
+}
+
 const navigation = [
   { label: 'Overview', icon: LayoutDashboard },
   { label: 'Partners', icon: BookOpen },
@@ -151,6 +158,7 @@ export default function App() {
     return localStorage.getItem('activeSection') || 'Overview'
   })
   const [resolutionLogs, setResolutionLogs] = useState<string[]>([])
+  const [systemLogs, setSystemLogs] = useState<SystemLogEntry[]>([])
   const [workflowStep, setWorkflowStep] = useState<'idle' | 'generate' | 'orchestrate' | 'resolve'>('idle')
   const [selectedAnomalyId, setSelectedAnomalyId] = useState<string | null>(null)
 
@@ -171,6 +179,15 @@ export default function App() {
     () => dashboard.Anomalies.filter((item) => item.Status !== 'Resolved').length,
     [dashboard.Anomalies],
   )
+
+  async function loadSystemLogs() {
+    try {
+      const logs = await apiGet<SystemLogEntry[]>('/system/logs')
+      setSystemLogs(logs)
+    } catch (error) {
+      console.error('Failed to load system logs:', error)
+    }
+  }
 
   async function refreshDashboard() {
     setLoadState('loading')
@@ -401,11 +418,18 @@ export default function App() {
 
   useEffect(() => {
     void refreshDashboard()
-    const interval = window.setInterval(() => {
+    void loadSystemLogs()
+    const dashboardInterval = window.setInterval(() => {
       void refreshDashboard()
     }, 120000)
+    const logsInterval = window.setInterval(() => {
+      void loadSystemLogs()
+    }, 5000)
 
-    return () => window.clearInterval(interval)
+    return () => {
+      window.clearInterval(dashboardInterval)
+      window.clearInterval(logsInterval)
+    }
   }, [])
 
 
@@ -989,37 +1013,29 @@ export default function App() {
         <section className={`panel ${activeSection === 'Logs' ? '' : 'compact-hide'}`}>
           <div className="panel-heading">
             <h2>Operational Logs</h2>
-            <span className="subtle">Live event stream (currently from seeded data; streams live once system processes real events)</span>
+            <span className="subtle">Live system events</span>
           </div>
           <div className="stack">
-            {dashboard.Events.length === 0 ? (
-              <p className="focus-copy">No operational logs available. Run "Load Partner Events" to seed the log stream.</p>
+            {systemLogs.length === 0 ? (
+              <p className="focus-copy">No operational logs available yet.</p>
             ) : (
-              dashboard.Events.map((event) => (
-                <article className="event-card" key={event.Id}>
+              systemLogs.reverse().map((log, idx) => (
+                <article className="event-card" key={idx}>
                   <div className="event-header">
                     <div>
-                      <strong>{event.EventType}</strong>
-                      <p>{event.NormalizedSummary}</p>
+                      <strong>{log.Source}</strong>
+                      <p>{log.Message.substring(0, 100)}</p>
                     </div>
-                    <span className="pill">{event.Classification}</span>
+                    <span className={`pill ${log.Level === 'Error' ? 'severity-3' : log.Level === 'Warning' ? 'severity-2' : 'severity-1'}`}>{log.Level}</span>
                   </div>
                   <dl className="event-grid">
                     <div>
-                      <dt>Correlation</dt>
-                      <dd>{event.CorrelationId}</dd>
+                      <dt>Timestamp</dt>
+                      <dd>{formatUtc(log.TimestampUtc)}</dd>
                     </div>
                     <div>
-                      <dt>Source</dt>
-                      <dd>{event.SourceSystem}</dd>
-                    </div>
-                    <div>
-                      <dt>Severity</dt>
-                      <dd>{event.Severity}</dd>
-                    </div>
-                    <div>
-                      <dt>Observed</dt>
-                      <dd>{formatUtc(event.ObservedAtUtc)}</dd>
+                      <dt>Full Message</dt>
+                      <dd>{log.Message}</dd>
                     </div>
                   </dl>
                 </article>
