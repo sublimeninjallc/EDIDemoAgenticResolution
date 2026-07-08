@@ -114,7 +114,7 @@ const navigation = [
   { label: 'Logs', icon: TrendingUp },
 ]
 
-const API_BASE_URL = import.meta.env.REACT_APP_API_URL || 'http://api:5000'
+const API_BASE_URL = import.meta.env.REACT_APP_API_URL || `${window.location.protocol}//${window.location.hostname}:5000`
 
 async function apiGet<T>(path: string): Promise<T> {
   const url = `${API_BASE_URL}${path}`
