@@ -9,7 +9,6 @@ using TrueCommerce.Api.Infrastructure.Resilience;
 namespace TrueCommerce.Api.Application.Services;
 
 public sealed class AnomalyResolutionService(
-    OperationalCatalog catalog,
     IResolutionAgentProvider agentProvider,
     IOperationalToolRegistry toolRegistry,
     TrueCommerceDbContext dbContext,
@@ -18,11 +17,17 @@ public sealed class AnomalyResolutionService(
 {
     public async Task<AnomalyResolutionResponse> ResolveAsync(AnomalyResolutionRequest request, CancellationToken cancellationToken = default)
     {
-        var anomaly = catalog.FindAnomaly(request.AnomalyId)
-            ?? throw new InvalidOperationException($"Anomaly '{request.AnomalyId}' was not found in the local catalog.");
+        // Load anomaly from database
+        var anomaly = await dbContext.Anomalies
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.Id == request.AnomalyId, cancellationToken)
+            ?? throw new InvalidOperationException($"Anomaly '{request.AnomalyId}' was not found in the database.");
 
-        var partner = catalog.FindPartner(request.PartnerId)
-            ?? throw new InvalidOperationException($"Partner '{request.PartnerId}' was not found in the local catalog.");
+        // Load partner from database
+        var partner = await dbContext.Partners
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == request.PartnerId, cancellationToken)
+            ?? throw new InvalidOperationException($"Partner '{request.PartnerId}' was not found in the database.");
 
         var partnerTier = Enum.TryParse<PartnerTier>(request.BusinessContext.PartnerTier, ignoreCase: true, out var parsedTier)
             ? parsedTier
