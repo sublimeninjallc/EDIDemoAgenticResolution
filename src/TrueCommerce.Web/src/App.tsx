@@ -262,15 +262,17 @@ export default function App() {
 
     if (!firstPartner || !firstEvent) {
       setErrorMessage('No partner or event available.')
+      showToast('No events to classify', 'error', 3000)
       addLog(`✗ Classification failed: No data available`, {
         error: 'Missing partner or event data',
-        action: 'Load operational data first',
+        action: 'Run "Triage All Events" first',
         timestamp: new Date().toLocaleTimeString()
       })
       return
     }
 
     setWorkflowStep('orchestrate')
+    const toastId = showToast('Classifying event...', 'loading')
     addLog(`Classifying event from ${firstPartner.PartnerName}...`, {
       partner: firstPartner.PartnerName,
       partnerTier: firstPartner.PartnerTier,
@@ -301,6 +303,8 @@ export default function App() {
         ],
       })
 
+      removeToast(toastId)
+      showToast(`✓ Classified as ${response.Classification} (Severity ${response.Severity}/10)`, 'success', 3000)
       addLog(`✓ Event classified as ${response.Classification}`, {
         partner: firstPartner.PartnerName,
         classification: response.Classification,
@@ -311,7 +315,9 @@ export default function App() {
       })
       setActionState((current) => ({ ...current, Triage: response }))
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Orchestration failed')
+      removeToast(toastId)
+      setErrorMessage(error instanceof Error ? error.message : 'Classification failed')
+      showToast('✗ Classification failed', 'error', 3000)
       addLog(`✗ Classification failed for ${firstPartner.PartnerName}`, {
         error: error instanceof Error ? error.message : 'Unknown error',
         eventType: firstEvent.EventType,
@@ -420,25 +426,28 @@ export default function App() {
 
     if (!anomaly || !partner || !event) {
       setErrorMessage('No anomaly available.')
+      showToast('No anomalies to resolve', 'error', 3000)
       addLog(`✗ Resolution failed: No data available`, {
         error: 'Missing anomaly, partner, or event data',
-        action: 'Run classification first',
+        action: 'Run "Triage All Events" first',
         timestamp: new Date().toLocaleTimeString()
       })
       return
     }
 
     if (!actionState.Triage) {
-      setErrorMessage('Run Orchestrate first.')
+      setErrorMessage('Run Classify Event first.')
+      showToast('Classify an event first', 'error', 3000)
       addLog(`✗ Resolution failed: Prerequisites not met`, {
         error: 'Classification data required',
-        action: 'Run event classification first',
+        action: 'Run "Classify Event" first',
         timestamp: new Date().toLocaleTimeString()
       })
       return
     }
 
     setWorkflowStep('resolve')
+    const toastId = showToast('Resolving anomaly...', 'loading')
     addLog(`Resolving "${anomaly.Title}" for ${partner.PartnerName}...`, {
       anomaly: anomaly.Title,
       partner: partner.PartnerName,
@@ -462,6 +471,8 @@ export default function App() {
         OperatorInstructions: 'Use the current working set and record the recommended action.',
       })
 
+      removeToast(toastId)
+      showToast(`✓ Resolution: ${response.FinalStatus}`, 'success', 3000)
       addLog(`✓ Resolution complete: ${response.FinalStatus}`, {
         status: response.FinalStatus,
         partner: partner.PartnerName,
@@ -474,7 +485,9 @@ export default function App() {
       })
       setActionState((current) => ({ ...current, Resolution: response }))
     } catch (error) {
+      removeToast(toastId)
       setErrorMessage(error instanceof Error ? error.message : 'Resolution failed')
+      showToast('✗ Resolution failed', 'error', 3000)
       addLog(`✗ Resolution failed for ${partner.PartnerName}`, {
         error: error instanceof Error ? error.message : 'Unknown error',
         anomaly: anomaly.Title,
