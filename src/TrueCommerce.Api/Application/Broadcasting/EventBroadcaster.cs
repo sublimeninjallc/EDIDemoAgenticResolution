@@ -1,4 +1,7 @@
-using TrueCommerce.Api.Application.Services;
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using TrueCommerce.Api.Domain.Entities;
 using TrueCommerce.Api.Infrastructure;
 
@@ -18,6 +21,7 @@ public sealed class EventBroadcaster : IEventBroadcaster, IDisposable
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly OperationalCatalog _catalog;
     private readonly SystemLogStream _logStream;
+    private readonly IHttpClientFactory _httpClientFactory;
     private CancellationTokenSource? _cancellationTokenSource;
     private Task? _broadcastTask;
     private int _eventIntervalMs = 2000;
@@ -40,11 +44,26 @@ public sealed class EventBroadcaster : IEventBroadcaster, IDisposable
     private static readonly string[] SourceSystems = new[] { "EDI", "API", "ERP" };
     private static readonly string[] SourceFormats = new[] { "X12", "JSON", "XML" };
 
-    public EventBroadcaster(IServiceScopeFactory scopeFactory, OperationalCatalog catalog, SystemLogStream logStream)
+    // Classifications that trigger resolution at severity 3
+    private static readonly HashSet<string> SeverityThreeClassifications = new()
+    {
+        "997Missing",
+        "AuthFailure",
+        "AuthenticationFailure",
+        "ConnectorTimeout",
+        "Timeout"
+    };
+
+    public EventBroadcaster(
+        IServiceScopeFactory scopeFactory,
+        OperationalCatalog catalog,
+        SystemLogStream logStream,
+        IHttpClientFactory httpClientFactory)
     {
         _scopeFactory = scopeFactory;
         _catalog = catalog;
         _logStream = logStream;
+        _httpClientFactory = httpClientFactory;
     }
 
     public async Task StartAsync(CancellationToken cancellationToken = default)
@@ -102,15 +121,17 @@ public sealed class EventBroadcaster : IEventBroadcaster, IDisposable
         {
             try
             {
+                var pipelineStopwatch = Stopwatch.StartNew();
                 var partner = _catalog.Partners[random.Next(_catalog.Partners.Count)];
                 var eventType = EventTypes[random.Next(EventTypes.Length)];
                 var sourceSystem = SourceSystems[random.Next(SourceSystems.Length)];
                 var sourceFormat = SourceFormats[random.Next(SourceFormats.Length)];
+                var correlationId = $"SYN-{Guid.NewGuid():N}";
 
                 var request = new EventsTriageRequest
                 {
                     PartnerId = partner.Id,
-                    CorrelationId = $"SYN-{Guid.NewGuid():N}",
+                    CorrelationId = correlationId,
                     SourceSystem = sourceSystem,
                     SourceFormat = sourceFormat,
                     ObservedAtUtc = DateTimeOffset.UtcNow,
@@ -125,18 +146,67 @@ public sealed class EventBroadcaster : IEventBroadcaster, IDisposable
                     }
                 };
 
-                using (var scope = _scopeFactory.CreateScope())
+                // Step 1: Triage via HTTP
+                EventsTriageResponse? triageResponse = null;
+                try
                 {
-                    var triageService = scope.ServiceProvider.GetRequiredService<IEventsTriageService>();
-                    var response = await triageService.TriageAsync(request, cancellationToken);
+                    triageResponse = await CallTriageEndpointAsync(request, cancellationToken);
                     _eventCount++;
+                }
+                catch (Exception ex)
+                {
+                    _logStream.Append("Error", "EventBroadcaster", $"Triage call failed: {ex.Message}");
+                    await Task.Delay(1000, cancellationToken);
+                    continue;
+                }
 
+                if (triageResponse is null)
+                {
+                    _logStream.Append("Warning", "EventBroadcaster", "Triage returned null response");
+                    await Task.Delay(1000, cancellationToken);
+                    continue;
+                }
+
+                _logStream.Append(
+                    "Information",
+                    "EventBroadcaster",
+                    $"Triage completed for event {_eventCount}: {eventType} from {partner.PartnerName} " +
+                    $"[{triageResponse.Classification}] Severity: {triageResponse.Severity}");
+
+                // Step 2: Check if anomaly should be created and resolved
+                if (ShouldCreateAnomaly(triageResponse))
+                {
                     _logStream.Append(
                         "Information",
                         "EventBroadcaster",
-                        $"Synthetic event {_eventCount}: {eventType} from {partner.PartnerName} " +
-                        $"[{response.Classification}] Severity: {response.Severity}");
+                        $"High-severity event detected (Severity: {triageResponse.Severity}, Classification: {triageResponse.Classification}). " +
+                        $"Creating anomaly and triggering resolution...");
+
+                    try
+                    {
+                        var anomalyId = await CreateAnomalyAsync(partner.Id, correlationId, triageResponse, cancellationToken);
+
+                        if (anomalyId != Guid.Empty)
+                        {
+                            // Step 3: Resolve via HTTP
+                            await CallResolutionEndpointAsync(anomalyId, partner.Id, triageResponse, cancellationToken);
+                            _logStream.Append(
+                                "Information",
+                                "EventBroadcaster",
+                                $"Resolution completed for anomaly {anomalyId}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logStream.Append("Error", "EventBroadcaster", $"Anomaly/resolution flow failed: {ex.Message}");
+                    }
                 }
+
+                pipelineStopwatch.Stop();
+                _logStream.Append(
+                    "Information",
+                    "EventBroadcaster",
+                    $"Complete pipeline executed in {pipelineStopwatch.ElapsedMilliseconds}ms for correlation {correlationId}");
 
                 await Task.Delay(_eventIntervalMs, cancellationToken);
             }
@@ -146,10 +216,167 @@ public sealed class EventBroadcaster : IEventBroadcaster, IDisposable
             }
             catch (Exception ex)
             {
-                _logStream.Append("Error", "EventBroadcaster", $"Error broadcasting event: {ex.Message}");
+                _logStream.Append("Error", "EventBroadcaster", $"Unhandled error in broadcast loop: {ex.Message}");
                 await Task.Delay(1000, cancellationToken);
             }
         }
+    }
+
+    private async Task<EventsTriageResponse?> CallTriageEndpointAsync(
+        EventsTriageRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var httpClient = _httpClientFactory.CreateClient("TrueCommerceApi");
+            var json = JsonSerializer.Serialize(request);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+            var response = await httpClient.PostAsync("/events/triage", content, cancellationToken);
+            response.EnsureSuccessStatusCode();
+
+            var responseJson = await response.Content.ReadAsStringAsync(cancellationToken);
+            var triageResponse = JsonSerializer.Deserialize<EventsTriageResponse>(responseJson);
+
+            return triageResponse;
+        }
+        catch (HttpRequestException ex)
+        {
+            _logStream.Append("Error", "EventBroadcaster", $"HTTP error calling triage endpoint: {ex.Message}");
+            throw;
+        }
+        catch (JsonException ex)
+        {
+            _logStream.Append("Error", "EventBroadcaster", $"JSON deserialization error in triage response: {ex.Message}");
+            throw;
+        }
+    }
+
+    private async Task CallResolutionEndpointAsync(
+        Guid anomalyId,
+        Guid partnerId,
+        EventsTriageResponse triageResponse,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var businessContext = new BusinessContext
+            {
+                PartnerTier = "Tier1",
+                DocumentType = "PO",
+                ExpectedCadence = "Daily"
+            };
+
+            var request = new AnomalyResolutionRequest
+            {
+                AnomalyId = anomalyId,
+                PartnerId = partnerId,
+                TriageResult = triageResponse,
+                BusinessContext = businessContext,
+                OperatorInstructions = null
+            };
+
+            var httpClient = _httpClientFactory.CreateClient("TrueCommerceApi");
+            var json = JsonSerializer.Serialize(request);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+            var response = await httpClient.PostAsync("/anomalies/resolve", content, cancellationToken);
+            response.EnsureSuccessStatusCode();
+        }
+        catch (HttpRequestException ex)
+        {
+            _logStream.Append("Error", "EventBroadcaster", $"HTTP error calling resolution endpoint: {ex.Message}");
+            throw;
+        }
+        catch (JsonException ex)
+        {
+            _logStream.Append("Error", "EventBroadcaster", $"JSON serialization error in resolution request: {ex.Message}");
+            throw;
+        }
+    }
+
+    private async Task<Guid> CreateAnomalyAsync(
+        Guid partnerId,
+        string correlationId,
+        EventsTriageResponse triageResponse,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            using (var scope = _scopeFactory.CreateScope())
+            {
+                var dbContext = scope.ServiceProvider.GetRequiredService<TrueCommerceDbContext>();
+
+                // Find or create the canonical event for this triage result
+                var canonicalEvent = await dbContext.CanonicalEvents
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(e => e.CorrelationId == correlationId, cancellationToken);
+
+                if (canonicalEvent is null)
+                {
+                    _logStream.Append("Warning", "EventBroadcaster", $"No canonical event found for correlation {correlationId}");
+                    return Guid.Empty;
+                }
+
+                // Check if triaged event exists
+                var triagedEvent = await dbContext.TriagedEvents
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(t => t.CorrelationId == correlationId, cancellationToken);
+
+                if (triagedEvent is null)
+                {
+                    _logStream.Append("Warning", "EventBroadcaster", $"No triaged event found for correlation {correlationId}");
+                    return Guid.Empty;
+                }
+
+                // Create anomaly
+                var anomaly = new Anomaly
+                {
+                    Id = Guid.NewGuid(),
+                    PartnerId = partnerId,
+                    TriagedEventId = triagedEvent.Id,
+                    AnomalyType = triageResponse.Classification,
+                    Title = $"{triageResponse.Classification} - Severity {triageResponse.Severity}",
+                    Description = triageResponse.Remediation,
+                    Severity = triageResponse.Severity,
+                    Status = "Open",
+                    DetectedAtUtc = DateTimeOffset.UtcNow,
+                    LastObservedAtUtc = DateTimeOffset.UtcNow,
+                    TargetDueAtUtc = DateTimeOffset.UtcNow.AddHours(1),
+                    CreatedAtUtc = DateTimeOffset.UtcNow,
+                    UpdatedAtUtc = DateTimeOffset.UtcNow
+                };
+
+                dbContext.Anomalies.Add(anomaly);
+                await dbContext.SaveChangesAsync(cancellationToken);
+
+                _logStream.Append("Information", "EventBroadcaster", $"Anomaly created: {anomaly.Id}");
+                return anomaly.Id;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logStream.Append("Error", "EventBroadcaster", $"Failed to create anomaly: {ex.Message}");
+            return Guid.Empty;
+        }
+    }
+
+    private static bool ShouldCreateAnomaly(EventsTriageResponse triageResponse)
+    {
+        // Always trigger for severity 4-5
+        if (triageResponse.Severity >= 4)
+            return true;
+
+        // Trigger for severity 3 with specific classifications
+        if (triageResponse.Severity == 3 && ShouldTriggerResolutionAtSeverity3(triageResponse.Classification))
+            return true;
+
+        return false;
+    }
+
+    private static bool ShouldTriggerResolutionAtSeverity3(string classification)
+    {
+        return SeverityThreeClassifications.Contains(classification);
     }
 
     public void Dispose()
