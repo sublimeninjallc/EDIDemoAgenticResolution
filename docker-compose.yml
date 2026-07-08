@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: truecommerce-sqlserver
+    environment:
+      SA_PASSWORD: "YourStrong@Password123"
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-P", "YourStrong@Password123", "-Q", "SELECT 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - truecommerce-network
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: truecommerce-api
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5000
+      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=TrueCommerce;User Id=sa;Password=YourStrong@Password123;TrustServerCertificate=true;"
+      FoundryMode: "Deterministic"
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./src/TrueCommerce.Api:/app/src
+    networks:
+      - truecommerce-network
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./src/TrueCommerce.Web
+      dockerfile: Dockerfile
+    container_name: truecommerce-web
+    depends_on:
+      - api
+    environment:
+      REACT_APP_API_URL: http://localhost:5000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./src/TrueCommerce.Web/src:/app/src
+      - ./src/TrueCommerce.Web/public:/app/public
+      - /app/node_modules
+    networks:
+      - truecommerce-network
+    restart: unless-stopped
+
+volumes:
+  sqlserver_data:
+
+networks:
+  truecommerce-network:
+    driver: bridge

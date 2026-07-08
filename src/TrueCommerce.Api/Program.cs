@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using TrueCommerce.Api.Application;
 using TrueCommerce.Api.Application.Agents;
+using TrueCommerce.Api.Application.Broadcasting;
 using TrueCommerce.Api.Application.Classification;
 using TrueCommerce.Api.Application.Scoring;
 using TrueCommerce.Api.Application.Services;
@@ -70,6 +71,7 @@ builder.Services.AddSingleton<IOperationalTool, EscalateToOperationsTool>();
 builder.Services.AddSingleton<IOperationalToolRegistry, OperationalToolRegistry>();
 builder.Services.AddSingleton<IEventsTriageService, EventsTriageService>();
 builder.Services.AddSingleton<IAnomalyResolutionService, AnomalyResolutionService>();
+builder.Services.AddSingleton<IEventBroadcaster, EventBroadcaster>();
 
 var app = builder.Build();
 
