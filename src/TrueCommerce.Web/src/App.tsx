@@ -95,13 +95,6 @@ type ActionState = {
   Resolution: AnomalyResolutionResponse | null
 }
 
-type SystemLogEntry = {
-  TimestampUtc: string
-  Level: string
-  Source: string
-  Message: string
-}
-
 const navigation = [
   { label: 'Overview', icon: LayoutDashboard },
   { label: 'Partners', icon: BookOpen },
@@ -111,7 +104,6 @@ const navigation = [
   { label: 'Schema', icon: Database },
   { label: 'Orchestration', icon: Layers3 },
   { label: 'API Docs', icon: BookOpen },
-  { label: 'Logs', icon: TrendingUp },
 ]
 
 const API_BASE_URL = import.meta.env.REACT_APP_API_URL || `${window.location.protocol}//${window.location.hostname}:5000`
@@ -158,7 +150,6 @@ export default function App() {
   const [lastRefreshUtc, setLastRefreshUtc] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [activeSection, setActiveSection] = useState('Overview')
-  const [logEntries, setLogEntries] = useState<SystemLogEntry[]>([])
 
   const criticalCount = useMemo(
     () => dashboard.Anomalies.filter((item) => item.Severity >= 4).length,
@@ -257,34 +248,27 @@ export default function App() {
     return () => window.clearInterval(interval)
   }, [])
 
-  useEffect(() => {
-    const syncLogs = async () => {
-      try {
-        const snapshot = await apiGet<SystemLogEntry[]>('/system/logs')
-        setLogEntries(snapshot)
-      } catch {
-        setLogEntries([])
-      }
-    }
-
-    void syncLogs()
-
-    const source = new EventSource('/system/logs/stream')
-    source.onmessage = (event) => {
-      try {
-        const entry = JSON.parse(event.data) as SystemLogEntry
-        setLogEntries((current) => [...current.slice(-199), entry])
-      } catch {
-        // Ignore malformed stream payloads.
-      }
-    }
-
-    source.onerror = () => {
-      source.close()
-    }
-
-    return () => source.close()
-  }, [])
+  // Logs disabled - use backend logging only
+  // useEffect(() => {
+  //   const syncLogs = async () => {
+  //     try {
+  //       const snapshot = await apiGet<SystemLogEntry[]>('/system/logs')
+  //       setLogEntries(snapshot)
+  //     } catch {
+  //       setLogEntries([])
+  //     }
+  //   }
+  //   void syncLogs()
+  //   const source = new EventSource('/system/logs/stream')
+  //   source.onmessage = (event) => {
+  //     try {
+  //       const entry = JSON.parse(event.data) as SystemLogEntry
+  //       setLogEntries((current) => [...current.slice(-199), entry])
+  //     } catch {}
+  //   }
+  //   source.onerror = () => source.close()
+  //   return () => source.close()
+  // }, [])
 
   return (
     <div className="workspace">
@@ -422,11 +406,6 @@ export default function App() {
             <p className="focus-copy">
               API Docs is the embedded OpenAPI surface used to inspect and exercise the current API
               contract without leaving the workspace.
-            </p>
-          ) : null}
-          {activeSection === 'Logs' ? (
-            <p className="focus-copy">
-              Logs shows the current API activity feed and the actions triggered from the workspace.
             </p>
           ) : null}
         </section>
@@ -727,25 +706,6 @@ export default function App() {
             className="docs-frame"
             src="http://localhost:5097/swagger"
           />
-        </section>
-
-        <section className={`panel ${activeSection === 'Logs' ? '' : 'compact-hide'}`}>
-          <div className="panel-heading">
-            <h2>Logs</h2>
-            <span className="subtle">{logEntries.length} entries</span>
-          </div>
-          <div className="stack">
-            {logEntries.slice().reverse().map((entry, index) => (
-              <div className="log-item" key={`${entry.TimestampUtc}-${index}`}>
-                <div className="log-meta">
-                  <span className={`pill log-${entry.Level.toLowerCase()}`}>{entry.Level}</span>
-                  <span>{entry.Source}</span>
-                  <span>{formatUtc(entry.TimestampUtc)}</span>
-                </div>
-                <p>{entry.Message}</p>
-              </div>
-            ))}
-          </div>
         </section>
       </main>
     </div>
