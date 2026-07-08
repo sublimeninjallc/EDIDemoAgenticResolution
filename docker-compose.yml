@@ -24,7 +24,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:5000
-      ConnectionStrings__DefaultConnection: "Server=host.docker.internal,1433;Database=TrueCommerce;User Id=docker_app;Password=DockerApp@2024!Secure;TrustServerCertificate=true;Encrypt=false;"
+      ConnectionStrings__DefaultConnection: "Server=host.docker.internal\SQLEXPRESS01;Database=TrueCommerce;Trusted_Connection=true;TrustServerCertificate=true;"
       FoundryRuntimeOptions__Endpoint: "https://AgenticEnvironment.services.ai.azure.com/openai/v1"
       FoundryRuntimeOptions__Deployment: "gpt54mini"
       FoundryRuntimeOptions__FallbackMode: "Deterministic"
