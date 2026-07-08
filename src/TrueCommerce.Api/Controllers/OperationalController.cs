@@ -1,6 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using TrueCommerce.Api.Application;
+using TrueCommerce.Api.Application.DTOs;
 using TrueCommerce.Api.Application.Services;
+using TrueCommerce.Api.Infrastructure;
+using TrueCommerce.Api.Infrastructure.Repositories;
 
 namespace TrueCommerce.Api.Controllers;
 
@@ -10,7 +14,10 @@ public sealed class OperationalController(
     OperationalCatalog catalog,
     IEventsTriageService triageService,
     IAnomalyResolutionService resolutionService,
-    SystemLogStream logStream) : ControllerBase
+    SystemLogStream logStream,
+    TriagedEventRepository triageRepository,
+    ResolutionTraceRepository resolutionRepository,
+    TrueCommerceDbContext dbContext) : ControllerBase
 {
     /// <summary>
     /// Returns the current partner catalog used by the operational dashboard.
@@ -80,5 +87,232 @@ public sealed class OperationalController(
         var response = await resolutionService.ResolveAsync(request);
         logStream.Append("Information", "POST /anomalies/resolve", $"Resolution executed for anomaly {request.AnomalyId}.");
         return Ok(response);
+    }
+
+    /// <summary>
+    /// Returns recent triage results with optional filtering and pagination.
+    /// </summary>
+    [HttpGet("operational/triage-history")]
+    [ProducesResponseType(typeof(List<TriageHistoryDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<TriageHistoryDto>>> GetTriageHistory(
+        [FromQuery] Guid? partnerId = null,
+        [FromQuery] int limit = 50,
+        CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Information", "GET /operational/triage-history", "Triage history requested.");
+
+        try
+        {
+            IEnumerable<Domain.Entities.TriagedEvent> triageResults;
+
+            if (partnerId.HasValue && partnerId != Guid.Empty)
+            {
+                triageResults = await triageRepository.GetByPartnerIdAsync(partnerId.Value, limit, cancellationToken);
+            }
+            else
+            {
+                triageResults = await triageRepository.GetRecentAsync(limit, cancellationToken);
+            }
+
+            var dtos = triageResults
+                .Select(t => new TriageHistoryDto
+                {
+                    Id = t.Id,
+                    PartnerId = t.PartnerId,
+                    CorrelationId = t.CorrelationId,
+                    ErrorCategory = t.ErrorCategory,
+                    Severity = t.Severity,
+                    RemediationHint = t.RemediationHint,
+                    FallbackUsed = t.FallbackUsed,
+                    ModelName = t.ModelName,
+                    Confidence = t.Confidence,
+                    Summary = t.Summary,
+                    CreatedAtUtc = t.CreatedAtUtc,
+                    UpdatedAtUtc = t.UpdatedAtUtc
+                })
+                .ToList();
+
+            return Ok(dtos);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "GET /operational/triage-history", $"Failed to retrieve triage history: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to retrieve triage history" });
+        }
+    }
+
+    /// <summary>
+    /// Returns a specific triage result by ID.
+    /// </summary>
+    [HttpGet("operational/triage/{id:guid}")]
+    [ProducesResponseType(typeof(TriageHistoryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TriageHistoryDto>> GetTriageById(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Information", "GET /operational/triage/{id}", $"Triage result requested: {id}");
+
+        try
+        {
+            var triageResult = await triageRepository.GetByIdAsync(id, cancellationToken);
+            if (triageResult is null)
+            {
+                return NotFound(new { error = $"Triage result '{id}' not found" });
+            }
+
+            var dto = new TriageHistoryDto
+            {
+                Id = triageResult.Id,
+                PartnerId = triageResult.PartnerId,
+                CorrelationId = triageResult.CorrelationId,
+                ErrorCategory = triageResult.ErrorCategory,
+                Severity = triageResult.Severity,
+                RemediationHint = triageResult.RemediationHint,
+                FallbackUsed = triageResult.FallbackUsed,
+                ModelName = triageResult.ModelName,
+                Confidence = triageResult.Confidence,
+                Summary = triageResult.Summary,
+                CreatedAtUtc = triageResult.CreatedAtUtc,
+                UpdatedAtUtc = triageResult.UpdatedAtUtc
+            };
+
+            return Ok(dto);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "GET /operational/triage/{id}", $"Failed to retrieve triage result: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to retrieve triage result" });
+        }
+    }
+
+    /// <summary>
+    /// Returns recent resolution traces with optional filtering and pagination.
+    /// </summary>
+    [HttpGet("operational/resolution-history")]
+    [ProducesResponseType(typeof(List<ResolutionHistoryDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<ResolutionHistoryDto>>> GetResolutionHistory(
+        [FromQuery] Guid? partnerId = null,
+        [FromQuery] Guid? anomalyId = null,
+        [FromQuery] int limit = 50,
+        CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Information", "GET /operational/resolution-history", "Resolution history requested.");
+
+        try
+        {
+            IEnumerable<Domain.Entities.ResolutionTrace> resolutionTraces;
+
+            if (anomalyId.HasValue && anomalyId != Guid.Empty)
+            {
+                resolutionTraces = await resolutionRepository.GetByAnomalyIdAsync(anomalyId.Value, cancellationToken);
+            }
+            else if (partnerId.HasValue && partnerId != Guid.Empty)
+            {
+                resolutionTraces = await resolutionRepository.GetByPartnerIdAsync(partnerId.Value, limit, cancellationToken);
+            }
+            else
+            {
+                resolutionTraces = await resolutionRepository.GetRecentAsync(limit, cancellationToken);
+            }
+
+            var dtos = new List<ResolutionHistoryDto>();
+            foreach (var trace in resolutionTraces)
+            {
+                var toolCalls = await GetToolCallsForTrace(trace.Id, cancellationToken);
+                dtos.Add(new ResolutionHistoryDto
+                {
+                    Id = trace.Id,
+                    AnomalyId = trace.AnomalyId,
+                    PartnerId = trace.PartnerId,
+                    ResolutionState = trace.ResolutionState,
+                    RecommendedAction = trace.RecommendedAction,
+                    EscalationDecision = trace.EscalationDecision,
+                    Confidence = trace.Confidence,
+                    TraceSummary = trace.TraceSummary,
+                    ModelName = trace.ModelName,
+                    StartedAtUtc = trace.StartedAtUtc,
+                    CompletedAtUtc = trace.CompletedAtUtc,
+                    CreatedAtUtc = trace.CreatedAtUtc,
+                    ToolCalls = toolCalls
+                });
+            }
+
+            return Ok(dtos);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "GET /operational/resolution-history", $"Failed to retrieve resolution history: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to retrieve resolution history" });
+        }
+    }
+
+    /// <summary>
+    /// Returns a specific resolution trace by ID.
+    /// </summary>
+    [HttpGet("operational/resolution/{id:guid}")]
+    [ProducesResponseType(typeof(ResolutionHistoryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ResolutionHistoryDto>> GetResolutionById(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Information", "GET /operational/resolution/{id}", $"Resolution trace requested: {id}");
+
+        try
+        {
+            var resolutionTrace = await resolutionRepository.GetByIdAsync(id, cancellationToken);
+            if (resolutionTrace is null)
+            {
+                return NotFound(new { error = $"Resolution trace '{id}' not found" });
+            }
+
+            var toolCalls = await GetToolCallsForTrace(id, cancellationToken);
+
+            var dto = new ResolutionHistoryDto
+            {
+                Id = resolutionTrace.Id,
+                AnomalyId = resolutionTrace.AnomalyId,
+                PartnerId = resolutionTrace.PartnerId,
+                ResolutionState = resolutionTrace.ResolutionState,
+                RecommendedAction = resolutionTrace.RecommendedAction,
+                EscalationDecision = resolutionTrace.EscalationDecision,
+                Confidence = resolutionTrace.Confidence,
+                TraceSummary = resolutionTrace.TraceSummary,
+                ModelName = resolutionTrace.ModelName,
+                StartedAtUtc = resolutionTrace.StartedAtUtc,
+                CompletedAtUtc = resolutionTrace.CompletedAtUtc,
+                CreatedAtUtc = resolutionTrace.CreatedAtUtc,
+                ToolCalls = toolCalls
+            };
+
+            return Ok(dto);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "GET /operational/resolution/{id}", $"Failed to retrieve resolution trace: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to retrieve resolution trace" });
+        }
+    }
+
+    private async Task<List<ToolCallSummaryDto>> GetToolCallsForTrace(Guid traceId, CancellationToken cancellationToken = default)
+    {
+        var toolCalls = await dbContext.ToolCallRecords
+            .Where(t => t.ResolutionTraceId == traceId)
+            .OrderBy(t => t.StartedAtUtc)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return toolCalls
+            .Select(t => new ToolCallSummaryDto
+            {
+                Id = t.Id,
+                ToolName = t.ToolName,
+                ToolAction = t.ToolAction,
+                Succeeded = t.Succeeded,
+                StartedAtUtc = t.StartedAtUtc,
+                CompletedAtUtc = t.CompletedAtUtc
+            })
+            .ToList();
     }
 }

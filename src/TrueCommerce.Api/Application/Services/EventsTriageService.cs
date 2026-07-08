@@ -4,6 +4,8 @@ using TrueCommerce.Api.Application.Classification;
 using TrueCommerce.Api.Application.Scoring;
 using TrueCommerce.Api.Domain.Entities;
 using TrueCommerce.Api.Infrastructure;
+using TrueCommerce.Api.Infrastructure.Logging;
+using TrueCommerce.Api.Infrastructure.Resilience;
 
 namespace TrueCommerce.Api.Application.Services;
 
@@ -11,7 +13,9 @@ public sealed class EventsTriageService(
     OperationalCatalog catalog,
     IErrorClassifier classifier,
     IResolutionAgentProvider provider,
-    TrueCommerceDbContext dbContext) : IEventsTriageService
+    TrueCommerceDbContext dbContext,
+    RetryPolicy retryPolicy,
+    PersistenceFailureHandler persistenceHandler) : IEventsTriageService
 {
     public async Task<EventsTriageResponse> TriageAsync(EventsTriageRequest request, CancellationToken cancellationToken = default)
     {
@@ -53,7 +57,14 @@ public sealed class EventsTriageService(
                 UpdatedAtUtc = DateTimeOffset.UtcNow
             });
 
-            dbContext.SaveChanges();
+            // Attempt to persist the triage result with retry logic and graceful failure handling
+            await persistenceHandler.TryExecuteAsync(
+                async () => await retryPolicy.ExecuteAsync(
+                    () => dbContext.SaveChangesAsync(cancellationToken),
+                    "SaveTriagedEvent",
+                    cancellationToken),
+                "SaveTriagedEvent",
+                "TriagedEvent");
         }
 
         return response;

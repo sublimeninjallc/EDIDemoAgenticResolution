@@ -4,12 +4,15 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Moq;
 using TrueCommerce.Api.Application;
 using TrueCommerce.Api.Application.Agents;
 using TrueCommerce.Api.Application.Services;
 using TrueCommerce.Api.Application.Tools;
 using TrueCommerce.Api.Infrastructure;
+using TrueCommerce.Api.Infrastructure.Logging;
+using TrueCommerce.Api.Infrastructure.Resilience;
 using Xunit;
 
 namespace TrueCommerce.Api.Tests.Services;
@@ -21,12 +24,21 @@ public class ResolutionServiceTests : IDisposable
     private readonly OperationalCatalog _catalog;
     private readonly AnomalyResolutionService _service;
     private readonly TrueCommerceDbContext _dbContext;
+    private readonly Mock<ILogger<RetryPolicy>> _mockRetryLogger;
+    private readonly Mock<ILogger<PersistenceFailureHandler>> _mockFailureLogger;
+    private readonly Mock<ILogger<DatabaseOperationLogger>> _mockDbLogger;
+    private readonly RetryPolicy _retryPolicy;
+    private readonly PersistenceFailureHandler _failureHandler;
+    private readonly DatabaseOperationLogger _dbOperationLogger;
 
     public ResolutionServiceTests()
     {
         _mockProvider = new Mock<IResolutionAgentProvider>();
         _mockToolRegistry = new Mock<IOperationalToolRegistry>();
         _catalog = OperationalCatalog.Create();
+        _mockRetryLogger = new Mock<ILogger<RetryPolicy>>();
+        _mockFailureLogger = new Mock<ILogger<PersistenceFailureHandler>>();
+        _mockDbLogger = new Mock<ILogger<DatabaseOperationLogger>>();
 
         var options = new DbContextOptionsBuilder<TrueCommerceDbContext>()
             .UseInMemoryDatabase($"resolutiontest-{Guid.NewGuid():N}")
@@ -34,7 +46,18 @@ public class ResolutionServiceTests : IDisposable
         _dbContext = new TrueCommerceDbContext(options);
 
         SetupDefaultMocks();
-        _service = new AnomalyResolutionService(_catalog, _mockProvider.Object, _mockToolRegistry.Object, _dbContext);
+
+        _retryPolicy = new RetryPolicy(_mockRetryLogger.Object);
+        _failureHandler = new PersistenceFailureHandler(_mockFailureLogger.Object);
+        _dbOperationLogger = new DatabaseOperationLogger(_mockDbLogger.Object);
+
+        _service = new AnomalyResolutionService(
+            _catalog,
+            _mockProvider.Object,
+            _mockToolRegistry.Object,
+            _dbContext,
+            _retryPolicy,
+            _failureHandler);
     }
 
     private void SetupDefaultMocks()
@@ -326,5 +349,69 @@ public class ResolutionServiceTests : IDisposable
         var result = await _service.ResolveAsync(request);
 
         result.FinalStatus.Should().BeOneOf("Resolved", "Escalated", "Deferred", "Blocked");
+    }
+
+    [Fact]
+    public async Task ResolveAsync_WithValidRequest_PersistsResolutionTraceToDatabase()
+    {
+        // Arrange
+        var anomaly = _catalog.Anomalies[0];
+        var partner = _catalog.Partners[0];
+
+        var request = new AnomalyResolutionRequest
+        {
+            AnomalyId = anomaly.Id,
+            PartnerId = partner.Id,
+            TriageResult = new EventsTriageResponse
+            {
+                Classification = "MissingAcknowledgement",
+                Severity = 4
+            },
+            BusinessContext = new BusinessContext
+            {
+                PartnerTier = "Tier1",
+                DocumentType = "X12",
+                ExpectedCadence = "Daily"
+            }
+        };
+
+        var plan = new ResolutionPlan
+        {
+            FinalStatus = ResolutionStatus.Resolved,
+            Escalate = false,
+            Confidence = 0.85m,
+            Summary = "Resolved",
+            ToolNames = new List<string> { "check_partner_health" }
+        };
+
+        _mockProvider
+            .Setup(p => p.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(plan);
+
+        _mockToolRegistry
+            .Setup(r => r.ExecuteAsync(It.IsAny<string>(), It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new OperationalToolResult { Status = ToolStatus.Succeeded });
+
+        // Act
+        var result = await _service.ResolveAsync(request);
+
+        // Assert - Verify that ResolutionTrace was persisted to database
+        var persistedTrace = _dbContext.ResolutionTraces
+            .AsNoTracking()
+            .FirstOrDefault(r => r.Id == result.TraceId);
+
+        persistedTrace.Should().NotBeNull();
+        persistedTrace!.AnomalyId.Should().Be(anomaly.Id);
+        persistedTrace.PartnerId.Should().Be(partner.Id);
+        persistedTrace.ResolutionState.Should().Be("Resolved");
+
+        // Verify that ToolCallRecords were persisted
+        var toolCalls = _dbContext.ToolCallRecords
+            .AsNoTracking()
+            .Where(t => t.ResolutionTraceId == result.TraceId)
+            .ToList();
+
+        toolCalls.Should().HaveCount(1);
+        toolCalls.First().ToolName.Should().Be("check_partner_health");
     }
 }

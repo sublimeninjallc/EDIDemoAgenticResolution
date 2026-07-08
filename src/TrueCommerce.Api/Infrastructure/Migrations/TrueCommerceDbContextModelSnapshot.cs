@@ -17,7 +17,7 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.1")
+                .HasAnnotation("ProductVersion", "8.0.8")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -98,7 +98,6 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                             Id = new Guid("a5ae4c07-90f3-4710-ac70-70fe713a8d03"),
                             AnomalyType = "ConnectorTimeout",
                             CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 2, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            CurrentResolutionTraceId = (Guid?)null,
                             Description = "ERP connector reported repeated timeout during outbound invoice update.",
                             DetectedAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 2, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             LastObservedAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 6, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -410,6 +409,7 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                         .HasColumnType("datetimeoffset");
 
                     b.Property<decimal>("Confidence")
+                        .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
                     b.Property<DateTimeOffset>("CreatedAtUtc")
@@ -449,6 +449,18 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                         .HasColumnType("datetimeoffset");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AnomalyId")
+                        .HasDatabaseName("IX_ResolutionTraces_AnomalyId");
+
+                    b.HasIndex("CreatedAtUtc")
+                        .HasDatabaseName("IX_ResolutionTraces_CreatedAtUtc");
+
+                    b.HasIndex("PartnerId")
+                        .HasDatabaseName("IX_ResolutionTraces_PartnerId");
+
+                    b.HasIndex("PartnerId", "CreatedAtUtc")
+                        .HasDatabaseName("IX_ResolutionTraces_PartnerId_CreatedAtUtc");
 
                     b.ToTable("ResolutionTraces");
 
@@ -514,6 +526,9 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ResolutionTraceId")
+                        .HasDatabaseName("IX_ToolCallRecords_ResolutionTraceId");
+
                     b.ToTable("ToolCallRecords");
 
                     b.HasData(
@@ -543,11 +558,12 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Confidence")
+                        .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
                     b.Property<string>("CorrelationId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -589,6 +605,18 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                         .HasColumnType("datetimeoffset");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CorrelationId")
+                        .HasDatabaseName("IX_TriagedEvents_CorrelationId");
+
+                    b.HasIndex("CreatedAtUtc")
+                        .HasDatabaseName("IX_TriagedEvents_CreatedAtUtc");
+
+                    b.HasIndex("PartnerId")
+                        .HasDatabaseName("IX_TriagedEvents_PartnerId");
+
+                    b.HasIndex("PartnerId", "CreatedAtUtc")
+                        .HasDatabaseName("IX_TriagedEvents_PartnerId_CreatedAtUtc");
 
                     b.ToTable("TriagedEvents");
 

@@ -9,6 +9,9 @@ using TrueCommerce.Api.Application.Scoring;
 using TrueCommerce.Api.Application.Services;
 using TrueCommerce.Api.Application.Tools;
 using TrueCommerce.Api.Infrastructure;
+using TrueCommerce.Api.Infrastructure.Logging;
+using TrueCommerce.Api.Infrastructure.Repositories;
+using TrueCommerce.Api.Infrastructure.Resilience;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,6 +37,15 @@ builder.Services.AddDbContext<TrueCommerceDbContext>(options =>
         ?? "Server=localhost\\SQLEXPRESS;Database=TrueCommerce;Trusted_Connection=True;TrustServerCertificate=True";
     options.UseSqlServer(connectionString);
 });
+
+// Register resilience and logging infrastructure
+builder.Services.AddSingleton<RetryPolicy>();
+builder.Services.AddSingleton<PersistenceFailureHandler>();
+builder.Services.AddSingleton<DatabaseOperationLogger>();
+
+// Register repositories
+builder.Services.AddScoped<TriagedEventRepository>();
+builder.Services.AddScoped<ResolutionTraceRepository>();
 
 builder.Services.Configure<FoundryRuntimeOptions>(builder.Configuration.GetSection(FoundryRuntimeOptions.SectionName));
 
@@ -82,8 +94,26 @@ builder.Services.AddSingleton<IOperationalTool, OpenInternalTicketTool>();
 builder.Services.AddSingleton<IOperationalTool, NotifyPartnerOutreachTool>();
 builder.Services.AddSingleton<IOperationalTool, EscalateToOperationsTool>();
 builder.Services.AddSingleton<IOperationalToolRegistry, OperationalToolRegistry>();
-builder.Services.AddScoped<IEventsTriageService, EventsTriageService>();
-builder.Services.AddScoped<IAnomalyResolutionService, AnomalyResolutionService>();
+builder.Services.AddScoped<IEventsTriageService>(provider =>
+{
+    return new EventsTriageService(
+        provider.GetRequiredService<OperationalCatalog>(),
+        provider.GetRequiredService<IErrorClassifier>(),
+        provider.GetRequiredService<IResolutionAgentProvider>(),
+        provider.GetRequiredService<TrueCommerceDbContext>(),
+        provider.GetRequiredService<RetryPolicy>(),
+        provider.GetRequiredService<PersistenceFailureHandler>());
+});
+builder.Services.AddScoped<IAnomalyResolutionService>(provider =>
+{
+    return new AnomalyResolutionService(
+        provider.GetRequiredService<OperationalCatalog>(),
+        provider.GetRequiredService<IResolutionAgentProvider>(),
+        provider.GetRequiredService<IOperationalToolRegistry>(),
+        provider.GetRequiredService<TrueCommerceDbContext>(),
+        provider.GetRequiredService<RetryPolicy>(),
+        provider.GetRequiredService<PersistenceFailureHandler>());
+});
 builder.Services.AddSingleton<IEventBroadcaster, EventBroadcaster>();
 
 var app = builder.Build();

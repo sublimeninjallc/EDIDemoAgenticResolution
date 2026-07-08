@@ -3,6 +3,8 @@ using TrueCommerce.Api.Application.Agents;
 using TrueCommerce.Api.Application.Tools;
 using TrueCommerce.Api.Domain.Entities;
 using TrueCommerce.Api.Infrastructure;
+using TrueCommerce.Api.Infrastructure.Logging;
+using TrueCommerce.Api.Infrastructure.Resilience;
 
 namespace TrueCommerce.Api.Application.Services;
 
@@ -10,7 +12,9 @@ public sealed class AnomalyResolutionService(
     OperationalCatalog catalog,
     IResolutionAgentProvider agentProvider,
     IOperationalToolRegistry toolRegistry,
-    TrueCommerceDbContext dbContext) : IAnomalyResolutionService
+    TrueCommerceDbContext dbContext,
+    RetryPolicy retryPolicy,
+    PersistenceFailureHandler persistenceHandler) : IAnomalyResolutionService
 {
     public async Task<AnomalyResolutionResponse> ResolveAsync(AnomalyResolutionRequest request, CancellationToken cancellationToken = default)
     {
@@ -105,7 +109,14 @@ public sealed class AnomalyResolutionService(
             anomalyRecord.UpdatedAtUtc = completedAtUtc;
         }
 
-        dbContext.SaveChanges();
+        // Attempt to persist resolution data with retry logic and graceful failure handling
+        await persistenceHandler.TryExecuteAsync(
+            async () => await retryPolicy.ExecuteAsync(
+                () => dbContext.SaveChangesAsync(cancellationToken),
+                "SaveResolutionTrace",
+                cancellationToken),
+            "SaveResolutionTrace",
+            "ResolutionTrace");
 
         return new AnomalyResolutionResponse
         {
