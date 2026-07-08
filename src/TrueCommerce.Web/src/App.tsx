@@ -184,59 +184,76 @@ export default function App() {
   }
 
   async function runTriage() {
+    setErrorMessage(null)
     const firstPartner = dashboard.Partners[0]
     const firstEvent = dashboard.Events[0]
 
     if (!firstPartner || !firstEvent) {
+      setErrorMessage('No partner or event available for triage.')
       return
     }
 
-    const response = await apiPost<EventsTriageResponse>('/events/triage', {
-      PartnerId: firstPartner.Id,
-      CorrelationId: firstEvent.CorrelationId,
-      SourceSystem: firstEvent.SourceSystem,
-      SourceFormat: firstEvent.SourceFormat,
-      ObservedAtUtc: firstEvent.ObservedAtUtc,
-      Events: [
-        {
-          EventType: firstEvent.EventType,
-          ExternalReference: firstEvent.ExternalReference,
-          RawPayload: firstEvent.RawPayload,
-          Metadata: {
-            SourceFormat: firstEvent.SourceFormat,
-            SourceSystem: firstEvent.SourceSystem,
+    try {
+      const response = await apiPost<EventsTriageResponse>('/events/triage', {
+        PartnerId: firstPartner.Id,
+        CorrelationId: firstEvent.CorrelationId,
+        SourceSystem: firstEvent.SourceSystem,
+        SourceFormat: firstEvent.SourceFormat,
+        ObservedAtUtc: firstEvent.ObservedAtUtc,
+        Events: [
+          {
+            EventType: firstEvent.EventType,
+            ExternalReference: firstEvent.ExternalReference,
+            RawPayload: firstEvent.RawPayload,
+            Metadata: {
+              SourceFormat: firstEvent.SourceFormat,
+              SourceSystem: firstEvent.SourceSystem,
+            },
           },
-        },
-      ],
-    })
+        ],
+      })
 
-    setActionState((current) => ({ ...current, Triage: response }))
-    setActiveSection('Orchestration')
+      setActionState((current) => ({ ...current, Triage: response }))
+      setActiveSection('Orchestration')
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Triage failed')
+    }
   }
 
   async function runResolution() {
+    setErrorMessage(null)
     const anomaly = dashboard.Anomalies[0]
     const partner = dashboard.Partners.find((item) => item.Id === anomaly?.PartnerId)
     const event = dashboard.Events.find((item) => item.PartnerId === anomaly?.PartnerId)
 
-    if (!anomaly || !partner || !event || !actionState.Triage) {
+    if (!anomaly || !partner || !event) {
+      setErrorMessage('No anomaly, partner, or event available for resolution.')
       return
     }
 
-    const response = await apiPost<AnomalyResolutionResponse>('/anomalies/resolve', {
-      AnomalyId: anomaly.Id,
-      PartnerId: partner.Id,
-      TriageResult: actionState.Triage,
-      BusinessContext: {
-        PartnerTier: partner.PartnerTier,
-        DocumentType: event.SourceFormat,
-        ExpectedCadence: partner.ExpectedCadence,
-      },
-      OperatorInstructions: 'Use the current working set and record the recommended action.',
-    })
+    if (!actionState.Triage) {
+      setErrorMessage('Run Triage first to establish the initial classification.')
+      return
+    }
 
-    setActionState((current) => ({ ...current, Resolution: response }))
-    setActiveSection('Resolution')
+    try {
+      const response = await apiPost<AnomalyResolutionResponse>('/anomalies/resolve', {
+        AnomalyId: anomaly.Id,
+        PartnerId: partner.Id,
+        TriageResult: actionState.Triage,
+        BusinessContext: {
+          PartnerTier: partner.PartnerTier,
+          DocumentType: event.SourceFormat,
+          ExpectedCadence: partner.ExpectedCadence,
+        },
+        OperatorInstructions: 'Use the current working set and record the recommended action.',
+      })
+
+      setActionState((current) => ({ ...current, Resolution: response }))
+      setActiveSection('Resolution')
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Resolution failed')
+    }
   }
 
   useEffect(() => {
