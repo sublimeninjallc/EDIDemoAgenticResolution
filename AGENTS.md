@@ -418,58 +418,102 @@ Co-Authored-By: Claude Haiku 4.5 <noreply@anthropic.com>
 
 ---
 
-### Procedure 4: Deploy & Test Locally
+### Procedure 4: Run Locally (Development)
 
-**When**: Need to test full system locally
+**When**: Developing features, testing, debugging
+
+**IMPORTANT**: Run locally FIRST. Containerize Docker ONLY after app is working.
 
 **Steps**:
-1. **Prepare SQL Server**
+1. **Verify Prerequisites**
    ```powershell
-   # Enable TCP/IP (one-time setup)
-   # Open SQL Server Configuration Manager
-   # SQL Server Network Configuration → Protocols for SQLEXPRESS
-   # Enable TCP/IP, port 1433
-   # Restart SQL Server service
+   # Check SQL Server is running
+   sqlcmd -S "SUBLIMENINJA\SQLEXPRESS01" -E -Q "SELECT @@VERSION"
    
-   # Verify connection
-   sqlcmd -S localhost,1433 -U docker_app -P "DockerApp@2024!Secure" -Q "SELECT 1"
+   # Check .NET SDK
+   dotnet --version
+   
+   # Check Node.js
+   node --version
    ```
 
-2. **Start Containers**
+2. **Terminal 1: Start API Locally**
    ```bash
-   docker-compose down -v     # Clean state
-   docker-compose up -d       # Start fresh
-   sleep 30                   # Wait for initialization
+   cd src/TrueCommerce.Api
+   dotnet run
+   # Listens on: http://localhost:5097 (check launchSettings.json)
    ```
 
-3. **Verify Health**
+3. **Terminal 2: Start React UI**
    ```bash
-   # API health
+   cd src/TrueCommerce.Web
+   npm install    # First time only
+   npm run dev
+   # Listens on: http://localhost:5173 (or as shown in terminal)
+   ```
+
+4. **Test Endpoints**
+   ```bash
+   # API Health
+   curl http://localhost:5097/health
+   
+   # Swagger Documentation
+   curl http://localhost:5097/swagger
+   
+   # Test Triage
+   curl -X POST http://localhost:5097/events/triage \
+     -H "Content-Type: application/json" \
+     -d @triage-request.json
+   ```
+
+5. **Verify UI**
+   - Open http://localhost:5173 (React)
+   - Dashboard should load with 8 tabs
+   - Try clicking buttons (may error until Resolution is implemented)
+
+6. **Troubleshoot**
+   - Check .NET logs: Look at terminal output
+   - Check React build: `npm run build` to verify TypeScript
+   - Database issues: `sqlcmd -S "SUBLIMENINJA\SQLEXPRESS01" -E -Q "SELECT * FROM Partners"`
+   - Kill processes: `Get-Process dotnet | Stop-Process` or `lsof -i :5097` in WSL
+
+---
+
+### Procedure 4b: Deploy to Docker (After App Works)
+
+**When**: Ready to containerize for production
+
+**Steps**:
+1. **Build Containers**
+   ```bash
+   docker-compose down -v     # Clean state (if exists)
+   docker-compose up -d --build
+   sleep 30
+   ```
+
+2. **Verify Health**
+   ```bash
    curl http://localhost:5000/health
-   
-   # Database connection
-   curl http://localhost:5000/operational/partners
-   
-   # UI loads
-   curl -I http://localhost:3000
+   curl http://localhost:3000
    ```
 
-4. **Test End-to-End**
-   - Open http://localhost:3000
-   - Click "Refresh" button → generates synthetic event
-   - Click "Run Triage" → classifies event
-   - Click "Run Resolution" → executes tools
-   - Check "Logs" tab → see execution trace
+3. **Troubleshoot Docker Issues**
+   ```bash
+   # View container logs
+   docker logs truecommerce-api
+   docker logs truecommerce-web
+   
+   # Check network connectivity
+   docker exec truecommerce-api curl http://api:5000/health
+   
+   # Restart containers
+   docker-compose restart
+   ```
 
-5. **Verify Logs**
-   - Dashboard → Logs tab should show real-time entries
-   - Check file logs: `docker exec truecommerce-api ls /app/logs/`
-   - Verify rolling file created: `truecommerce-YYYYMMDD.log`
-
-6. **Troubleshoot if Needed**
-   - Check API logs: `docker logs truecommerce-api`
-   - Check database: `sqlcmd -S localhost,1433 -U docker_app -P "DockerApp@2024!Secure" -d TrueCommerce -Q "SELECT * FROM Anomalies"`
-   - Restart if stuck: `docker-compose restart api`
+4. **Note**: Docker deployment requires SQL Server network access
+   - If using local SQL Server, ensure TCP/IP is enabled
+   - May need to adjust connection string for `host.docker.internal`
+   - VPN can block Docker ↔ host communication
 
 ---
 
