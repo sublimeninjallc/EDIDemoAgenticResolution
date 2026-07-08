@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using TrueCommerce.Api.Application;
 using TrueCommerce.Api.Application.Agents;
+using TrueCommerce.Api.Application.Broadcasting;
 using TrueCommerce.Api.Application.Classification;
 using TrueCommerce.Api.Application.Scoring;
 using TrueCommerce.Api.Application.Services;
@@ -10,7 +12,6 @@ using TrueCommerce.Api.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddOpenApi();
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.PropertyNamingPolicy = null;
@@ -46,21 +47,35 @@ builder.Services.AddSingleton(OperationalCatalog.Create());
 builder.Services.AddSingleton<SystemLogStream>();
 builder.Services.AddSingleton<IErrorClassifier, ErrorClassifier>();
 builder.Services.AddSingleton<ISeverityScorer, SeverityScorer>();
-builder.Services.AddSingleton<IResolutionAgentProvider, DeterministicResolutionAgentProvider>();
+builder.Services.AddSingleton<DeterministicResolutionAgentProvider>();
+builder.Services.AddSingleton<IResolutionAgentProvider>(provider =>
+{
+    var options = provider.GetRequiredService<IOptions<FoundryRuntimeOptions>>();
+    var classifier = provider.GetRequiredService<IErrorClassifier>();
+    var scorer = provider.GetRequiredService<ISeverityScorer>();
+    var deterministic = provider.GetRequiredService<DeterministicResolutionAgentProvider>();
+
+    if (options.Value.FallbackMode == "Deterministic" || string.IsNullOrWhiteSpace(options.Value.Endpoint))
+    {
+        return deterministic;
+    }
+
+    return new AzureFoundryAgentProvider(options, classifier, scorer, deterministic);
+});
 builder.Services.AddSingleton<IOperationalTool, CheckPartnerHealthTool>();
 builder.Services.AddSingleton<IOperationalTool, CheckSyncHistoryTool>();
 builder.Services.AddSingleton<IOperationalTool, OpenInternalTicketTool>();
 builder.Services.AddSingleton<IOperationalTool, NotifyPartnerOutreachTool>();
 builder.Services.AddSingleton<IOperationalTool, EscalateToOperationsTool>();
 builder.Services.AddSingleton<IOperationalToolRegistry, OperationalToolRegistry>();
-builder.Services.AddSingleton<IEventsTriageService, EventsTriageService>();
-builder.Services.AddSingleton<IAnomalyResolutionService, AnomalyResolutionService>();
+builder.Services.AddScoped<IEventsTriageService, EventsTriageService>();
+builder.Services.AddScoped<IAnomalyResolutionService, AnomalyResolutionService>();
+builder.Services.AddSingleton<IEventBroadcaster, EventBroadcaster>();
 
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
     app.MapGet("/swagger", () => Results.Content("""
 <!doctype html>
 <html lang="en">

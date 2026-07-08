@@ -114,100 +114,26 @@ const navigation = [
   { label: 'Logs', icon: TrendingUp },
 ]
 
-const fallbackState: DashboardState = {
-  Health: { Status: 'Healthy', Service: 'TrueCommerce.Api' },
-  Partners: [
-    {
-      Id: '6B4E43A1-9F2A-48B7-8E2A-5D0B0D4C1E01',
-      PartnerCode: 'TP1001',
-      PartnerName: 'Walmart',
-      PartnerTier: 'Tier1',
-      SourceSystem: 'EDI Gateway',
-      IsActive: true,
-      ExpectedCadence: 'Daily',
-      LastSuccessfulSyncUtc: '2026-07-06T13:00:00Z',
-    },
-    {
-      Id: '28C14B9B-3C5E-4B6D-8D91-6A9A9F90B8EF',
-      PartnerCode: 'TP2002',
-      PartnerName: 'Amazon',
-      PartnerTier: 'Tier2',
-      SourceSystem: 'ERP Connector',
-      IsActive: true,
-      ExpectedCadence: 'Hourly',
-      LastSuccessfulSyncUtc: '2026-07-07T13:30:00Z',
-    },
-  ],
-  Anomalies: [
-    {
-      Id: '93F1D7D4-9B84-4B0B-B7DA-7FBCB0A7D102',
-      PartnerId: '6B4E43A1-9F2A-48B7-8E2A-5D0B0D4C1E01',
-      Title: 'Missing acknowledgement',
-      Status: 'Open',
-      Severity: 4,
-      DetectedAtUtc: '2026-07-07T14:00:00Z',
-      Summary: 'EDI 850 received but expected EDI 997 acknowledgement is missing.',
-    },
-    {
-      Id: 'A5AE4C07-90F3-4710-AC70-70FE713A8D03',
-      PartnerId: '28C14B9B-3C5E-4B6D-8D91-6A9A9F90B8EF',
-      Title: 'Connector timeout',
-      Status: 'Investigating',
-      Severity: 3,
-      DetectedAtUtc: '2026-07-07T14:02:00Z',
-      Summary: 'ERP connector reported repeated timeout during outbound invoice update.',
-    },
-  ],
-  Events: [
-    {
-      Id: 'D3B9E97F-0DF5-4C08-8A83-6CB42E3AE001',
-      PartnerId: '6B4E43A1-9F2A-48B7-8E2A-5D0B0D4C1E01',
-      CorrelationId: 'SYNC-20260707-001',
-      SourceSystem: 'EDI Gateway',
-      SourceFormat: 'X12',
-      EventType: '997Missing',
-      ExternalReference: 'PO-10492',
-      ObservedAtUtc: '2026-07-07T14:00:00Z',
-      ReceivedAtUtc: '2026-07-07T14:00:10Z',
-      RawPayload: 'ISA*00*...',
-      NormalizedSummary: 'Expected 997 acknowledgement not observed within SLA window.',
-      Severity: 4,
-      Classification: 'MissingAcknowledgement',
-    },
-    {
-      Id: 'F8D4A6E2-7F21-4F1F-BF89-AEAC11B0E002',
-      PartnerId: '28C14B9B-3C5E-4B6D-8D91-6A9A9F90B8EF',
-      CorrelationId: 'SYNC-20260707-002',
-      SourceSystem: 'ERP Connector',
-      SourceFormat: 'JSON',
-      EventType: 'Timeout',
-      ExternalReference: 'INV-5512',
-      ObservedAtUtc: '2026-07-07T14:02:00Z',
-      ReceivedAtUtc: '2026-07-07T14:02:05Z',
-      RawPayload: '{ "status": "timeout" }',
-      NormalizedSummary: 'Outbound invoice sync retried after connector timeout.',
-      Severity: 3,
-      Classification: 'ConnectorTimeout',
-    },
-  ],
-}
+const API_BASE_URL = import.meta.env.REACT_APP_API_URL || 'http://api:5000'
 
 async function apiGet<T>(path: string): Promise<T> {
-  const response = await fetch(path, { headers: { Accept: 'application/json' } })
+  const url = `${API_BASE_URL}${path}`
+  const response = await fetch(url, { headers: { Accept: 'application/json' } })
   if (!response.ok) {
-    throw new Error(`${path} responded with ${response.status}`)
+    throw new Error(`${url} responded with ${response.status}`)
   }
   return (await response.json()) as T
 }
 
 async function apiPost<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(path, {
+  const url = `${API_BASE_URL}${path}`
+  const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(body),
   })
   if (!response.ok) {
-    throw new Error(`${path} responded with ${response.status}`)
+    throw new Error(`${url} responded with ${response.status}`)
   }
   return (await response.json()) as T
 }
@@ -221,9 +147,14 @@ function formatUtc(value: string): string {
 }
 
 export default function App() {
-  const [dashboard, setDashboard] = useState<DashboardState>(fallbackState)
+  const [dashboard, setDashboard] = useState<DashboardState>({
+    Health: null,
+    Partners: [],
+    Anomalies: [],
+    Events: [],
+  })
   const [actionState, setActionState] = useState<ActionState>({ Triage: null, Resolution: null })
-  const [loadState, setLoadState] = useState<'idle' | 'loading' | 'ready' | 'fallback'>('idle')
+  const [loadState, setLoadState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [lastRefreshUtc, setLastRefreshUtc] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [activeSection, setActiveSection] = useState('Overview')
@@ -255,8 +186,7 @@ export default function App() {
       setLoadState('ready')
       setLastRefreshUtc(new Date().toISOString())
     } catch (error) {
-      setDashboard(fallbackState)
-      setLoadState('fallback')
+      setLoadState('error')
       setErrorMessage(error instanceof Error ? error.message : 'Unable to load live data.')
       setLastRefreshUtc(new Date().toISOString())
     }
@@ -436,7 +366,7 @@ export default function App() {
               <div className="header-metric">
                 <span>Refresh</span>
                 <strong>{lastRefreshUtc ? formatUtc(lastRefreshUtc) : 'Pending'}</strong>
-                <small>{loadState === 'fallback' ? 'Fallback data' : 'Live data'}</small>
+                <small>Live data</small>
               </div>
             </div>
           </div>

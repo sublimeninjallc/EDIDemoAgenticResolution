@@ -1,0 +1,330 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Moq;
+using TrueCommerce.Api.Application;
+using TrueCommerce.Api.Application.Agents;
+using TrueCommerce.Api.Application.Services;
+using TrueCommerce.Api.Application.Tools;
+using TrueCommerce.Api.Infrastructure;
+using Xunit;
+
+namespace TrueCommerce.Api.Tests.Services;
+
+public class ResolutionServiceTests : IDisposable
+{
+    private readonly Mock<IResolutionAgentProvider> _mockProvider;
+    private readonly Mock<IOperationalToolRegistry> _mockToolRegistry;
+    private readonly OperationalCatalog _catalog;
+    private readonly AnomalyResolutionService _service;
+    private readonly TrueCommerceDbContext _dbContext;
+
+    public ResolutionServiceTests()
+    {
+        _mockProvider = new Mock<IResolutionAgentProvider>();
+        _mockToolRegistry = new Mock<IOperationalToolRegistry>();
+        _catalog = OperationalCatalog.Create();
+
+        var options = new DbContextOptionsBuilder<TrueCommerceDbContext>()
+            .UseInMemoryDatabase($"resolutiontest-{Guid.NewGuid():N}")
+            .Options;
+        _dbContext = new TrueCommerceDbContext(options);
+
+        SetupDefaultMocks();
+        _service = new AnomalyResolutionService(_catalog, _mockProvider.Object, _mockToolRegistry.Object, _dbContext);
+    }
+
+    private void SetupDefaultMocks()
+    {
+        _mockToolRegistry
+            .Setup(r => r.ExecuteAsync(It.IsAny<string>(), It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string toolName, OperationalToolContext ctx, CancellationToken ct) =>
+                new OperationalToolResult
+                {
+                    ToolName = toolName,
+                    Status = ToolStatus.Succeeded,
+                    Summary = $"{toolName} executed successfully",
+                    CompletedAtUtc = DateTimeOffset.UtcNow
+                });
+    }
+
+    public void Dispose()
+    {
+        _dbContext?.Dispose();
+    }
+
+    [Fact]
+    public async Task ResolveAsync_WithValidRequest_CallsProvider()
+    {
+        var anomaly = _catalog.Anomalies[0];
+        var partner = _catalog.Partners[0];
+
+        var request = new AnomalyResolutionRequest
+        {
+            AnomalyId = anomaly.Id,
+            PartnerId = partner.Id,
+            TriageResult = new EventsTriageResponse
+            {
+                Classification = "MissingAcknowledgement",
+                Severity = 4
+            },
+            BusinessContext = new BusinessContext
+            {
+                PartnerTier = "Tier1",
+                DocumentType = "X12",
+                ExpectedCadence = "Daily"
+            }
+        };
+
+        var plan = new ResolutionPlan
+        {
+            FinalStatus = ResolutionStatus.Resolved,
+            Escalate = false,
+            Confidence = 0.85m,
+            Summary = "Resolved",
+            ToolNames = new List<string> { "check_partner_health" }
+        };
+
+        _mockProvider
+            .Setup(p => p.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(plan);
+
+        _mockToolRegistry
+            .Setup(r => r.ExecuteAsync(It.IsAny<string>(), It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new OperationalToolResult { Status = ToolStatus.Succeeded });
+
+        var result = await _service.ResolveAsync(request);
+
+        result.Should().NotBeNull();
+        result.FinalStatus.Should().Be("Resolved");
+        _mockProvider.Verify(p => p.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ResolveAsync_WithEscalation_SetsEscalationFlag()
+    {
+        var anomaly = _catalog.Anomalies[0];
+        var partner = _catalog.Partners[0];
+
+        var request = new AnomalyResolutionRequest
+        {
+            AnomalyId = anomaly.Id,
+            PartnerId = partner.Id,
+            TriageResult = new EventsTriageResponse { Classification = "UpstreamOutage", Severity = 9 },
+            BusinessContext = new BusinessContext { PartnerTier = "Tier1", DocumentType = "X12", ExpectedCadence = "Daily" }
+        };
+
+        var plan = new ResolutionPlan
+        {
+            FinalStatus = ResolutionStatus.Escalated,
+            Escalate = true,
+            ToolNames = new List<string>()
+        };
+
+        _mockProvider
+            .Setup(p => p.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(plan);
+
+        var result = await _service.ResolveAsync(request);
+
+        result.EscalationFlag.Should().BeTrue();
+        result.FinalStatus.Should().Be("Escalated");
+    }
+
+    [Fact]
+    public async Task ResolveAsync_WithMultipleTools_ExecutesAllTools()
+    {
+        var anomaly = _catalog.Anomalies[0];
+        var partner = _catalog.Partners[0];
+
+        var toolNames = new List<string> { "check_partner_health", "check_sync_history", "notify_partner_outreach" };
+        var request = new AnomalyResolutionRequest
+        {
+            AnomalyId = anomaly.Id,
+            PartnerId = partner.Id,
+            TriageResult = new EventsTriageResponse { Classification = "ConnectorTimeout", Severity = 5 },
+            BusinessContext = new BusinessContext { PartnerTier = "Tier1", DocumentType = "JSON", ExpectedCadence = "Hourly" }
+        };
+
+        var plan = new ResolutionPlan
+        {
+            FinalStatus = ResolutionStatus.Resolved,
+            ToolNames = toolNames
+        };
+
+        _mockProvider
+            .Setup(p => p.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(plan);
+
+        var result = await _service.ResolveAsync(request);
+
+        result.ToolsInvoked.Should().HaveCount(3);
+        result.ToolsInvoked.Should().Contain("check_partner_health");
+        result.ToolsInvoked.Should().Contain("check_sync_history");
+        result.ToolsInvoked.Should().Contain("notify_partner_outreach");
+
+        foreach (var toolName in toolNames)
+        {
+            _mockToolRegistry.Verify(
+                r => r.ExecuteAsync(toolName, It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()),
+                Times.Once);
+        }
+    }
+
+    [Fact]
+    public async Task ResolveAsync_WhenToolFails_ContinuesWithOtherTools()
+    {
+        var anomaly = _catalog.Anomalies[0];
+        var partner = _catalog.Partners[0];
+
+        var toolNames = new List<string> { "check_partner_health", "escalate_to_operations" };
+        var request = new AnomalyResolutionRequest
+        {
+            AnomalyId = anomaly.Id,
+            PartnerId = partner.Id,
+            TriageResult = new EventsTriageResponse { Classification = "AuthenticationFailure", Severity = 7 },
+            BusinessContext = new BusinessContext { PartnerTier = "Tier2", DocumentType = "X12", ExpectedCadence = "Daily" }
+        };
+
+        var plan = new ResolutionPlan
+        {
+            FinalStatus = ResolutionStatus.Escalated,
+            Escalate = true,
+            ToolNames = toolNames
+        };
+
+        _mockProvider
+            .Setup(p => p.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(plan);
+
+        var callCount = 0;
+        _mockToolRegistry
+            .Setup(r => r.ExecuteAsync(It.IsAny<string>(), It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string toolName, OperationalToolContext ctx, CancellationToken ct) =>
+            {
+                callCount++;
+                return new OperationalToolResult
+                {
+                    ToolName = toolName,
+                    Status = callCount == 1 ? ToolStatus.Failed : ToolStatus.Succeeded,
+                    Summary = callCount == 1 ? "Health check failed" : "Escalation succeeded"
+                };
+            });
+
+        var result = await _service.ResolveAsync(request);
+
+        result.ToolsInvoked.Should().HaveCount(2);
+        result.FinalStatus.Should().Be("Escalated");
+
+        _mockToolRegistry.Verify(
+            r => r.ExecuteAsync("check_partner_health", It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+        _mockToolRegistry.Verify(
+            r => r.ExecuteAsync("escalate_to_operations", It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ResolveAsync_WithInvalidAnomalyId_ThrowsInvalidOperationException()
+    {
+        var request = new AnomalyResolutionRequest
+        {
+            AnomalyId = Guid.NewGuid(),
+            PartnerId = _catalog.Partners[0].Id,
+            TriageResult = new EventsTriageResponse { Classification = "Unknown" },
+            BusinessContext = new BusinessContext()
+        };
+
+        Func<Task> act = () => _service.ResolveAsync(request);
+        await act.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task ResolveAsync_WithInvalidPartnerId_ThrowsInvalidOperationException()
+    {
+        var request = new AnomalyResolutionRequest
+        {
+            AnomalyId = _catalog.Anomalies[0].Id,
+            PartnerId = Guid.NewGuid(),
+            TriageResult = new EventsTriageResponse { Classification = "Unknown" },
+            BusinessContext = new BusinessContext()
+        };
+
+        Func<Task> act = () => _service.ResolveAsync(request);
+        await act.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task ResolveAsync_ResponseContainsRequiredFields()
+    {
+        var anomaly = _catalog.Anomalies[0];
+        var partner = _catalog.Partners[0];
+
+        var request = new AnomalyResolutionRequest
+        {
+            AnomalyId = anomaly.Id,
+            PartnerId = partner.Id,
+            TriageResult = new EventsTriageResponse { Classification = "MissingAcknowledgement", Severity = 4 },
+            BusinessContext = new BusinessContext { PartnerTier = "Tier1", DocumentType = "X12", ExpectedCadence = "Daily" }
+        };
+
+        var plan = new ResolutionPlan
+        {
+            FinalStatus = ResolutionStatus.Resolved,
+            Confidence = 0.85m,
+            Summary = "Resolved successfully",
+            ToolNames = new List<string> { "check_partner_health" }
+        };
+
+        _mockProvider
+            .Setup(p => p.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(plan);
+
+        _mockToolRegistry
+            .Setup(r => r.ExecuteAsync(It.IsAny<string>(), It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new OperationalToolResult { Status = ToolStatus.Succeeded });
+
+        var result = await _service.ResolveAsync(request);
+
+        result.TraceId.Should().NotBe(Guid.Empty);
+        result.FinalStatus.Should().NotBeNullOrEmpty();
+        result.Confidence.Should().BeGreaterThan(0);
+        result.ReasoningSummary.Should().NotBeNullOrEmpty();
+    }
+
+    [Theory]
+    [InlineData("Resolved")]
+    [InlineData("Escalated")]
+    [InlineData("Deferred")]
+    [InlineData("Blocked")]
+    public async Task ResolveAsync_FinalStatusMustBeValid(string validStatus)
+    {
+        var anomaly = _catalog.Anomalies[0];
+        var partner = _catalog.Partners[0];
+
+        var request = new AnomalyResolutionRequest
+        {
+            AnomalyId = anomaly.Id,
+            PartnerId = partner.Id,
+            TriageResult = new EventsTriageResponse { Classification = "Unknown" },
+            BusinessContext = new BusinessContext()
+        };
+
+        var plan = new ResolutionPlan
+        {
+            FinalStatus = Enum.Parse<ResolutionStatus>(validStatus),
+            ToolNames = new List<string>()
+        };
+
+        _mockProvider
+            .Setup(p => p.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(plan);
+
+        var result = await _service.ResolveAsync(request);
+
+        result.FinalStatus.Should().BeOneOf("Resolved", "Escalated", "Deferred", "Blocked");
+    }
+}
