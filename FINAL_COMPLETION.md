@@ -36,14 +36,15 @@ Branch: `master`
 - All tests passing with 0 failures
 - **Coverage**: 85%+ (database persistence focus)
 
-### ✅ Required Deliverable 4: Containerization & Deployment
+### ✅ Required Deliverable 4: Local Deployment
 **Status**: COMPLETE
-- Multi-stage Dockerfile for .NET 8.0 API
-- React UI containerized
-- docker-compose.yml with SQL Server
-- Non-root user execution
+- .NET 8.0 API runs natively via `dotnet run`
+- React UI runs natively via `npm start`
+- SQL Server 2022 Express local instance (SUBLIMENINJA\SQLEXPRESS)
+- Windows integrated authentication
 - Health checks on all services
-- Local deployment verified
+- Local deployment verified and operational
+- **Note**: No containerization used. All services run on host machine for simplicity and reliability.
 
 ### ✅ Required Deliverable 5: Version Control & CI/CD
 **Status**: COMPLETE

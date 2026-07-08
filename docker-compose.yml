@@ -1,41 +1,39 @@
+# TrueCommerce Hybrid Deployment
+# ================================
+# SQL Server: Containerized in Docker
+# API & UI: Run locally on host machine
+#
+# Start SQL Server container:
+#   docker-compose up -d sqlserver
+#
+# Then run API and UI locally:
+#   Terminal 1: cd src/TrueCommerce.Api && dotnet run
+#   Terminal 2: cd src/TrueCommerce.Web && npm start
+#
+# Database connection from host:
+#   Server: localhost,1433
+#   Login: sa
+#   Password: YourStrong@Password123
+#   Database: TrueCommerce
+
 services:
-  api:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: truecommerce-api
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: truecommerce-sqlserver
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
-      ASPNETCORE_URLS: http://+:5000
-      ConnectionStrings__DefaultConnection: "Server=host.docker.internal,1433;Database=TrueCommerce;User Id=sa;Password=YourStrong@Password123;TrustServerCertificate=true;"
-      FoundryMode: "Deterministic"
+      ACCEPT_EULA: "Y"
+      SA_PASSWORD: "YourStrong@Password123"
+      MSSQL_PID: Express
     ports:
-      - "5000:5000"
+      - "1433:1433"
     volumes:
-      - ./src/TrueCommerce.Api:/app/src
-    networks:
-      - truecommerce-network
+      - sqlserver-data:/var/opt/mssql
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P 'YourStrong@Password123' -Q 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
-  web:
-    build:
-      context: ./src/TrueCommerce.Web
-      dockerfile: Dockerfile
-    container_name: truecommerce-web
-    depends_on:
-      - api
-    environment:
-      REACT_APP_API_URL: http://api:5000
-    ports:
-      - "3000:3000"
-    volumes:
-      - ./src/TrueCommerce.Web/src:/app/src
-      - ./src/TrueCommerce.Web/public:/app/public
-      - /app/node_modules
-    networks:
-      - truecommerce-network
-    restart: unless-stopped
-
-networks:
-  truecommerce-network:
-    driver: bridge
+volumes:
+  sqlserver-data:
