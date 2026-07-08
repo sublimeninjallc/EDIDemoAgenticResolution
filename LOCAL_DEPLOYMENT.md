@@ -1,217 +1,275 @@
 # Local Deployment Guide - TrueCommerce Agentic Anomaly Resolution
 
 ## Overview
-TrueCommerce is deployed locally on your development machine without Docker containerization. All services run natively using your local SQL Server instance.
+TrueCommerce runs in Docker containers (API + UI) connected to your local SQL Server instance (SUBLIMENINJA\SQLEXPRESS).
+
+## Deployment Architecture
+```
+┌─────────────────────────────────────────────────────┐
+│  LOCAL MACHINE                                      │
+├─────────────────────────────────────────────────────┤
+│                                                     │
+│  ┌─────────────────────────────────────────────┐  │
+│  │  DOCKER CONTAINERS (Bridge Network)         │  │
+│  │                                             │  │
+│  │  ┌──────────────────┐  ┌───────────────┐  │  │
+│  │  │  React UI        │  │  .NET 8.0 API │  │  │
+│  │  │  :3000           │  │  :5000        │  │  │
+│  │  └──────────────────┘  └───────────────┘  │  │
+│  │                              │             │  │
+│  │                              │ localhost:1433
+│  └──────────────────────────────┼─────────────┘  │
+│                                 │                │
+│  ┌──────────────────────────────▼──────────────┐ │
+│  │  SQL Server 2022 Express                    │ │
+│  │  SUBLIMENINJA\SQLEXPRESS                    │ │
+│  │  Database: TrueCommerce                     │ │
+│  │  Port: 1433                                 │ │
+│  └─────────────────────────────────────────────┘ │
+│                                                     │
+└─────────────────────────────────────────────────────┘
+```
 
 ## Prerequisites
-- **SQL Server 2022 Express**: `SUBLIMENINJA\SQLEXPRESS` (Windows Authentication enabled)
-- **.NET 8.0 SDK**: For running the API
-- **Node.js 18+**: For running the React UI
-- **Visual Studio Code** or **Visual Studio** (optional)
 
-## Architecture
-```
-┌─────────────────────────────────────────────┐
-│  React Dashboard (http://localhost:3000)    │
-└────────────────────┬────────────────────────┘
-                     │ API calls
-┌────────────────────▼────────────────────────┐
-│  .NET 8.0 API (http://localhost:5000)       │
-│  - Event classification (LLM)               │
-│  - Tool orchestration                       │
-│  - Resolution tracking                      │
-└────────────────────┬────────────────────────┘
-                     │ Integrated Security
-┌────────────────────▼────────────────────────┐
-│  SQL Server 2022 Express (localhost)        │
-│  Database: TrueCommerce                     │
-│  Instance: SUBLIMENINJA\SQLEXPRESS          │
-└─────────────────────────────────────────────┘
-```
+### 1. SQL Server Setup
+- ✅ SQL Server 2022 Express running: `SUBLIMENINJA\SQLEXPRESS`
+- ✅ TCP/IP enabled (for Docker access)
+- ✅ Database and login created
 
-## Step 1: Verify SQL Server
-Ensure SQL Server Express is running and database is created:
-
+Verify:
 ```powershell
-# Check SQL Server service status
 Get-Service MSSQL$SQLEXPRESS | Select-Object Status
-
-# Create database if not exists
-sqlcmd -S "SUBLIMENINJA\SQLEXPRESS" -E -Q "CREATE DATABASE TrueCommerce" 2>nul
+sqlcmd -S "SUBLIMENINJA\SQLEXPRESS" -E -Q "SELECT @@VERSION"
 ```
 
-## Step 2: Start the API
+### 2. Docker
+- Docker Desktop installed and running
+- Sufficient disk space (>5GB recommended)
+
+### 3. Connection Configuration
+Automatically configured in `docker-compose.yml`:
+```
+Server: host.docker.internal\SQLEXPRESS
+Database: TrueCommerce
+Login: docker_app
+Password: DockerApp@2024!Secure
+```
+
+## Quick Start
+
+### Step 1: Start Docker Containers
+```bash
+cd c:\Users\SublimeNinjaUser\Desktop\TrueCommerce\Solution
+
+docker-compose up -d
+```
+
+**Wait for containers to initialize (~30 seconds):**
+```bash
+docker-compose ps
+
+# Should see:
+# NAME                STATUS
+# truecommerce-api    Up (health: healthy)
+# truecommerce-web    Up (health: healthy)
+```
+
+### Step 2: Access the System
+
+**Dashboard:**
+- URL: http://localhost:3000
+- Open in browser and verify "API Status" shows healthy
+
+**API:**
+- Health: http://localhost:5000/health
+- Swagger: http://localhost:5000/swagger
+- Logs: http://localhost:5000/system/logs
+
+### Step 3: Verify End-to-End
+
+1. Click "Refresh" in dashboard → Generates synthetic event
+2. Check "Anomalies" → Event classified by AI
+3. Check "Logs" → Full pipeline execution visible
+4. Check "Resolution" → Tool orchestration results
+
+## Stopping Services
 
 ```bash
-cd src/TrueCommerce.Api
-dotnet run
-```
+# Stop containers (data preserved)
+docker-compose down
 
-**Expected output:**
-```
-info: Microsoft.Hosting.Lifetime[14]
-      Now listening on: http://[::]:5000
-info: Microsoft.Hosting.Lifetime[0]
-      Application started. Press Ctrl+C to shut down.
-```
+# Stop and remove volumes (clean slate)
+docker-compose down -v
 
-**Verify API is running:**
-```bash
-curl http://localhost:5000/health
-# Response: {"Status":"Healthy","Service":"TrueCommerce.Api"}
-```
-
-## Step 3: Start the React UI
-
-In a new terminal:
-```bash
-cd src/TrueCommerce.Web
-npm install  # First time only
-npm start
-```
-
-**Expected output:**
-```
-VITE v5.x.x  ready in xxx ms
-
-➜  Local:   http://localhost:3000/
-```
-
-Open browser to: **http://localhost:3000**
-
-## Step 4: Verify Full System
-
-1. **Dashboard loads** → API and database connected ✅
-2. **Click "Refresh"** → Synthetic events generated
-3. **Check "Anomalies"** → Events classified by LLM
-4. **Check "Logs"** → Full event pipeline visible
-
-## Connection Details
-
-### API
-- **URL**: http://localhost:5000
-- **Swagger Docs**: http://localhost:5000/swagger
-- **Health Check**: http://localhost:5000/health
-
-### Database
-- **Server**: `SUBLIMENINJA\SQLEXPRESS`
-- **Database**: `TrueCommerce`
-- **Authentication**: Windows Integrated Security
-- **Port**: 1433 (local only, not exposed to network)
-
-### React Dashboard
-- **URL**: http://localhost:3000
-- **API Backend**: Automatically configured to http://localhost:5000
-
-## Environment Configuration
-
-### API Settings
-File: `src/TrueCommerce.Api/appsettings.Development.json`
-
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Server=SUBLIMENINJA\\SQLEXPRESS;Database=TrueCommerce;Trusted_Connection=True;TrustServerCertificate=True"
-  },
-  "FoundryRuntimeOptions": {
-    "FallbackMode": "Deterministic"
-  }
-}
-```
-
-### LLM Configuration (Optional)
-To enable Azure OpenAI classification instead of rule-based:
-
-```json
-{
-  "FoundryRuntimeOptions": {
-    "Endpoint": "https://your-azure-instance.openai.azure.com/openai/v1",
-    "Deployment": "gpt-4-mini",
-    "TimeoutSeconds": 30,
-    "FallbackMode": "Hybrid"
-  }
-}
-```
-
-## Running Tests
-
-### Unit Tests
-```bash
-dotnet test tests/TrueCommerce.Api.Tests/
-```
-
-### Integration Tests
-```bash
-dotnet test tests/TrueCommerce.Api.Tests/ --filter "Integration"
-```
-
-### Test Coverage
-```bash
-dotnet test tests/TrueCommerce.Api.Tests/ /p:CollectCoverage=true /p:CoverageFormat=opencover
+# View logs
+docker-compose logs -f api
+docker-compose logs -f web
 ```
 
 ## Troubleshooting
 
 | Issue | Solution |
 |-------|----------|
-| **SQL Server not found** | Verify service is running: `Get-Service MSSQL$SQLEXPRESS` |
-| **Database access denied** | Check Windows authentication is enabled in SQL Server Configuration Manager |
-| **API connection timeout** | Ensure SQL Server is listening on port 1433: `Test-Connection -ComputerName 127.0.0.1 -TCPPort 1433` |
-| **React can't reach API** | Verify API is running on http://localhost:5000/health |
-| **Port already in use** | Change port via environment: `$env:ASPNETCORE_URLS='http://localhost:5001'` |
+| `Cannot connect to localhost:3000` | Verify Docker Desktop is running: `docker ps` |
+| `Cannot connect to localhost:5000` | Check API logs: `docker logs truecommerce-api` |
+| `Connection timeout to SQLEXPRESS` | Verify SQL Server is running and accessible |
+| `Login failed for docker_app` | Re-run SQL setup script with admin privileges |
+| `Port 3000 already in use` | Stop other services or change port in docker-compose.yml |
+| `Docker image build fails` | Ensure .NET 8.0 SDK is installed locally, rebuild: `docker-compose build --no-cache` |
 
-## Daily Workflow
+### Check SQL Server Connection from Docker
 
 ```bash
-# Terminal 1: Start API
-cd src/TrueCommerce.Api
-dotnet run
+# Test from API container
+docker exec truecommerce-api dotnet TrueCommerce.Api.dll
 
-# Terminal 2: Start React UI
-cd src/TrueCommerce.Web
-npm start
-
-# Terminal 3: Run tests (optional)
-cd tests/TrueCommerce.Api.Tests
-dotnet test --watch
+# View database tables
+docker exec truecommerce-api sqlcmd -S host.docker.internal\SQLEXPRESS -U docker_app -P "DockerApp@2024!Secure" -d TrueCommerce -Q "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES"
 ```
 
-## Stopping Services
+## Configuration
 
-- **API**: Press `Ctrl+C` in the API terminal
-- **React**: Press `Ctrl+C` in the React terminal
-- **SQL Server**: Will continue running (normal)
+### Environment Variables (docker-compose.yml)
 
-## Performance Notes
+**API:**
+```yaml
+ConnectionStrings__DefaultConnection: Server=host.docker.internal\SQLEXPRESS;...
+FoundryRuntimeOptions__Endpoint: https://AgenticEnvironment.services.ai.azure.com/openai/v1
+FoundryRuntimeOptions__Deployment: gpt54mini
+FoundryRuntimeOptions__FallbackMode: Deterministic
+```
 
-- **Event Pipeline**: Processes end-to-end in < 5 seconds
-- **Database**: Indexed for fast queries on PartnerID and Severity
-- **LLM Classification**: ~2-3 seconds (with Azure OpenAI)
-- **Memory**: Lightweight, < 500MB for both services
+**UI:**
+```yaml
+REACT_APP_API_URL: http://api:5000
+```
+
+### Modify Configuration
+
+1. Edit `docker-compose.yml`
+2. Rebuild containers: `docker-compose build`
+3. Restart: `docker-compose up -d`
+
+## Performance
+
+- **Startup time**: ~30 seconds (API + UI)
+- **Database migration**: ~5 seconds (first run only)
+- **Event pipeline**: < 5 seconds end-to-end
+- **Memory usage**: ~1GB for both containers
+- **Storage**: ~500MB Docker images + database
+
+## Development Notes
+
+### Rebuilding Images
+```bash
+# Rebuild after code changes
+docker-compose build
+
+# Rebuild without cache
+docker-compose build --no-cache
+
+# Rebuild and restart
+docker-compose build && docker-compose up -d
+```
+
+### Volume Mounts
+For live development (not recommended for production):
+```yaml
+volumes:
+  - ./src/TrueCommerce.Api:/app/src
+  - ./src/TrueCommerce.Web/src:/app/src
+```
+
+### Debugging
+Enable verbose logging in appsettings:
+```json
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Debug",
+      "Microsoft": "Information"
+    }
+  }
+}
+```
+
+## Running Tests
+
+Tests run in Docker context:
+```bash
+# Build test image
+docker build -f Dockerfile.test -t truecommerce-tests .
+
+# Run tests in container
+docker run --rm truecommerce-tests dotnet test
+
+# View coverage
+docker run --rm -v $(pwd)/coverage:/app/coverage truecommerce-tests dotnet test /p:CollectCoverage=true
+```
+
+## Monitoring
+
+### View Real-Time Logs
+```bash
+docker-compose logs -f api    # API logs
+docker-compose logs -f web    # UI build/startup logs
+```
+
+### Check Health
+```bash
+curl http://localhost:5000/health      # API health
+curl http://localhost:3000              # UI responsive
+```
+
+### Database Queries
+Connect to `SUBLIMENINJA\SQLEXPRESS` from SQL Server Management Studio:
+- Server: `SUBLIMENINJA\SQLEXPRESS`
+- Database: `TrueCommerce`
+- Login: `docker_app` / `DockerApp@2024!Secure`
+
+## Resetting Data
+
+### Clear All Data (Keeps Schema)
+```sql
+-- Connect to SQL Server directly
+DELETE FROM ResolutionTraces WHERE 1=1;
+DELETE FROM TriagedEvents WHERE 1=1;
+DELETE FROM Anomalies WHERE 1=1;
+DELETE FROM CanonicalEvents WHERE 1=1;
+DELETE FROM RawEvents WHERE 1=1;
+```
+
+### Recreate Everything
+```bash
+# Stop and remove all data
+docker-compose down -v
+
+# Restart (migrations will recreate schema)
+docker-compose up -d
+```
 
 ## CI/CD and GitHub Actions
 
-Local deployment does NOT run GitHub Actions (that's for CI/CD validation). 
+GitHub Actions pipeline runs in Linux environment (not on local machine):
+- See `.github/workflows/ci.yml` for CI configuration
+- Tests run on Ubuntu with .NET 8.0
+- Security scanning enforces code quality
 
-For testing without Docker:
-```bash
-dotnet build -c Release
-dotnet test -c Release --collect:"XPlat Code Coverage"
-```
+Local Docker deployment is for development only.
 
-See `.github/workflows/ci.yml` for full CI/CD pipeline configuration.
+## Production Deployment
 
-## Next Steps
-
-1. ✅ Verify API responds to health checks
-2. ✅ Verify database is accessible
-3. ✅ Load React dashboard
-4. ✅ Generate synthetic events
-5. ✅ Review resolution traces
-6. ✅ Analyze logs for errors
+This guide covers local development only. For production:
+1. Run SQL Server in separate managed environment
+2. Deploy Docker images to container registry
+3. Use orchestration platform (Kubernetes, Docker Swarm, Azure Container Instances)
+4. Implement load balancing and auto-scaling
+5. Enable authentication and RBAC
+6. Configure monitoring and alerting
 
 ---
 
 **Last Updated**: 2026-07-08  
-**Status**: Local deployment fully verified  
-**All systems operational without containerization**
+**Status**: Local Docker deployment operational  
+**System**: Ready for development and testing
