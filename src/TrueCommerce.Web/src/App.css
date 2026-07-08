@@ -1519,12 +1519,11 @@ td span {
   color: #9ca3af;
   transition: color 0.2s ease;
   position: relative;
-  z-index: 10;
+  z-index: 10000;
 }
 
 .tooltip-icon:hover {
   color: #3b82f6;
-  z-index: 10001;
 }
 
 .tooltip-icon[title]::after {
@@ -1542,8 +1541,8 @@ td span {
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.2s ease;
-  z-index: 10001;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  z-index: 99999 !important;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
 }
 
 .tooltip-icon:hover[title]::after {
@@ -1560,7 +1559,7 @@ td span {
   border-top-color: #1f2937;
   opacity: 0;
   transition: opacity 0.2s ease;
-  z-index: 10001;
+  z-index: 99999 !important;
 }
 
 .tooltip-icon:hover[title]::before {
