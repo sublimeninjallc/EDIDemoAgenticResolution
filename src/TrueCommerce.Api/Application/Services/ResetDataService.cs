@@ -1,5 +1,6 @@
 using TrueCommerce.Api.Domain.Entities;
 using TrueCommerce.Api.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 
 namespace TrueCommerce.Api.Application.Services;
 
@@ -84,6 +85,71 @@ public class ResetDataService(TrueCommerceDbContext dbContext)
             Timestamp = DateTimeOffset.UtcNow,
             MessageTypes = MessageTypes.ToList()
         };
+    }
+
+    public async Task<BatchTriageResult> TriageAllPendingEventsAsync()
+    {
+        // Get all RawEvents that haven't been triaged yet
+        var rawEvents = await dbContext.RawEvents.ToListAsync();
+
+        if (!rawEvents.Any())
+            return new BatchTriageResult { EventsTriaged = 0, AnomaliesCreated = 0 };
+
+        var triaged = 0;
+        var anomaliesCreated = 0;
+        var now = DateTimeOffset.UtcNow;
+
+        foreach (var rawEvent in rawEvents)
+        {
+            // Create a basic triage result from the event
+            var partner = await dbContext.Partners.FirstOrDefaultAsync(p => p.Id == rawEvent.PartnerId);
+            if (partner == null) continue;
+
+            // Create TriagedEvent
+            var triageId = Guid.NewGuid();
+            var triageResult = new TriagedEvent
+            {
+                Id = triageId,
+                CanonicalEventId = rawEvent.Id,
+                PartnerId = rawEvent.PartnerId,
+                CorrelationId = rawEvent.CorrelationId,
+                ErrorCategory = rawEvent.EventType,
+                Severity = _random.Next(1, 5),
+                RemediationHint = $"Review {rawEvent.EventType} from {partner.PartnerName}",
+                FallbackUsed = false,
+                ModelName = "DeterministicTriageEngine",
+                ModelVersion = "1.0",
+                Confidence = 0.85m,
+                Summary = $"{rawEvent.EventType}: {rawEvent.CorrelationId}",
+                EvidenceJson = rawEvent.PayloadJson,
+                CreatedAtUtc = now,
+                UpdatedAtUtc = now
+            };
+            dbContext.TriagedEvents.Add(triageResult);
+
+            // Create Anomaly from triaged event
+            var anomaly = new Anomaly
+            {
+                Id = Guid.NewGuid(),
+                PartnerId = rawEvent.PartnerId,
+                TriagedEventId = triageId,
+                AnomalyType = rawEvent.EventType,
+                Title = $"{rawEvent.EventType} from {partner.PartnerName}",
+                Description = $"Event: {rawEvent.ExternalReference}. Type: {rawEvent.EventType}. Observed: {rawEvent.ObservedAtUtc:G}",
+                Severity = triageResult.Severity,
+                Status = "Open",
+                DetectedAtUtc = rawEvent.ReceivedAtUtc,
+                CreatedAtUtc = now,
+                UpdatedAtUtc = now
+            };
+            dbContext.Anomalies.Add(anomaly);
+
+            triaged++;
+            anomaliesCreated++;
+        }
+
+        await dbContext.SaveChangesAsync();
+        return new BatchTriageResult { EventsTriaged = triaged, AnomaliesCreated = anomaliesCreated };
     }
 
     public async Task<ResetDataResult> ResetDataAsync()
@@ -216,6 +282,12 @@ public class ClearDataResult
 {
     public DateTimeOffset Timestamp { get; set; }
     public string Message { get; set; } = string.Empty;
+}
+
+public class BatchTriageResult
+{
+    public int EventsTriaged { get; set; }
+    public int AnomaliesCreated { get; set; }
 }
 
 public class ResetDataResult

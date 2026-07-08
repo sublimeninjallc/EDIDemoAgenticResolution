@@ -419,4 +419,29 @@ public sealed class OperationalController(
             return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to generate events", details = ex.Message });
         }
     }
+
+    /// <summary>
+    /// Admin endpoint: Batch triage all pending events and create anomalies.
+    /// Simulates the triage workflow for demo/testing.
+    /// WARNING: NO AUTHENTICATION - for development/testing only.
+    /// </summary>
+    [HttpPost("admin/triage-all-events")]
+    [ProducesResponseType(typeof(BatchTriageResult), StatusCodes.Status200OK)]
+    public async Task<ActionResult<BatchTriageResult>> TriageAllEvents(CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Information", "POST /admin/triage-all-events", "Batch triaging all pending events. This is a development-only endpoint.");
+
+        try
+        {
+            var result = await resetDataService.TriageAllPendingEventsAsync();
+            logStream.Append("Information", "POST /admin/triage-all-events",
+                $"Batch triage complete: {result.EventsTriaged} events triaged, {result.AnomaliesCreated} anomalies created.");
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "POST /admin/triage-all-events", $"Batch triage failed: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to triage events", details = ex.Message });
+        }
+    }
 }

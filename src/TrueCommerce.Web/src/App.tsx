@@ -8,7 +8,6 @@ import {
   HelpCircle,
   LayoutDashboard,
   Layers3,
-  RefreshCw,
   ShieldCheck,
   Sparkles,
   TrendingUp,
@@ -346,6 +345,32 @@ export default function App() {
     }
   }
 
+  async function triageAllEvents() {
+    setErrorMessage(null)
+    addLog('Triaging all pending events...', {
+      action: 'POST /admin/triage-all-events',
+      timestamp: new Date().toLocaleTimeString()
+    })
+
+    try {
+      const result = await apiPost<{EventsTriaged: number; AnomaliesCreated: number}>('/admin/triage-all-events', {})
+      addLog(`✓ Batch triage complete`, {
+        eventsTriaged: result.EventsTriaged.toString(),
+        anomaliesCreated: result.AnomaliesCreated.toString(),
+        timestamp: new Date().toLocaleTimeString()
+      })
+
+      // Refresh the dashboard to show anomalies
+      setTimeout(() => void refreshDashboard(), 500)
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Failed to triage events')
+      addLog(`✗ Triage failed`, {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        timestamp: new Date().toLocaleTimeString()
+      })
+    }
+  }
+
   async function runResolve() {
     setErrorMessage(null)
     const anomaly = dashboard.Anomalies[0]
@@ -521,12 +546,12 @@ export default function App() {
                 Generate Test Data
               </button>
               <button
-                className={`sequence-button ${workflowStep === 'generate' ? 'active' : ''}`}
+                className="sequence-button"
                 type="button"
-                onClick={() => void refreshDashboard()}
+                onClick={() => void triageAllEvents()}
               >
-                <RefreshCw size={16} />
-                Load Partner Events
+                <Layers3 size={16} />
+                Triage All Events
               </button>
               <button
                 className={`sequence-button ${workflowStep === 'orchestrate' ? 'active' : ''}`}
