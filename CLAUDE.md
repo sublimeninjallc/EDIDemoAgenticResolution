@@ -210,6 +210,34 @@ TrueCommerce.Solution/
 
 ---
 
+## ⚡ Development Principles
+
+### Non-Negotiable Rules
+1. **Don't stop** - Keep working until all requirements complete (implicit, no need to ask)
+2. **Multi-agent development** - Use multiple agents to work features in parallel
+3. **GitHub-first** - Create detailed issue BEFORE starting work
+4. **One issue = One commit** - Each GitHub issue gets one feature branch
+5. **Close on merge** - Issue closes when committed and tests pass
+6. **No approval loops** - Just execute with discipline per CLAUDE.md
+7. **Remove noise** - Refine/clean code before committing (no debug code, unused vars, etc.)
+
+### The Loop
+```
+Create Issue (full details) 
+  ↓
+Spawn Multi-Agent Team
+  ↓
+Implement + Test + Review
+  ↓
+Commit (reference issue)
+  ↓
+Close Issue (move to Done)
+  ↓
+Next Issue
+```
+
+---
+
 ## 🔄 Workflow Commands
 
 **Start work on issue**:
