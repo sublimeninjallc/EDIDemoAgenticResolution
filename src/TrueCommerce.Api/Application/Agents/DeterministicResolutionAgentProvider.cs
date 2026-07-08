@@ -1,14 +1,104 @@
 using Microsoft.Extensions.Options;
+using TrueCommerce.Api.Application.Classification;
+using TrueCommerce.Api.Application.Scoring;
 
 namespace TrueCommerce.Api.Application.Agents;
 
 public sealed class DeterministicResolutionAgentProvider : IResolutionAgentProvider
 {
     private readonly FoundryRuntimeOptions _options;
+    private readonly IErrorClassifier _classifier;
+    private readonly ISeverityScorer _scorer;
 
-    public DeterministicResolutionAgentProvider(IOptions<FoundryRuntimeOptions> options)
+    public DeterministicResolutionAgentProvider(IOptions<FoundryRuntimeOptions> options, IErrorClassifier classifier, ISeverityScorer scorer)
     {
         _options = options.Value;
+        _classifier = classifier;
+        _scorer = scorer;
+    }
+
+    public Task<EventsTriageResponse> TriageAsync(EventsTriageRequest request, CancellationToken cancellationToken = default)
+    {
+        var classification = _classifier.Classify(request);
+        var tier = PartnerTier.Tier2;
+        var severity = _scorer.Score(classification, tier, request.Events, new BusinessContext());
+
+        var response = new EventsTriageResponse
+        {
+            PartnerId = request.PartnerId,
+            CorrelationId = request.CorrelationId,
+            Classification = classification.ToString(),
+            Severity = severity,
+            Remediation = GetRemediationForCategory(classification),
+            AiStatus = "Fallback",
+            FallbackReason = "DeterministicFallback",
+            ProviderName = "DeterministicRules",
+            ModelName = _options.Deployment,
+            ModelVersion = _options.ModelVersion,
+            PromptVersion = _options.PromptVersion,
+            Confidence = 0.80m,
+            NormalizedEvents = request.Events.Select(e => new NormalizedEvent
+            {
+                EventType = e.EventType,
+                SourceFormat = request.SourceFormat,
+                NormalizedSummary = $"Event: {e.EventType}"
+            }).ToList()
+        };
+
+        return Task.FromResult(response);
+    }
+
+    public Task<AnomalyResolutionResponse> ResolveAsync(AnomalyResolutionRequest request, CancellationToken cancellationToken = default)
+    {
+        var classification = Enum.Parse<ErrorCategory>(request.TriageResult.Classification, ignoreCase: true);
+        var partnerTier = Enum.Parse<PartnerTier>(request.BusinessContext.PartnerTier.Replace("Tier", ""), ignoreCase: true);
+
+        var context = new OperationalToolContext
+        {
+            PartnerId = request.PartnerId,
+            AnomalyId = request.AnomalyId,
+            CorrelationId = request.TriageResult.CorrelationId,
+            PartnerName = "",
+            PartnerTier = partnerTier,
+            ErrorCategory = classification,
+            Severity = request.TriageResult.Severity,
+            DocumentType = request.BusinessContext.DocumentType,
+            ExpectedCadence = request.BusinessContext.ExpectedCadence
+        };
+
+        var plan = CreatePlanAsync(context, cancellationToken).Result;
+
+        var response = new AnomalyResolutionResponse
+        {
+            TraceId = Guid.NewGuid(),
+            FinalStatus = plan.FinalStatus.ToString(),
+            ActionsTaken = plan.ToolNames,
+            ToolsInvoked = plan.ToolNames,
+            ReasoningSummary = plan.Summary,
+            EscalationFlag = plan.Escalate,
+            Confidence = plan.Confidence,
+            ProviderName = plan.ProviderMetadata.ProviderName,
+            ModelName = plan.ProviderMetadata.ModelName,
+            ModelVersion = plan.ProviderMetadata.ModelVersion,
+            PromptVersion = plan.ProviderMetadata.PromptVersion,
+            FallbackReason = plan.ProviderMetadata.FallbackReason
+        };
+
+        return Task.FromResult(response);
+    }
+
+    private string GetRemediationForCategory(ErrorCategory category)
+    {
+        return category switch
+        {
+            ErrorCategory.MissingAcknowledgement => "Check partner health and verify acknowledgement timing.",
+            ErrorCategory.DelayedSync => "Verify sync schedule and partner connectivity.",
+            ErrorCategory.ConnectorTimeout => "Retry connection or escalate to operations.",
+            ErrorCategory.AuthenticationFailure => "Verify credentials and escalate if needed.",
+            ErrorCategory.InvalidSchema => "Validate payload schema against expected contract.",
+            ErrorCategory.UpstreamOutage => "Escalate to partner or wait for upstream recovery.",
+            _ => "Standard operational review required."
+        };
     }
 
     public Task<ResolutionPlan> CreatePlanAsync(OperationalToolContext context, CancellationToken cancellationToken = default)

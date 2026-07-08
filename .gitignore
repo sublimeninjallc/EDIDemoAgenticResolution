@@ -6,3 +6,7 @@ src/TrueCommerce.Web/node_modules/
 src/TrueCommerce.Web/dist/
 tests/TrueCommerce.Tests/bin/
 tests/TrueCommerce.Tests/obj/
+tests/TrueCommerce.Api.Tests/bin/
+tests/TrueCommerce.Api.Tests/obj/
+**/bin/
+**/obj/

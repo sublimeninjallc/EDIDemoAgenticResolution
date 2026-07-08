@@ -1,0 +1,17 @@
+**/.git
+**/.gitignore
+**/.vs
+**/.vscode
+**/node_modules
+**/bin
+**/obj
+**/dist
+**/.DS_Store
+**/.env.local
+**/local.secrets.json
+**/coverage
+**/.nyc_output
+**/.next
+**/out
+**/npm-debug.log*
+**/yarn-error.log*

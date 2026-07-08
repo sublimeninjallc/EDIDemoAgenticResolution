@@ -1,0 +1,41 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: truecommerce-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5000
+      ConnectionStrings__DefaultConnection: "Server=172.17.0.1,1433;Database=TrueCommerce;User Id=sa;Password=YourStrong@Password123;TrustServerCertificate=true;"
+      FoundryMode: "Deterministic"
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./src/TrueCommerce.Api:/app/src
+    networks:
+      - truecommerce-network
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./src/TrueCommerce.Web
+      dockerfile: Dockerfile
+    container_name: truecommerce-web
+    depends_on:
+      - api
+    environment:
+      REACT_APP_API_URL: http://api:5000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./src/TrueCommerce.Web/src:/app/src
+      - ./src/TrueCommerce.Web/public:/app/public
+      - /app/node_modules
+    networks:
+      - truecommerce-network
+    restart: unless-stopped
+
+networks:
+  truecommerce-network:
+    driver: bridge
