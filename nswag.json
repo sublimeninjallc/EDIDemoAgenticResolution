@@ -1,0 +1,45 @@
+{
+  "$schema": "https://raw.githubusercontent.com/RicoSuter/NSwag/master/src/NSwag.Core/schemas/nswag.json",
+  "runtime": "Net80",
+  "documentGenerator": {
+    "aspNetCoreToOpenApi": {
+      "project": "src/TrueCommerce.Api/TrueCommerce.Api.csproj",
+      "configuration": "Debug",
+      "aspNetCoreEnvironment": "Development",
+      "output": "swagger.json",
+      "documentTemplate": null,
+      "documentProcessorTypes": [],
+      "operationFilterTypes": [],
+      "schemaProcessorTypes": [],
+      "useHttpAttributeNameAsOperationId": false
+    }
+  },
+  "codeGenerators": {
+    "openApiToTypeScriptClient": {
+      "className": "TrueCommerceApiClient",
+      "moduleName": "@truecommerce/api-client",
+      "namespace": "TrueCommerce.Api",
+      "typeScriptVersion": 4.3,
+      "httpClass": "HttpClient",
+      "useHttpClientCreationMethod": true,
+      "httpClientType": "HttpClientFromDefinition",
+      "useGetBaseUrlMethod": true,
+      "baseUrlTokenName": "API_BASE_URL",
+      "queryNullValue": "null",
+      "useAbortSignal": true,
+      "clientBaseClass": null,
+      "wrapDtoExceptions": true,
+      "exceptionClass": "ApiException",
+      "listType": "Array",
+      "dateTimeType": "string",
+      "nullHandlingStrategy": "Swagger",
+      "generateClientClasses": true,
+      "generateClientInterfaces": false,
+      "clientClassesOutput": "src/TrueCommerce.Web/src/api-client",
+      "typeScriptVersion": 4.7,
+      "output": null,
+      "operationGenerationMode": "MultipleClientsFromOperationId",
+      "template": "Angular"
+    }
+  }
+}
