@@ -17,6 +17,7 @@ public sealed class OperationalController(
     SystemLogStream logStream,
     TriagedEventRepository triageRepository,
     ResolutionTraceRepository resolutionRepository,
+    ResetDataService resetDataService,
     TrueCommerceDbContext dbContext) : ControllerBase
 {
     /// <summary>
@@ -314,5 +315,76 @@ public sealed class OperationalController(
                 CompletedAtUtc = t.CompletedAtUtc
             })
             .ToList();
+    }
+
+    /// <summary>
+    /// Admin endpoint: Truncates all transactional data and generates random test events.
+    /// Keeps Partner and foundational data intact.
+    /// WARNING: NO AUTHENTICATION - for development/testing only.
+    /// </summary>
+    [HttpPost("admin/reset-data")]
+    [ProducesResponseType(typeof(ResetDataResult), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ResetDataResult>> ResetData(CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Warning", "POST /admin/reset-data", "Truncating transactional data and regenerating random events. This is a development-only endpoint.");
+
+        try
+        {
+            var result = await resetDataService.ResetDataAsync();
+            logStream.Append("Information", "POST /admin/reset-data", $"Reset complete: {result.EventsGenerated} events generated.");
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "POST /admin/reset-data", $"Reset failed: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to reset data", details = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Admin endpoint: Clears all transactional data only (no generation).
+    /// Keeps Partner and foundational data intact.
+    /// WARNING: NO AUTHENTICATION - for development/testing only.
+    /// </summary>
+    [HttpPost("admin/clear-data")]
+    [ProducesResponseType(typeof(ClearDataResult), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ClearDataResult>> ClearData(CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Warning", "POST /admin/clear-data", "Truncating all transactional data. This is a development-only endpoint.");
+
+        try
+        {
+            var result = await resetDataService.ClearTransactionalDataOnlyAsync();
+            logStream.Append("Information", "POST /admin/clear-data", "Data cleared successfully.");
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "POST /admin/clear-data", $"Clear failed: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to clear data", details = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Admin endpoint: Generates random test events only (no deletion).
+    /// WARNING: NO AUTHENTICATION - for development/testing only.
+    /// </summary>
+    [HttpPost("admin/generate-events")]
+    [ProducesResponseType(typeof(ResetDataResult), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ResetDataResult>> GenerateEvents(CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Information", "POST /admin/generate-events", "Generating random test events. This is a development-only endpoint.");
+
+        try
+        {
+            var result = await resetDataService.GenerateTestEventsAsync();
+            logStream.Append("Information", "POST /admin/generate-events", $"Event generation complete: {result.EventsGenerated} events generated.");
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "POST /admin/generate-events", $"Generation failed: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to generate events", details = ex.Message });
+        }
     }
 }

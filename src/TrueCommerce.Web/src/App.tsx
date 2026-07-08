@@ -277,6 +277,53 @@ export default function App() {
     }
   }
 
+  async function clearData() {
+    setErrorMessage(null)
+    addLog('Clearing all transactional data...', {
+      action: 'POST /admin/clear-data',
+      timestamp: new Date().toLocaleTimeString()
+    })
+
+    try {
+      await apiPost<{Timestamp: string; Message: string}>('/admin/clear-data', {})
+      addLog(`✓ Data cleared successfully`, {
+        timestamp: new Date().toLocaleTimeString()
+      })
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Failed to clear data')
+      addLog(`✗ Clear failed`, {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        timestamp: new Date().toLocaleTimeString()
+      })
+    }
+  }
+
+  async function generateTestData() {
+    setErrorMessage(null)
+    addLog('Generating random test events...', {
+      action: 'POST /admin/generate-events',
+      timestamp: new Date().toLocaleTimeString()
+    })
+
+    try {
+      const result = await apiPost<{EventsGenerated: number; Timestamp: string; MessageTypes: string[]}>('/admin/generate-events', {})
+      addLog(`✓ Test events generated`, {
+        eventsGenerated: result.EventsGenerated.toString(),
+        messageTypes: result.MessageTypes.join(', '),
+        timestamp: new Date().toLocaleTimeString()
+      })
+
+      // Refresh the dashboard to show new data
+      setTimeout(() => void refreshDashboard(), 500)
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Failed to generate events')
+      addLog(`✗ Generation failed`, {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        timestamp: new Date().toLocaleTimeString()
+      })
+    }
+  }
+
   async function runResolve() {
     setErrorMessage(null)
     const anomaly = dashboard.Anomalies[0]
@@ -428,6 +475,22 @@ export default function App() {
             </div>
 
             <div className="workflow-sequence">
+              <button
+                className="sequence-button reset-button"
+                type="button"
+                onClick={() => void clearData()}
+              >
+                <Database size={16} />
+                Reset Data
+              </button>
+              <button
+                className="sequence-button"
+                type="button"
+                onClick={() => void generateTestData()}
+              >
+                <Sparkles size={16} />
+                Generate Test Data
+              </button>
               <button
                 className={`sequence-button ${workflowStep === 'generate' ? 'active' : ''}`}
                 type="button"
@@ -667,7 +730,6 @@ export default function App() {
                 resolutionLogs.map((log, idx) => {
                   let logClass = 'log-line'
                   let display: React.ReactNode = log
-                  let stepNumber = idx + 1
 
                   try {
                     const parsed = JSON.parse(log)
@@ -679,7 +741,6 @@ export default function App() {
                       display = (
                         <div className="log-entry">
                           <div className="log-header">
-                            <span className="step-number">Step {stepNumber}</span>
                             <span className="step-message">{parsed.message}</span>
                           </div>
                           <div className="log-details">
