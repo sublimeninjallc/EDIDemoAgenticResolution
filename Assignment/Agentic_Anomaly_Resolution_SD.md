@@ -2135,6 +2135,33 @@ The proper production path for this kind of app would be Microsoft Entra ID with
 - secret-handling strategy;
 - local threat notes for the Local runtime.
 
+### SECURITY CAVEAT: Unauthenticated Admin Endpoints
+
+**⚠️ DEVELOPMENT-ONLY WARNING**
+
+The assessment implementation includes an **unauthenticated admin endpoint** at `POST /admin/reset-data` for database reset and synthetic test data generation. This endpoint:
+
+- requires **NO authentication or authorization checks**;
+- **truncates transactional data** (events, anomalies, traces, tool calls);
+- **regenerates random test events** from 5 message types;
+- is **intended for local development and testing only**.
+
+**This endpoint must NOT be exposed to production or shared environments.**
+
+Remediation for production:
+
+1. Restrict access by network policy (internal subnet only, VPN required).
+2. Add authentication check requiring valid JWT or session cookie.
+3. Add authorization check for admin or test roles only.
+4. Add an explicit environment variable gate that disables the endpoint in production.
+5. Log all data reset operations with timestamps and correlation IDs.
+6. Consider rate-limiting or cooldown periods between resets.
+7. Move test data generation to a separate command-line tool or initialization script rather than a live endpoint.
+
+**Local Development**: The endpoint is safe for CI/CD, isolated local testing, and assessment walkthroughs because the local environment has no external network exposure and no production data.
+
+**Target State**: In a Kubernetes or Azure Container Apps production deployment, the endpoint should be gated behind a separate admin service, authentication, and strict network policy, or removed entirely if tests use a fixture loader rather than live reset.
+
 ---
 
 ## 17. Load Testing Strategy

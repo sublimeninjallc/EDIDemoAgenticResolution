@@ -173,6 +173,10 @@ public class ResetDataService(
             };
             dbContext.Anomalies.Add(anomaly);
 
+            // Mark the raw event as triaged
+            rawEvent.Status = "Triaged";
+            rawEvent.UpdatedAtUtc = now;
+
             triaged++;
             anomaliesCreated++;
         }

@@ -140,6 +140,12 @@ public sealed class ToolsController(
         try
         {
             var ticketId = $"INC-{request.AnomalyId.ToString("N")[..8].ToUpperInvariant()}";
+            var engineers = new[] { "James Rodriguez", "Sarah Chen", "Michael Park", "Emma Watson" };
+            var teams = new[] { "Integration-Team-A", "Integration-Team-B", "Production-Support" };
+            var random = new Random((int)request.AnomalyId.GetHashCode());
+            var assignedEngineer = engineers[random.Next(engineers.Length)];
+            var assignedTeam = teams[random.Next(teams.Length)];
+            var priority = request.Severity >= 7 ? "Critical" : request.Severity >= 5 ? "High" : "Medium";
 
             return Ok(new ToolResponse
             {
@@ -148,12 +154,22 @@ public sealed class ToolsController(
                 Data = new
                 {
                     ticket_id = ticketId,
+                    ticket_number = int.Parse(ticketId.Replace("INC-", "")),
                     anomaly_id = request.AnomalyId,
                     partner_id = request.PartnerId,
+                    partner_name = request.PartnerName,
                     created_at = DateTimeOffset.UtcNow,
-                    severity = request.Severity
+                    due_at = DateTimeOffset.UtcNow.AddHours(request.Severity >= 7 ? 2 : request.Severity >= 5 ? 4 : 8),
+                    severity = request.Severity,
+                    priority = priority,
+                    assigned_to = assignedEngineer,
+                    assigned_team = assignedTeam,
+                    status = "Open",
+                    description = $"B2B Integration failure for {request.PartnerName} (Severity: {request.Severity}/10)",
+                    impact = request.Severity >= 7 ? "High business impact - Tier1 partner" : "Moderate impact",
+                    sla_response_minutes = request.Severity >= 7 ? 30 : request.Severity >= 5 ? 60 : 120
                 },
-                Message = $"Ticket {ticketId} opened for {request.PartnerName}"
+                Message = $"Ticket {ticketId} opened and assigned to {assignedEngineer} ({assignedTeam})"
             });
         }
         catch (Exception ex)
@@ -177,6 +193,25 @@ public sealed class ToolsController(
 
         try
         {
+            var contacts = new[] { "ops-team", "tech-lead", "integration-manager", "partner-success" };
+            var random = new Random(request.PartnerName.GetHashCode());
+            var contactType = contacts[random.Next(contacts.Length)];
+
+            var emailBody = $@"Dear {request.PartnerName} Partner Team,
+
+We have detected an integration issue that requires your attention:
+
+ISSUE: {request.IssueSummary}
+PRIORITY: High
+DETECTED: {DateTimeOffset.UtcNow:o}
+
+Please review your systems and logs. Our integration team will follow up within the next 1-2 hours.
+
+If this is urgent or you need immediate assistance, please contact our support team at integration-support@truecommerce.com
+
+Best regards,
+TrueCommerce Integration Operations";
+
             logStream.Append("Information", "OUTREACH", $"Partner: {request.PartnerName}, Issue: {request.IssueSummary}");
 
             return Ok(new ToolResponse
@@ -186,10 +221,17 @@ public sealed class ToolsController(
                 Data = new
                 {
                     partner_name = request.PartnerName,
+                    contact_email = request.ContactEmail,
+                    contact_type = contactType,
                     notification_queued = true,
-                    queued_at = DateTimeOffset.UtcNow
+                    queued_at = DateTimeOffset.UtcNow,
+                    email_subject = $"[ALERT] B2B Integration Issue - Action Required",
+                    email_body = emailBody,
+                    recipient_count = 1,
+                    delivery_status = "Queued",
+                    expected_delivery_time = DateTimeOffset.UtcNow.AddMinutes(5)
                 },
-                Message = $"Outreach notification queued for {request.PartnerName}"
+                Message = $"Outreach notification queued for {request.PartnerName} ({request.ContactEmail})"
             });
         }
         catch (Exception ex)
@@ -213,6 +255,13 @@ public sealed class ToolsController(
 
         try
         {
+            var oncallEngineers = new[] { "David Thompson", "Lisa Martinez", "Robert Chen", "Angela Brown" };
+            var oncallManagers = new[] { "Karen Wilson", "Mark Johnson", "Elena Davis" };
+            var random = new Random((int)request.AnomalyId.GetHashCode());
+            var oncallEngineer = oncallEngineers[random.Next(oncallEngineers.Length)];
+            var oncallManager = oncallManagers[random.Next(oncallManagers.Length)];
+            var escalationLevel = request.Severity >= 8 ? "Executive" : request.Severity >= 7 ? "Director" : "Manager";
+
             var anomaly = await dbContext.Anomalies
                 .FirstOrDefaultAsync(a => a.Id == request.AnomalyId, cancellationToken);
 
@@ -232,9 +281,18 @@ public sealed class ToolsController(
                     anomaly_id = request.AnomalyId,
                     escalation_reason = request.Reason,
                     severity = request.Severity,
-                    escalated_at = DateTimeOffset.UtcNow
+                    escalation_level = escalationLevel,
+                    escalated_at = DateTimeOffset.UtcNow,
+                    escalation_id = $"ESC-{request.AnomalyId.ToString("N")[..8].ToUpperInvariant()}",
+                    oncall_engineer = oncallEngineer,
+                    oncall_engineer_phone = $"+1-555-{random.Next(1000, 9999)}-{random.Next(1000, 9999):D4}",
+                    oncall_manager = oncallManager,
+                    escalation_queue_position = random.Next(1, 5),
+                    estimated_response_time_minutes = request.Severity >= 8 ? 5 : request.Severity >= 7 ? 15 : 30,
+                    pager_alert_sent = true,
+                    alert_timestamp = DateTimeOffset.UtcNow
                 },
-                Message = $"Escalation recorded for severity {request.Severity}: {request.Reason}"
+                Message = $"Escalation recorded - {oncallEngineer} ({oncallManager}) notified. Level: {escalationLevel}"
             });
         }
         catch (Exception ex)

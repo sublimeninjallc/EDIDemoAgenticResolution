@@ -17,7 +17,7 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.8")
+                .HasAnnotation("ProductVersion", "9.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -352,6 +352,10 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTimeOffset>("UpdatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -375,6 +379,7 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                             ReceivedAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 0, 10, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             SourceFormat = "X12",
                             SourceSystem = "EDI Gateway",
+                            Status = "Pending",
                             UpdatedAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 0, 10, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
                         },
                         new
@@ -392,6 +397,7 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                             ReceivedAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 2, 5, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             SourceFormat = "JSON",
                             SourceSystem = "ERP Connector",
+                            Status = "Pending",
                             UpdatedAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 2, 5, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
                         });
                 });

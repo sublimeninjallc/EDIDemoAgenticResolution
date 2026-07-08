@@ -74,6 +74,16 @@ public sealed class AnomalyResolutionResponse
     public string ModelVersion { get; set; } = string.Empty;
     public string PromptVersion { get; set; } = string.Empty;
     public string? FallbackReason { get; set; }
+    public List<AgentToolCall> ToolCalls { get; set; } = [];
+}
+
+public sealed class AgentToolCall
+{
+    public string ToolName { get; set; } = string.Empty;
+    public string Status { get; set; } = "InProgress";
+    public Dictionary<string, object> Parameters { get; set; } = [];
+    public Dictionary<string, object> Result { get; set; } = [];
+    public DateTimeOffset ExecutedAtUtc { get; set; }
 }
 
 public sealed class PartnerProfile

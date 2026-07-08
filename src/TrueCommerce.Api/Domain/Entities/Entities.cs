@@ -29,6 +29,7 @@ public sealed class RawEvent : AuditedEntity
     public string PayloadJson { get; set; } = string.Empty;
     public string PayloadHash { get; set; } = string.Empty;
     public Guid? CanonicalEventId { get; set; }
+    public string Status { get; set; } = "Pending";
 }
 
 public sealed class CanonicalEvent : AuditedEntity

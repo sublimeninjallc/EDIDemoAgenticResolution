@@ -58,6 +58,7 @@ public sealed class OperationalController(
     /// <summary>
     /// Returns all operational event records in the current working set.
     /// Dynamically loads from database - not hardcoded.
+    /// Events show their status progression: Pending → Triaged
     /// </summary>
     [HttpGet("operational/events")]
     [ProducesResponseType(typeof(IReadOnlyList<OperationalEventRecord>), StatusCodes.Status200OK)]
@@ -79,7 +80,7 @@ public sealed class OperationalController(
                 RawPayload = e.PayloadJson,
                 NormalizedSummary = e.EventType,
                 Severity = 0,
-                Classification = "Pending"
+                Classification = e.Status
             })
             .ToList();
         return Ok(events);
@@ -325,6 +326,69 @@ public sealed class OperationalController(
         {
             logStream.Append("Error", "GET /operational/resolution/{id}", $"Failed to retrieve resolution trace: {ex.Message}");
             return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to retrieve resolution trace" });
+        }
+    }
+
+    /// <summary>
+    /// Returns detailed agent actions (tool calls with full mocked results) for an anomaly.
+    /// This shows what the agent is doing: health checks, tickets, notifications, escalations.
+    /// </summary>
+    [HttpGet("operational/anomalies/{anomalyId:guid}/agent-actions")]
+    [ProducesResponseType(typeof(List<AgentActionDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<List<AgentActionDto>>> GetAgentActions(
+        [FromRoute] Guid anomalyId,
+        CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Information", "GET /operational/anomalies/{anomalyId}/agent-actions", $"Agent actions requested for anomaly: {anomalyId}");
+
+        try
+        {
+            var anomaly = await dbContext.Anomalies
+                .FirstOrDefaultAsync(a => a.Id == anomalyId, cancellationToken);
+
+            if (anomaly is null)
+            {
+                return NotFound(new { error = $"Anomaly '{anomalyId}' not found" });
+            }
+
+            if (!anomaly.CurrentResolutionTraceId.HasValue)
+            {
+                return Ok(new List<AgentActionDto>());
+            }
+
+            var resolutionTrace = await dbContext.ResolutionTraces
+                .FirstOrDefaultAsync(r => r.Id == anomaly.CurrentResolutionTraceId.Value, cancellationToken);
+
+            if (resolutionTrace is null)
+            {
+                return Ok(new List<AgentActionDto>());
+            }
+
+            var toolCalls = await dbContext.ToolCallRecords
+                .Where(t => t.ResolutionTraceId == resolutionTrace.Id)
+                .OrderBy(t => t.StartedAtUtc)
+                .ToListAsync(cancellationToken);
+
+            var actions = toolCalls
+                .Select(t => new AgentActionDto
+                {
+                    Id = t.Id,
+                    ToolName = t.ToolName,
+                    Status = t.Succeeded ? "Completed" : "Failed",
+                    ExecutedAtUtc = t.StartedAtUtc,
+                    DurationMs = t.CompletedAtUtc.HasValue ? (int)(t.CompletedAtUtc.Value - t.StartedAtUtc).TotalMilliseconds : 0,
+                    Result = string.IsNullOrEmpty(t.ToolAction) ? new Dictionary<string, object>() :
+                        System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(t.ToolAction) ?? new()
+                })
+                .ToList();
+
+            return Ok(actions);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "GET /operational/anomalies/{anomalyId}/agent-actions", $"Failed to retrieve agent actions: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to retrieve agent actions" });
         }
     }
 
