@@ -103,11 +103,16 @@ builder.Services.AddSingleton<IResolutionAgentProvider>(provider =>
 
     return new AzureFoundryAgentProvider(options, classifier, scorer, deterministic, toolOrchestrator, logger);
 });
-builder.Services.AddSingleton<IOperationalTool, CheckPartnerHealthTool>();
-builder.Services.AddSingleton<IOperationalTool, CheckSyncHistoryTool>();
-builder.Services.AddSingleton<IOperationalTool, OpenInternalTicketTool>();
-builder.Services.AddSingleton<IOperationalTool, NotifyPartnerOutreachTool>();
-builder.Services.AddSingleton<IOperationalTool, EscalateToOperationsTool>();
+builder.Services.AddSingleton<IOperationalTool>(sp =>
+    new CheckPartnerHealthTool(sp.GetRequiredService<IHttpClientFactory>()));
+builder.Services.AddSingleton<IOperationalTool>(sp =>
+    new CheckSyncHistoryTool(sp.GetRequiredService<IHttpClientFactory>()));
+builder.Services.AddSingleton<IOperationalTool>(sp =>
+    new OpenInternalTicketTool(sp.GetRequiredService<IHttpClientFactory>()));
+builder.Services.AddSingleton<IOperationalTool>(sp =>
+    new NotifyPartnerOutreachTool(sp.GetRequiredService<IHttpClientFactory>()));
+builder.Services.AddSingleton<IOperationalTool>(sp =>
+    new EscalateToOperationsTool(sp.GetRequiredService<IHttpClientFactory>()));
 builder.Services.AddSingleton<IOperationalToolRegistry, OperationalToolRegistry>();
 builder.Services.AddScoped<IEventsTriageService>(provider =>
 {
