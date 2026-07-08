@@ -163,6 +163,176 @@ var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
+    app.MapGet("/openapi/v1.json", () =>
+    {
+        var spec = """
+        {
+          "openapi": "3.0.0",
+          "info": {
+            "title": "TrueCommerce Agentic Resolution API",
+            "version": "1.0.0",
+            "description": "Event triage, agentic resolution, and operational orchestration platform"
+          },
+          "servers": [
+            {
+              "url": "http://localhost:5097",
+              "description": "Development server"
+            }
+          ],
+          "paths": {
+            "/health": {
+              "get": {
+                "summary": "Health Check",
+                "tags": ["System"],
+                "responses": {
+                  "200": {
+                    "description": "API is healthy"
+                  }
+                }
+              }
+            },
+            "/operational/partners": {
+              "get": {
+                "summary": "Get Partners",
+                "tags": ["Operational"],
+                "responses": {
+                  "200": {
+                    "description": "List of partners"
+                  }
+                }
+              }
+            },
+            "/operational/anomalies": {
+              "get": {
+                "summary": "Get Anomalies",
+                "tags": ["Operational"],
+                "responses": {
+                  "200": {
+                    "description": "List of anomalies"
+                  }
+                }
+              }
+            },
+            "/operational/events": {
+              "get": {
+                "summary": "Get Events",
+                "tags": ["Operational"],
+                "responses": {
+                  "200": {
+                    "description": "List of events"
+                  }
+                }
+              }
+            },
+            "/events/triage": {
+              "post": {
+                "summary": "Triage Events",
+                "tags": ["Triage"],
+                "requestBody": {
+                  "required": true,
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "partnerId": { "type": "string", "format": "uuid" },
+                          "correlationId": { "type": "string" },
+                          "sourceSystem": { "type": "string" },
+                          "sourceFormat": { "type": "string" },
+                          "observedAtUtc": { "type": "string", "format": "date-time" },
+                          "events": { "type": "array" }
+                        }
+                      }
+                    }
+                  }
+                },
+                "responses": {
+                  "200": {
+                    "description": "Triage result with classification and severity"
+                  }
+                }
+              }
+            },
+            "/anomalies/resolve": {
+              "post": {
+                "summary": "Resolve Anomaly",
+                "tags": ["Resolution"],
+                "requestBody": {
+                  "required": true,
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "anomalyId": { "type": "string", "format": "uuid" },
+                          "partnerId": { "type": "string", "format": "uuid" },
+                          "triageResult": { "type": "object" },
+                          "businessContext": { "type": "object" }
+                        }
+                      }
+                    }
+                  }
+                },
+                "responses": {
+                  "200": {
+                    "description": "Resolution trace with tools invoked and final status"
+                  }
+                }
+              }
+            },
+            "/operational/triage-history": {
+              "get": {
+                "summary": "Get Triage History",
+                "tags": ["History"],
+                "responses": {
+                  "200": {
+                    "description": "List of triage results"
+                  }
+                }
+              }
+            },
+            "/operational/resolution-history": {
+              "get": {
+                "summary": "Get Resolution History",
+                "tags": ["History"],
+                "responses": {
+                  "200": {
+                    "description": "List of resolution traces"
+                  }
+                }
+              }
+            },
+            "/system/logs": {
+              "get": {
+                "summary": "Get System Logs",
+                "tags": ["System"],
+                "responses": {
+                  "200": {
+                    "description": "Array of log entries"
+                  }
+                }
+              }
+            },
+            "/system/logs/stream": {
+              "get": {
+                "summary": "Stream System Logs (SSE)",
+                "tags": ["System"],
+                "responses": {
+                  "200": {
+                    "description": "Server-Sent Events stream of logs"
+                  }
+                }
+              }
+            }
+          },
+          "components": {
+            "schemas": {}
+          }
+        }
+        """;
+        return Results.Content(spec, "application/json");
+    }).ExcludeFromDescription();
+
     app.MapGet("/swagger", () => Results.Content("""
 <!doctype html>
 <html lang="en">
@@ -204,6 +374,10 @@ using (var scope = app.Services.CreateScope())
     {
         dbContext.Database.Migrate();
         logStream.Append("Information", "Startup", "Database migration succeeded or no changes were required.");
+
+        // Seed test data
+        SeedData.Initialize(dbContext);
+        logStream.Append("Information", "Startup", "Test data seeded successfully.");
     }
     catch (Exception ex)
     {

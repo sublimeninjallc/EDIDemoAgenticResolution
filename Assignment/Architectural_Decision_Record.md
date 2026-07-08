@@ -26,6 +26,7 @@ I use this document to record the architecture tradeoffs that I want available t
 | CI/CD | Minimal GitHub Actions workflow if time allows; README strategy either way | No CI explanation | The assessment explicitly values CI/CD mindset. I show it with a small pipeline or a written strategy. |
 | Testing | Unit and integration tests for triage and resolution endpoints | Happy-path-only tests | The evaluated outcome depends on fallback, error handling, and contract validation, not just the success path. |
 | Deployment | Local Docker Compose for the assessment | Required Azure deployment for the local run | Local execution is the safest way to prove the core behavior under time pressure. |
+| POC Scope & Trade-offs | Defer performance testing, load testing, accuracy metrics, indexing, and chaos engineering | Performance-grade optimization in assessment build | The POC's goal is to demonstrate architectural patterns and core workflows, not production-grade performance. This trade-off allows focus on clean implementation, tool orchestration, agent reasoning, and interview-ready walkthrough. Performance optimization is planned for Phase 2. |
 
 ## Detailed Decisions
 
@@ -130,4 +131,49 @@ I keep messaging abstract so I can add brokered transport later if the scope exp
 I do not use brokered streaming in the assessment build because the local run does not need it to prove the required outcome, and I want to keep the implementation fast, deterministic, and easy to explain.
 
 This does not change the architectural intent. The design remains event-driven, and a fully distributed production version would likely use Kafka or an Azure messaging service depending on the final deployment topology, operational ownership, and throughput requirements.
+
+### ADR-015: Defer Performance Testing and Optimization to Phase 2
+
+I defer the following items to the post-POC phase:
+- Load testing and performance benchmarking scenarios
+- Classification accuracy metrics
+- Complex database indexing strategy
+- Chaos engineering and resilience testing
+
+The POC's goal is to demonstrate architectural patterns, core workflows, tool orchestration, and agent reasoning, not production-grade performance validation. These deferrals allow focused effort on clean implementation, end-to-end integration (API + Frontend + Database), and interview-ready walkthrough and documentation.
+
+**Why this trade-off**: The assessment build prioritizes demonstrating the conceptual architecture and working implementation over performance characteristics. Performance validation, optimization, and resilience testing require significant instrumentation, load generation, and profiling work that would delay core functionality delivery without improving the evaluated architectural result.
+
+**Accepted risks**:
+- No performance SLA validation in the assessment build
+- No production-grade optimization applied
+- No load-testing evidence for scalability claims
+
+**Mitigation strategy**:
+- Performance optimization and testing is planned for Phase 2 (post-POC)
+- System architecture is already designed to support performance tuning
+- Database indexes can be added without code changes
+- Tool orchestration and agent policies are structured for extensibility
+
+**Future work in Phase 2**: Once the POC is accepted, performance testing will be added with k6 scenarios, database indexing strategy, profiling instrumentation, and scalability validation for production deployment targets.
+
+### ADR-016: Local Development Uses Native SQL Server, Not Docker Containers
+
+I use a native local SQL Server instance for development and assessment runs, not Docker containerization for the database layer.
+
+**Why this approach**: Container overhead impacts local development experience significantly. For a local development and assessment environment with deterministic synthetic data, native SQL Server provides:
+- Faster startup times (immediate availability vs. container initialization)
+- Lower memory footprint (no container runtime overhead)
+- Simpler debugging (direct host access to database files and logs)
+- Better iteration speed during development and demo preparation
+
+**Trade-off**: The production architecture will use containerized SQL Server or Azure SQL. However, for local development, the performance cost of containerization outweighs the benefit of environment parity, especially when the assessment data is small and deterministic.
+
+**Mitigation strategy**:
+- Production deployment uses containerized/cloud SQL (Azure SQL)
+- Connection string is environment-based, same code works against both
+- Migrations are tested against both local and cloud SQL
+- Schema is kept simple enough that the dev/prod gap is minimal
+
+**Implementation**: API connects to `localhost\SQLEXPRESS` using Windows authentication. This is the standard SQL Server Express instance installed on development machines. No Docker Compose override needed for local runs.
 

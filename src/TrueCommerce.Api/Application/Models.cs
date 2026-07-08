@@ -21,6 +21,7 @@ public sealed class TriageEventItem
 public sealed class EventsTriageResponse
 {
     public Guid Id { get; set; }
+    public Guid? AnomalyId { get; set; }
     public Guid PartnerId { get; set; }
     public string CorrelationId { get; set; } = string.Empty;
     public string Classification { get; set; } = string.Empty;

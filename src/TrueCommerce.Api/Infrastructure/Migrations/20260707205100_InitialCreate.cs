@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -190,14 +190,7 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                     table.PrimaryKey("PK_TriagedEvents", x => x.Id);
                 });
 
-            migrationBuilder.InsertData(
-                table: "Anomalies",
-                columns: new[] { "Id", "AnomalyType", "CreatedAtUtc", "CurrentResolutionTraceId", "Description", "DetectedAtUtc", "LastObservedAtUtc", "PartnerId", "Severity", "Status", "TargetDueAtUtc", "Title", "TriagedEventId", "UpdatedAtUtc" },
-                values: new object[,]
-                {
-                    { new Guid("93f1d7d4-9b84-4b0b-b7da-7fbcb0a7d102"), "MissingAcknowledgement", new DateTimeOffset(new DateTime(2026, 7, 7, 14, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("93f1d7d4-9b84-4b0b-b7da-7fbcb0a7d202"), "EDI 850 received but expected EDI 997 acknowledgement is missing.", new DateTimeOffset(new DateTime(2026, 7, 7, 14, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new DateTimeOffset(new DateTime(2026, 7, 7, 14, 5, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01"), 4, "Open", new DateTimeOffset(new DateTime(2026, 7, 7, 14, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "Missing acknowledgement", new Guid("d3b9e97f-0df5-4c08-8a83-6cb42e3ae201"), new DateTimeOffset(new DateTime(2026, 7, 7, 14, 5, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) },
-                    { new Guid("a5ae4c07-90f3-4710-ac70-70fe713a8d03"), "ConnectorTimeout", new DateTimeOffset(new DateTime(2026, 7, 7, 14, 2, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), null, "ERP connector reported repeated timeout during outbound invoice update.", new DateTimeOffset(new DateTime(2026, 7, 7, 14, 2, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new DateTimeOffset(new DateTime(2026, 7, 7, 14, 6, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), new Guid("28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef"), 3, "Investigating", new DateTimeOffset(new DateTime(2026, 7, 7, 15, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), "Connector timeout", new Guid("f8d4a6e2-7f21-4f1f-bf89-aeac11b0e201"), new DateTimeOffset(new DateTime(2026, 7, 7, 14, 6, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)) }
-                });
+            // Seed data moved to SeedData.cs for interview scenarios
 
             migrationBuilder.InsertData(
                 table: "BroadcasterSettings",
@@ -280,3 +273,4 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
         }
     }
 }
+

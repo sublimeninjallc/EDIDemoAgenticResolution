@@ -17,11 +17,27 @@ public sealed class AnomalyResolutionService(
 {
     public async Task<AnomalyResolutionResponse> ResolveAsync(AnomalyResolutionRequest request, CancellationToken cancellationToken = default)
     {
-        // Load anomaly from database
+        // Load anomaly from database, or create if doesn't exist
         var anomaly = await dbContext.Anomalies
-            .AsNoTracking()
-            .FirstOrDefaultAsync(a => a.Id == request.AnomalyId, cancellationToken)
-            ?? throw new InvalidOperationException($"Anomaly '{request.AnomalyId}' was not found in the database.");
+            .FirstOrDefaultAsync(a => a.Id == request.AnomalyId, cancellationToken);
+
+        if (anomaly == null)
+        {
+            // Auto-create anomaly if it doesn't exist (handles direct resolution requests)
+            anomaly = new Anomaly
+            {
+                Id = request.AnomalyId,
+                PartnerId = request.PartnerId,
+                Title = $"{request.TriageResult.Classification}: Auto-created for resolution",
+                Status = "Open",
+                Severity = request.TriageResult.Severity,
+                DetectedAtUtc = DateTimeOffset.UtcNow,
+                CreatedAtUtc = DateTimeOffset.UtcNow,
+                UpdatedAtUtc = DateTimeOffset.UtcNow
+            };
+            dbContext.Anomalies.Add(anomaly);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
 
         // Load partner from database
         var partner = await dbContext.Partners
