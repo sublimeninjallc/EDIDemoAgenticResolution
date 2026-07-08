@@ -120,7 +120,6 @@ builder.Services.AddScoped<IEventsTriageService>(provider =>
 builder.Services.AddScoped<IAnomalyResolutionService>(provider =>
 {
     return new AnomalyResolutionService(
-        provider.GetRequiredService<OperationalCatalog>(),
         provider.GetRequiredService<IResolutionAgentProvider>(),
         provider.GetRequiredService<IOperationalToolRegistry>(),
         provider.GetRequiredService<TrueCommerceDbContext>(),
