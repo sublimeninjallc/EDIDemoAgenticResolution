@@ -297,6 +297,7 @@ export default function App() {
 
   async function clearData() {
     setErrorMessage(null)
+    setLoadState('loading')
     addLog('Clearing all transactional data...', {
       action: 'POST /admin/clear-data',
       timestamp: new Date().toLocaleTimeString()
@@ -307,9 +308,10 @@ export default function App() {
       addLog(`✓ Data cleared successfully`, {
         timestamp: new Date().toLocaleTimeString()
       })
-      // Refresh dashboard to show cleared state
-      setTimeout(() => void refreshDashboard(), 500)
+      // Refresh dashboard to show cleared state ONCE
+      setTimeout(() => void refreshDashboard(), 800)
     } catch (error) {
+      setLoadState('error')
       setErrorMessage(error instanceof Error ? error.message : 'Failed to clear data')
       addLog(`✗ Clear failed`, {
         error: error instanceof Error ? error.message : 'Unknown error',
