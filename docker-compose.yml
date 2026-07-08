@@ -1,39 +1,66 @@
-# TrueCommerce Hybrid Deployment
+# TrueCommerce Docker Deployment
 # ================================
-# SQL Server: Containerized in Docker
-# API & UI: Run locally on host machine
+# Deployment: API + UI containerized, database on local SQL Server
 #
-# Start SQL Server container:
-#   docker-compose up -d sqlserver
+# Prerequisites:
+#   1. SQL Server 2022 Express installed: SUBLIMENINJA\SQLEXPRESS
+#   2. Create SQL login: docker_app / DockerApp@2024!Secure
+#   3. Create database: TrueCommerce
 #
-# Then run API and UI locally:
-#   Terminal 1: cd src/TrueCommerce.Api && dotnet run
-#   Terminal 2: cd src/TrueCommerce.Web && npm start
+# Start containers:
+#   docker-compose up -d
 #
-# Database connection from host:
-#   Server: localhost,1433
-#   Login: sa
-#   Password: YourStrong@Password123
-#   Database: TrueCommerce
+# Access:
+#   Dashboard: http://localhost:3000
+#   API: http://localhost:5000
+#   Swagger: http://localhost:5000/swagger
 
 services:
-  sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: truecommerce-sqlserver
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: truecommerce-api
     environment:
-      ACCEPT_EULA: "Y"
-      SA_PASSWORD: "YourStrong@Password123"
-      MSSQL_PID: Express
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5000
+      ConnectionStrings__DefaultConnection: "Server=host.docker.internal\\SQLEXPRESS;Database=TrueCommerce;Trusted_Connection=false;User Id=docker_app;Password=DockerApp@2024!Secure;TrustServerCertificate=true;Encrypt=false;"
+      FoundryRuntimeOptions__Endpoint: "https://AgenticEnvironment.services.ai.azure.com/openai/v1"
+      FoundryRuntimeOptions__Deployment: "gpt54mini"
+      FoundryRuntimeOptions__FallbackMode: "Deterministic"
     ports:
-      - "1433:1433"
-    volumes:
-      - sqlserver-data:/var/opt/mssql
+      - "5000:5000"
+    depends_on:
+      - web
+    networks:
+      - truecommerce-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P 'YourStrong@Password123' -Q 'SELECT 1'"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
-volumes:
-  sqlserver-data:
+  web:
+    build:
+      context: ./src/TrueCommerce.Web
+      dockerfile: Dockerfile
+    container_name: truecommerce-web
+    environment:
+      REACT_APP_API_URL: http://api:5000
+    ports:
+      - "3000:3000"
+    networks:
+      - truecommerce-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+networks:
+  truecommerce-network:
+    driver: bridge
