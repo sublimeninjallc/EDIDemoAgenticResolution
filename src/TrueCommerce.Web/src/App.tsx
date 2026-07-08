@@ -5,6 +5,7 @@ import {
   BookOpen,
   ChevronRight,
   Database,
+  HelpCircle,
   LayoutDashboard,
   Layers3,
   RefreshCw,
@@ -306,6 +307,8 @@ export default function App() {
       addLog(`✓ Data cleared successfully`, {
         timestamp: new Date().toLocaleTimeString()
       })
+      // Refresh dashboard to show cleared state
+      setTimeout(() => void refreshDashboard(), 500)
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to clear data')
       addLog(`✗ Clear failed`, {
@@ -744,6 +747,9 @@ export default function App() {
               <h2>
                 <Activity size={18} />
                 Resolution Trace
+                <span className="tooltip-icon" title="Step-by-step log of resolution workflow: what happened, when, and outcomes.">
+                  <HelpCircle size={16} />
+                </span>
               </h2>
               <span className={`badge ${loadState}`}>{loadState}</span>
             </div>
@@ -898,7 +904,12 @@ export default function App() {
         </section>
         <section className={`panel ${activeSection === 'Anomalies' ? '' : 'compact-hide'}`}>
           <div className="panel-heading">
-            <h2>Anomalies Workqueue</h2>
+            <h2>
+              Anomalies Workqueue
+              <span className="tooltip-icon" title="Detected issues requiring resolution. Click to select and resolve.">
+                <HelpCircle size={16} />
+              </span>
+            </h2>
             <span className="subtle">{openCount} open | {criticalCount} critical</span>
           </div>
           <div className="anomalies-grid">
@@ -1012,7 +1023,12 @@ export default function App() {
 
         <section className={`panel ${activeSection === 'Logs' ? '' : 'compact-hide'}`}>
           <div className="panel-heading">
-            <h2>Operational Logs</h2>
+            <h2>
+              Operational Logs
+              <span className="tooltip-icon" title="Real-time system events: API calls, data operations, errors. Updates every 5 seconds.">
+                <HelpCircle size={16} />
+              </span>
+            </h2>
             <span className="subtle">Live system events</span>
           </div>
           <div className="stack">
