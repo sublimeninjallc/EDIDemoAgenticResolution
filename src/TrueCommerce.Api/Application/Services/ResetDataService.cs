@@ -1,10 +1,13 @@
 using TrueCommerce.Api.Domain.Entities;
 using TrueCommerce.Api.Infrastructure;
+using TrueCommerce.Api.Application.Agents;
 using Microsoft.EntityFrameworkCore;
 
 namespace TrueCommerce.Api.Application.Services;
 
-public class ResetDataService(TrueCommerceDbContext dbContext)
+public class ResetDataService(
+    TrueCommerceDbContext dbContext,
+    IResolutionAgentProvider agentProvider)
 {
     private readonly Random _random = new();
 
@@ -101,11 +104,37 @@ public class ResetDataService(TrueCommerceDbContext dbContext)
 
         foreach (var rawEvent in rawEvents)
         {
-            // Create a basic triage result from the event
             var partner = await dbContext.Partners.FirstOrDefaultAsync(p => p.Id == rawEvent.PartnerId);
             if (partner == null) continue;
 
-            // Create TriagedEvent
+            // Use LLM to intelligently triage the event (Option 1: Intelligent Event Monitoring & Triage)
+            var triageRequest = new EventsTriageRequest
+            {
+                PartnerId = rawEvent.PartnerId,
+                CorrelationId = rawEvent.CorrelationId,
+                SourceSystem = rawEvent.SourceSystem,
+                SourceFormat = rawEvent.SourceFormat,
+                ObservedAtUtc = rawEvent.ObservedAtUtc,
+                Events = new List<TriageEventItem>
+                {
+                    new()
+                    {
+                        EventType = rawEvent.EventType,
+                        ExternalReference = rawEvent.ExternalReference,
+                        RawPayload = rawEvent.PayloadJson,
+                        Metadata = new Dictionary<string, string>
+                        {
+                            { "SourceSystem", rawEvent.SourceSystem },
+                            { "SourceFormat", rawEvent.SourceFormat }
+                        }
+                    }
+                }
+            };
+
+            // Call agent provider for intelligent classification
+            var triageResponse = await agentProvider.TriageAsync(triageRequest);
+
+            // Create TriagedEvent with LLM-based classification
             var triageId = Guid.NewGuid();
             var triageResult = new TriagedEvent
             {
@@ -113,30 +142,30 @@ public class ResetDataService(TrueCommerceDbContext dbContext)
                 CanonicalEventId = rawEvent.Id,
                 PartnerId = rawEvent.PartnerId,
                 CorrelationId = rawEvent.CorrelationId,
-                ErrorCategory = rawEvent.EventType,
-                Severity = _random.Next(1, 5),
-                RemediationHint = $"Review {rawEvent.EventType} from {partner.PartnerName}",
-                FallbackUsed = false,
-                ModelName = "DeterministicTriageEngine",
+                ErrorCategory = triageResponse.Classification,
+                Severity = triageResponse.Severity,
+                RemediationHint = triageResponse.Remediation,
+                FallbackUsed = triageResponse.AiStatus == "Fallback",
+                ModelName = "AzureFoundryAgent",
                 ModelVersion = "1.0",
                 Confidence = 0.85m,
-                Summary = $"{rawEvent.EventType}: {rawEvent.CorrelationId}",
+                Summary = $"{triageResponse.Classification}: {rawEvent.CorrelationId}",
                 EvidenceJson = rawEvent.PayloadJson,
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now
             };
             dbContext.TriagedEvents.Add(triageResult);
 
-            // Create Anomaly from triaged event
+            // Create Anomaly from intelligently triaged event
             var anomaly = new Anomaly
             {
                 Id = Guid.NewGuid(),
                 PartnerId = rawEvent.PartnerId,
                 TriagedEventId = triageId,
-                AnomalyType = rawEvent.EventType,
-                Title = $"{rawEvent.EventType} from {partner.PartnerName}",
-                Description = $"Event: {rawEvent.ExternalReference}. Type: {rawEvent.EventType}. Observed: {rawEvent.ObservedAtUtc:G}",
-                Severity = triageResult.Severity,
+                AnomalyType = triageResponse.Classification,
+                Title = $"{triageResponse.Classification} - {partner.PartnerName}",
+                Description = triageResponse.Remediation,
+                Severity = triageResponse.Severity,
                 Status = "Open",
                 DetectedAtUtc = rawEvent.ReceivedAtUtc,
                 CreatedAtUtc = now,
