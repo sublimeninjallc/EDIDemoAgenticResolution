@@ -112,8 +112,6 @@ builder.Services.AddSingleton<IOperationalToolRegistry, OperationalToolRegistry>
 builder.Services.AddScoped<IEventsTriageService>(provider =>
 {
     return new EventsTriageService(
-        provider.GetRequiredService<OperationalCatalog>(),
-        provider.GetRequiredService<IErrorClassifier>(),
         provider.GetRequiredService<IResolutionAgentProvider>(),
         provider.GetRequiredService<TrueCommerceDbContext>(),
         provider.GetRequiredService<RetryPolicy>(),

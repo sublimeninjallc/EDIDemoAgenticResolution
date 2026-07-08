@@ -10,8 +10,6 @@ using TrueCommerce.Api.Infrastructure.Resilience;
 namespace TrueCommerce.Api.Application.Services;
 
 public sealed class EventsTriageService(
-    OperationalCatalog catalog,
-    IErrorClassifier classifier,
     IResolutionAgentProvider provider,
     TrueCommerceDbContext dbContext,
     RetryPolicy retryPolicy,
@@ -19,53 +17,59 @@ public sealed class EventsTriageService(
 {
     public async Task<EventsTriageResponse> TriageAsync(EventsTriageRequest request, CancellationToken cancellationToken = default)
     {
-        var partner = catalog.FindPartner(request.PartnerId)
-            ?? throw new InvalidOperationException($"Partner '{request.PartnerId}' was not found in the local catalog.");
+        // Load partner from database
+        var partner = await dbContext.Partners
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == request.PartnerId, cancellationToken)
+            ?? throw new InvalidOperationException($"Partner '{request.PartnerId}' was not found in the database.");
 
+        // Get triage response from provider (LLM or deterministic fallback)
         var response = await provider.TriageAsync(request, cancellationToken);
 
-        var partnerTier = Enum.TryParse<PartnerTier>(partner.PartnerTier, ignoreCase: true, out var parsedTier)
-            ? parsedTier
-            : PartnerTier.Tier3;
-
+        // Parse classification to enum
         var classification = Enum.TryParse<ErrorCategory>(response.Classification, ignoreCase: true, out var category)
             ? category
             : ErrorCategory.Unknown;
 
-        var canonicalEvent = dbContext.CanonicalEvents
+        // Find corresponding canonical event
+        var canonicalEvent = await dbContext.CanonicalEvents
             .AsNoTracking()
-            .FirstOrDefault(item => item.PartnerId == partner.Id && item.CorrelationId == request.CorrelationId);
+            .FirstOrDefaultAsync(item => item.PartnerId == partner.Id && item.CorrelationId == request.CorrelationId, cancellationToken);
 
-        if (canonicalEvent is not null)
+        // Create TriagedEvent record
+        var triageId = Guid.NewGuid();
+        var triagedEvent = new TriagedEvent
         {
-            dbContext.TriagedEvents.Add(new TriagedEvent
-            {
-                Id = Guid.NewGuid(),
-                CanonicalEventId = canonicalEvent.Id,
-                PartnerId = partner.Id,
-                CorrelationId = request.CorrelationId,
-                ErrorCategory = response.Classification,
-                Severity = response.Severity,
-                RemediationHint = response.Remediation,
-                FallbackUsed = response.AiStatus == "Fallback",
-                ModelName = response.ModelName,
-                ModelVersion = response.ModelVersion,
-                Confidence = response.Confidence,
-                Summary = classifier.Describe(classification),
-                EvidenceJson = System.Text.Json.JsonSerializer.Serialize(request.Events),
-                CreatedAtUtc = DateTimeOffset.UtcNow,
-                UpdatedAtUtc = DateTimeOffset.UtcNow
-            });
+            Id = triageId,
+            CanonicalEventId = canonicalEvent?.Id ?? Guid.NewGuid(),
+            PartnerId = partner.Id,
+            CorrelationId = request.CorrelationId,
+            ErrorCategory = response.Classification,
+            Severity = response.Severity,
+            RemediationHint = response.Remediation,
+            FallbackUsed = response.AiStatus == "Fallback",
+            ModelName = response.ModelName,
+            ModelVersion = response.ModelVersion,
+            Confidence = response.Confidence,
+            Summary = response.Classification,
+            EvidenceJson = System.Text.Json.JsonSerializer.Serialize(request.Events),
+            CreatedAtUtc = DateTimeOffset.UtcNow,
+            UpdatedAtUtc = DateTimeOffset.UtcNow
+        };
 
-            // Attempt to persist the triage result with retry logic and graceful failure handling
-            await persistenceHandler.TryExecuteAsync(
-                async () => await retryPolicy.ExecuteAsync(
-                    () => dbContext.SaveChangesAsync(cancellationToken),
-                    "SaveTriagedEvent",
-                    cancellationToken),
+        dbContext.TriagedEvents.Add(triagedEvent);
+
+        // Attempt to persist with retry logic
+        await persistenceHandler.TryExecuteAsync(
+            async () => await retryPolicy.ExecuteAsync(
+                () => dbContext.SaveChangesAsync(cancellationToken),
                 "SaveTriagedEvent",
-                "TriagedEvent");
-        }
+                cancellationToken),
+            "SaveTriagedEvent",
+            "TriagedEvent");
+
+        // Add triaged event ID to response
+        response.Id = triageId;
 
         return response;
     }
