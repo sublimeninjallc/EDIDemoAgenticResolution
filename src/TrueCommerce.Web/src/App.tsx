@@ -101,6 +101,13 @@ type SystemLogEntry = {
   Message: string
 }
 
+type Toast = {
+  id: string
+  message: string
+  type: 'info' | 'success' | 'error' | 'loading'
+  duration?: number
+}
+
 const navigation = [
   { label: 'Overview', icon: LayoutDashboard },
   { label: 'Partners', icon: BookOpen },
@@ -159,6 +166,7 @@ export default function App() {
   })
   const [resolutionLogs, setResolutionLogs] = useState<string[]>([])
   const [systemLogs, setSystemLogs] = useState<SystemLogEntry[]>([])
+  const [toasts, setToasts] = useState<Toast[]>([])
   const [workflowStep, setWorkflowStep] = useState<'idle' | 'generate' | 'orchestrate' | 'resolve'>('idle')
   const [selectedAnomalyId, setSelectedAnomalyId] = useState<string | null>(null)
 
@@ -168,6 +176,24 @@ export default function App() {
       ? JSON.stringify({ timestamp, message, ...details })
       : `[${timestamp}] ${message}`
     setResolutionLogs((prev) => [...prev.slice(-24), logEntry])
+  }
+
+  function showToast(message: string, type: 'info' | 'success' | 'error' | 'loading' = 'info', duration = 3000) {
+    const id = Math.random().toString(36).substr(2, 9)
+    const toast: Toast = { id, message, type, duration }
+    setToasts((prev) => [...prev, toast])
+
+    if (type !== 'loading' && duration > 0) {
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id))
+      }, duration)
+    }
+
+    return id
+  }
+
+  function removeToast(id: string) {
+    setToasts((prev) => prev.filter((t) => t.id !== id))
   }
 
   const criticalCount = useMemo(
@@ -297,6 +323,7 @@ export default function App() {
   async function clearData() {
     setErrorMessage(null)
     setLoadState('loading')
+    const toastId = showToast('Clearing data...', 'loading')
     addLog('Clearing all transactional data...', {
       action: 'POST /admin/clear-data',
       timestamp: new Date().toLocaleTimeString()
@@ -307,6 +334,8 @@ export default function App() {
       addLog(`✓ Data cleared successfully`, {
         timestamp: new Date().toLocaleTimeString()
       })
+      removeToast(toastId)
+      showToast('✓ Data cleared successfully', 'success', 2000)
       // Refresh dashboard to show cleared state ONCE
       setTimeout(() => void refreshDashboard(), 800)
     } catch (error) {
@@ -316,11 +345,14 @@ export default function App() {
         error: error instanceof Error ? error.message : 'Unknown error',
         timestamp: new Date().toLocaleTimeString()
       })
+      removeToast(toastId)
+      showToast('✗ Clear failed', 'error', 3000)
     }
   }
 
   async function generateTestData() {
     setErrorMessage(null)
+    const toastId = showToast('Generating mocked events...', 'loading')
     addLog('Generating random test events...', {
       action: 'POST /admin/generate-events',
       timestamp: new Date().toLocaleTimeString()
@@ -333,6 +365,8 @@ export default function App() {
         messageTypes: result.MessageTypes.join(', '),
         timestamp: new Date().toLocaleTimeString()
       })
+      removeToast(toastId)
+      showToast(`✓ Generated ${result.EventsGenerated} mocked events`, 'success', 2000)
 
       // Refresh the dashboard to show new data
       setTimeout(() => void refreshDashboard(), 500)
@@ -342,11 +376,14 @@ export default function App() {
         error: error instanceof Error ? error.message : 'Unknown error',
         timestamp: new Date().toLocaleTimeString()
       })
+      removeToast(toastId)
+      showToast('✗ Generation failed', 'error', 3000)
     }
   }
 
   async function triageAllEvents() {
     setErrorMessage(null)
+    const toastId = showToast('Triaging all events...', 'loading')
     addLog('Triaging all pending events...', {
       action: 'POST /admin/triage-all-events',
       timestamp: new Date().toLocaleTimeString()
@@ -359,6 +396,8 @@ export default function App() {
         anomaliesCreated: result.AnomaliesCreated.toString(),
         timestamp: new Date().toLocaleTimeString()
       })
+      removeToast(toastId)
+      showToast(`✓ ${result.EventsTriaged} events triaged, ${result.AnomaliesCreated} anomalies created`, 'success', 2000)
 
       // Refresh the dashboard to show anomalies
       setTimeout(() => void refreshDashboard(), 500)
@@ -368,6 +407,8 @@ export default function App() {
         error: error instanceof Error ? error.message : 'Unknown error',
         timestamp: new Date().toLocaleTimeString()
       })
+      removeToast(toastId)
+      showToast('✗ Triage failed', 'error', 3000)
     }
   }
 
@@ -465,6 +506,14 @@ export default function App() {
 
   return (
     <div className="workspace">
+      {/* Toast Notifications */}
+      <div className="toast-container">
+        {toasts.map((toast) => (
+          <div key={toast.id} className={`toast toast-${toast.type}`}>
+            <span>{toast.message}</span>
+          </div>
+        ))}
+      </div>
       <aside className="sidebar">
         <div className="brand-block">
           <img className="brand-mark" src={logoUrl} alt="TrueCommerce" />
@@ -543,7 +592,7 @@ export default function App() {
                 onClick={() => void generateTestData()}
               >
                 <Sparkles size={16} />
-                Generate Test Data
+                Generate Mocked Events
               </button>
               <button
                 className="sequence-button"
