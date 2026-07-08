@@ -73,12 +73,14 @@ builder.Services.AddSingleton<IErrorClassifier>(provider =>
 });
 builder.Services.AddSingleton<ISeverityScorer, SeverityScorer>();
 builder.Services.AddSingleton<DeterministicResolutionAgentProvider>();
+builder.Services.AddSingleton<ToolCallOrchestrator>();
 builder.Services.AddSingleton<IResolutionAgentProvider>(provider =>
 {
     var options = provider.GetRequiredService<IOptions<FoundryRuntimeOptions>>();
     var classifier = provider.GetRequiredService<IErrorClassifier>();
     var scorer = provider.GetRequiredService<ISeverityScorer>();
     var deterministic = provider.GetRequiredService<DeterministicResolutionAgentProvider>();
+    var toolOrchestrator = provider.GetRequiredService<ToolCallOrchestrator>();
     var logger = provider.GetRequiredService<ILogger<AzureFoundryAgentProvider>>();
 
     if (options.Value.FallbackMode == "Deterministic" || string.IsNullOrWhiteSpace(options.Value.Endpoint))
@@ -86,7 +88,7 @@ builder.Services.AddSingleton<IResolutionAgentProvider>(provider =>
         return deterministic;
     }
 
-    return new AzureFoundryAgentProvider(options, classifier, scorer, deterministic, logger);
+    return new AzureFoundryAgentProvider(options, classifier, scorer, deterministic, toolOrchestrator, logger);
 });
 builder.Services.AddSingleton<IOperationalTool, CheckPartnerHealthTool>();
 builder.Services.AddSingleton<IOperationalTool, CheckSyncHistoryTool>();

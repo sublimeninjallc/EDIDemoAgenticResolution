@@ -9,6 +9,7 @@ using TrueCommerce.Api.Application;
 using TrueCommerce.Api.Application.Agents;
 using TrueCommerce.Api.Application.Classification;
 using TrueCommerce.Api.Application.Scoring;
+using TrueCommerce.Api.Application.Tools;
 using Xunit;
 
 namespace TrueCommerce.Api.Tests.Agents;
@@ -95,11 +96,30 @@ public class AzureFoundryAgentProviderTests : IDisposable
             _mockClassifier.Object,
             _mockScorer.Object);
 
+        // Create mock tool registry and orchestrator
+        var mockToolRegistry = new Mock<IOperationalToolRegistry>();
+        mockToolRegistry
+            .Setup(r => r.ToolNames)
+            .Returns(new[] { "check_partner_health", "check_sync_history", "open_internal_ticket", "notify_partner_outreach", "escalate_to_operations" });
+        mockToolRegistry
+            .Setup(r => r.ExecuteAsync(It.IsAny<string>(), It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new OperationalToolResult
+            {
+                ToolName = "test_tool",
+                Status = ToolStatus.Succeeded,
+                Summary = "Tool executed successfully",
+                CompletedAtUtc = DateTimeOffset.UtcNow
+            });
+
+        var mockOrchestratorLogger = new Mock<ILogger<ToolCallOrchestrator>>();
+        var toolOrchestrator = new ToolCallOrchestrator(mockToolRegistry.Object, mockOrchestratorLogger.Object);
+
         _provider = new AzureFoundryAgentProvider(
             optionsWrapper,
             _mockClassifier.Object,
             _mockScorer.Object,
             _deterministicFallback,
+            toolOrchestrator,
             _mockLogger.Object);
     }
 
