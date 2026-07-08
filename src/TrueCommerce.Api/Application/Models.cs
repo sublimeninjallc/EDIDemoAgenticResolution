@@ -27,6 +27,11 @@ public sealed class EventsTriageResponse
     public string Remediation { get; set; } = string.Empty;
     public string AiStatus { get; set; } = string.Empty;
     public string? FallbackReason { get; set; }
+    public string ProviderName { get; set; } = string.Empty;
+    public string ModelName { get; set; } = string.Empty;
+    public string ModelVersion { get; set; } = string.Empty;
+    public string PromptVersion { get; set; } = string.Empty;
+    public decimal Confidence { get; set; }
     public List<NormalizedEvent> NormalizedEvents { get; set; } = [];
 }
 
@@ -62,6 +67,11 @@ public sealed class AnomalyResolutionResponse
     public string ReasoningSummary { get; set; } = string.Empty;
     public bool EscalationFlag { get; set; }
     public decimal Confidence { get; set; }
+    public string ProviderName { get; set; } = string.Empty;
+    public string ModelName { get; set; } = string.Empty;
+    public string ModelVersion { get; set; } = string.Empty;
+    public string PromptVersion { get; set; } = string.Empty;
+    public string? FallbackReason { get; set; }
 }
 
 public sealed class PartnerProfile

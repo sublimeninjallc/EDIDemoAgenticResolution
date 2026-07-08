@@ -314,20 +314,81 @@ Spec Kit still needs task-level steps under each issue. I use the issue as the b
 
 These tasks are the level the swarm should actually execute. The issue is the control point; the tasks are the work items inside it.
 
-## GitHub Issue Mapping
+## Implementation Detail Locks
 
-The initial backlog now lives in GitHub as the execution surface for the implementation pass:
+I still need these concrete details locked before implementation starts:
 
-- [Issue 1: Solution scaffold](https://github.com/sublimeninjallc/TrueCommerce/issues/1)
-- [Issue 2: Database foundation](https://github.com/sublimeninjallc/TrueCommerce/issues/2)
-- [Issue 3: Shared contracts](https://github.com/sublimeninjallc/TrueCommerce/issues/3)
-- [Issue 4: Core API endpoints](https://github.com/sublimeninjallc/TrueCommerce/issues/4)
-- [Issue 5: Agent provider wiring](https://github.com/sublimeninjallc/TrueCommerce/issues/5)
-- [Issue 6: React workspace](https://github.com/sublimeninjallc/TrueCommerce/issues/6)
-- [Issue 7: Typed client generation](https://github.com/sublimeninjallc/TrueCommerce/issues/7)
-- [Issue 8: Tests](https://github.com/sublimeninjallc/TrueCommerce/issues/8)
-- [Issue 9: Docker and CI](https://github.com/sublimeninjallc/TrueCommerce/issues/9)
-- [Issue 10: Documentation polish](https://github.com/sublimeninjallc/TrueCommerce/issues/10)
+- Foundry configuration variable names, auth shape, timeout, retry, and fallback behavior
+- exact triage and resolution output schemas
+- deterministic fallback classifier rules
+- tool method signatures and mock response fixtures
+- agent planning and tool-selection rules
+- exact seed records for partners, events, anomalies, and mock tool outputs
+- locked error-category and partner-tier enumerations
+- severity scoring algorithm and escalation thresholds
+- broadcaster generation and replay logic
+- trace structure and update order
+- repository and project folder layout
+- concrete request and response examples
+- NSwag generation workflow and output path
+- UI component and route structure
+- test naming and fixture conventions
+- local login shape and session handling
+- logging configuration, enrichment, and redaction rules
+- full environment variable list and defaults
+- Docker Compose service layout, ports, and health checks
+- prompt templates for triage and agent execution
+- load-testing script choice, targets, and execution instructions
+- AI status and fallback indicator rules
+- pagination and rate-limiting policy
+- exception handling and status code mapping
+- retry behavior and backoff policy
+
+I treat these as implementation contracts, not open design questions.
+
+The canonical enum values, schemas, prompt contracts, and runtime policies live in the SD and ADR. This doc only lists the lock points that must remain stable while the swarm works.
+
+## Current Coverage Audit
+
+I checked the repo against the gap list and separated what is already present from what still needs to be built.
+
+### Already Present
+
+- API controller surface for partners, events, anomalies, triage, and resolution
+- deterministic seed data for partners, events, anomalies, traces, and broadcaster settings
+- left-nav React workspace shell with embedded docs and logs
+- local JSON contract casing and structured dashboard data
+- system log stream endpoint and in-memory log capture
+- code-first EF Core schema and migration output
+- deterministic triage and resolution services with classifier, scorer, provider abstraction, and tool registry
+- expanded error-category contract with multiple operational failure modes
+
+### Partially Present
+
+- the runtime still uses the deterministic provider path; a Foundry-backed provider adapter is still needed for cloud execution
+- local observability exists as a basic log stream, but Serilog/OpenSearch wiring is not yet formalized
+- response tracing and metadata are present, but persistence of tool calls and traces still needs to be connected to the database layer
+
+### Still Missing
+
+- Azure AI Foundry provider adapter and credential wiring
+- structured output validation schemas
+- dedicated test project with unit and integration tests
+- NSwag generation workflow
+- Dockerfile and Docker Compose files
+- GitHub Actions workflow
+- explicit login/session implementation
+- formal prompt templates
+- load-testing assets
+- persisted tool-call auditing and resolution-trace writes
+
+I use this audit as the source of truth for the remaining work. Anything in the "Already Present" column stays out of the implementation backlog unless it needs refactoring.
+
+## GitHub Issue Reset
+
+I closed the provisional GitHub issues so the Spec Kit flow can regenerate the backlog from the initialized workspace instead of inheriting a manual pre-slice.
+
+The next issue set will be generated after I run Spec Kit in the repo root and extract tasks from the frozen contract.
 
 ## Deliverable
 

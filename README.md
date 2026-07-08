@@ -2,6 +2,19 @@
 
 This repository is the working area for the anomaly-resolution assessment. I keep the solution local-first, documentation-driven, and small enough to explain, build, and review cleanly.
 
+## Start Here
+
+The current baseline is documented in the Assignment folder:
+
+- [Technical Interview Prompt](Assignment/Agentic_Technical_Interview_Prompt.md)
+- [PRD](Assignment/Agentic_Anomaly_Resolution_PRD.md)
+- [SD](Assignment/Agentic_Anomaly_Resolution_SD.md)
+- [ADR](Assignment/Architectural_Decision_Record.md)
+- [Delivery Model](Assignment/Agentic_Delivery_Operating_Model.md)
+- [Spec-Driven Implementation](Assignment/Agentic_Spec_Driven_Implementation.md)
+
+Use these files as the source of truth before changing code.
+
 ## What Lives Here
 
 - `Assignment/Agentic_Anomaly_Resolution_PRD.md` - discovery, requirements, and scope

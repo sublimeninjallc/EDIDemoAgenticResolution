@@ -20,6 +20,12 @@ public sealed class OperationalCatalog
     public IReadOnlyList<OperationalEventRecord> Events => _events;
     public IReadOnlyList<AnomalySummary> Anomalies => _anomalies;
 
+    public PartnerProfile? FindPartner(Guid partnerId) => _partners.FirstOrDefault(item => item.Id == partnerId);
+
+    public OperationalEventRecord? FindEvent(Guid eventId) => _events.FirstOrDefault(item => item.Id == eventId);
+
+    public AnomalySummary? FindAnomaly(Guid anomalyId) => _anomalies.FirstOrDefault(item => item.Id == anomalyId);
+
     public static OperationalCatalog Create()
     {
         var partnerOne = new PartnerProfile
@@ -106,59 +112,5 @@ public sealed class OperationalCatalog
             [partnerOne, partnerTwo],
             [eventOne, eventTwo],
             [anomalyOne, anomalyTwo]);
-    }
-
-    public EventsTriageResponse Triage(EventsTriageRequest request)
-    {
-        var eventType = request.Events.FirstOrDefault()?.EventType ?? "Unknown";
-        var classification = eventType.Contains("997", StringComparison.OrdinalIgnoreCase)
-            ? "MissingAcknowledgement"
-            : "ConnectorTimeout";
-
-        return new EventsTriageResponse
-        {
-            CorrelationId = request.CorrelationId,
-            PartnerId = request.PartnerId,
-            Classification = classification,
-            Severity = classification == "MissingAcknowledgement" ? 4 : 3,
-            Remediation = classification == "MissingAcknowledgement"
-                ? "Check partner acknowledgements and gateway delivery status."
-                : "Retry the connector and inspect source system health.",
-            AiStatus = "Succeeded",
-            FallbackReason = null,
-            NormalizedEvents =
-            [
-                new NormalizedEvent
-                {
-                    EventType = eventType,
-                    SourceFormat = request.SourceFormat,
-                    NormalizedSummary = "Normalized operational event captured from the current request."
-                }
-            ]
-        };
-    }
-
-    public AnomalyResolutionResponse Resolve(AnomalyResolutionRequest request)
-    {
-        return new AnomalyResolutionResponse
-        {
-            TraceId = Guid.NewGuid(),
-            FinalStatus = "Escalated",
-            ActionsTaken =
-            [
-                "Health check reviewed",
-                "Sync history reviewed",
-                "Ticket opened"
-            ],
-            ToolsInvoked =
-            [
-                "check_partner_health",
-                "check_sync_history",
-                "open_internal_ticket"
-            ],
-            ReasoningSummary = "Tier-1 partner missing expected sync. Health check showed endpoint degradation. Ticket opened and human escalation requested.",
-            EscalationFlag = true,
-            Confidence = 0.91m
-        };
     }
 }

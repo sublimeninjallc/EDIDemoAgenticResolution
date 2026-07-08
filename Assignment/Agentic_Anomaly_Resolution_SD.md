@@ -672,7 +672,7 @@ Expected daily data syncs from major enterprise partners occasionally fail silen
 
 - Reduce mean time to detect and resolve missing partner syncs.
 - Reduce manual triage across thousands of partners.
-- Improve operational confidence for tier-1 and high-volume partners.
+- Improve operational confidence for Tier1 and high-volume partners.
 - Preserve an auditable record of AI-assisted decisions and actions.
 - Feed normalized operational telemetry into Snowflake for analytics and continuous improvement.
 
@@ -773,7 +773,7 @@ Partner-specific format
 | Partner Sync | A scheduled or event-driven data exchange between systems for a specific partner. |
 | Event | Any operational signal emitted by a platform, connector, workflow, or integration. Example: sync completed, file received, transform failed. |
 | Error | An event that indicates a failed or degraded operation. Example: invalid schema, authentication failure, timeout. |
-| Anomaly | A meaningful deviation from expected behavior, including absence of an expected event. Example: no successful sync from a tier-1 partner in 24 hours. |
+| Anomaly | A meaningful deviation from expected behavior, including absence of an expected event. Example: no successful sync from a Tier1 partner in 24 hours. |
 | Mapping | Transformation logic that converts a partner-specific document format into a canonical/internal model or ERP-ready format. |
 | Translation | Conversion between EDI/data formats, standards, or partner-specific schemas. |
 | Control Number | Identifier used to correlate EDI messages, groups, interchanges, and acknowledgements. |
@@ -980,7 +980,7 @@ The assignment asks for a small amount of mock or synthetic data within the code
 Recommended fixture scenarios:
 
 1. **Missing acknowledgement:** ANSI X12 EDI 850 received, expected EDI 997 missing after SLA window.
-2. **Missing inventory sync:** EDI 846 or flat-file inventory update missing for a tier-1 partner.
+2. **Missing inventory sync:** EDI 846 or flat-file inventory update missing for a Tier1 partner.
 3. **Mapping failure:** EDIFACT or XML document fails transformation because of an unmapped partner field.
 4. **Delayed file arrival:** SFTP batch file does not arrive during the expected window.
 5. **Connector timeout:** ERP connector reports repeated timeout during outbound invoice or shipment update.
@@ -1069,7 +1069,7 @@ flowchart LR
 1. Open GitHub Project and show issues mapped to deliverables.
 2. Start local environment with Docker Compose.
 3. Open the UI dashboard.
-4. Select a tier-1 partner anomaly: missing daily inventory sync for 24 hours.
+4. Select a Tier1 partner anomaly: missing daily inventory sync for 24 hours.
 5. Show related raw events with inconsistent schemas.
 6. Run event triage and show normalized classification, severity, remediation, and fallback metadata.
 7. Run agentic resolution.
@@ -1564,7 +1564,7 @@ I treat the model as a replaceable dependency behind an interface. I version pro
   "alert_id": "anom_123",
   "partner_id": "partner_001",
   "partner_name": "Walmart",
-  "partner_tier": "tier_1",
+  "partner_tier": "Tier1",
   "anomaly_type": "missing_expected_acknowledgement",
   "description": "EDI 850 purchase order received but expected EDI 997 acknowledgement is missing.",
   "expected_sync_cadence": "within_30_minutes",
@@ -1601,9 +1601,237 @@ I treat the model as a replaceable dependency behind an interface. I version pro
     }
   ],
   "final_status": "escalated",
-  "summary": "Tier-1 partner missing expected sync. Health check showed endpoint degradation. Ticket opened and human escalation requested."
+  "summary": "Tier1 partner missing expected sync. Health check showed endpoint degradation. Ticket opened and human escalation requested."
 }
 ```
+
+### Implementation Contracts
+
+I lock the following contracts before implementation so the code can be written without inference.
+
+#### Enumerations And Policy Values
+
+- `ErrorCategory`: `MissingAcknowledgement`, `DelayedSync`, `MappingFailure`, `ConnectorTimeout`, `AuthenticationFailure`, `InvalidSchema`, `UpstreamOutage`, `Unknown`
+- `PartnerTier`: `Tier1`, `Tier2`, `Tier3`
+- `FallbackReason`: `None`, `ProviderUnavailable`, `Timeout`, `InvalidOutput`, `PolicyRejected`, `SchemaValidationFailed`
+- `ResolutionStatus`: `Resolved`, `Escalated`, `Blocked`, `Deferred`
+- `ToolStatus`: `Succeeded`, `Failed`, `TimedOut`, `Skipped`
+
+Severity scoring stays deterministic:
+
+- base category score: `MissingAcknowledgement = 7`, `DelayedSync = 5`, `MappingFailure = 6`, `ConnectorTimeout = 6`, `AuthenticationFailure = 8`, `InvalidSchema = 8`, `UpstreamOutage = 9`, `Unknown = 4`
+- tier modifier: `Tier1 = +2`, `Tier2 = +1`, `Tier3 = 0`
+- age modifier: `0-1h = 0`, `1-6h = +1`, `6-24h = +2`, `24h+ = +3`
+- recurrence modifier: `repeat once = +0`, `repeat twice = +1`, `repeat 3+ = +2`
+- clamp final severity to `0..10`
+- auto-escalate when severity is `7+` for `Tier1`, `8+` for `Tier2`, or `9+` for `Tier3`
+
+#### Foundry Runtime Configuration
+
+I use the following configuration keys for the runtime provider:
+
+- `Foundry:Endpoint`
+- `Foundry:ApiKey`
+- `Foundry:Project`
+- `Foundry:Deployment`
+- `Foundry:ModelVersion`
+- `Foundry:PromptVersion`
+- `Foundry:TimeoutSeconds`
+- `Foundry:RetryCount`
+- `Foundry:FallbackMode`
+
+The local build reads these from environment variables or user-secrets. The local path uses the Foundry endpoint as the runtime provider and switches to deterministic fallback when the provider times out, returns invalid output, or is unavailable.
+
+#### Output Schemas
+
+Triage response requirements:
+
+- `CorrelationId`
+- `PartnerId`
+- `PartnerTier`
+- `Classification`
+- `Severity`
+- `Remediation`
+- `AiStatus`
+- `FallbackReason`
+- `NormalizedEvents[]`
+- `ModelMetadata`
+
+Resolution response requirements:
+
+- `TraceId`
+- `AnomalyId`
+- `FinalStatus`
+- `ActionsTaken[]`
+- `ToolsInvoked[]`
+- `ReasoningSummary`
+- `Escalated`
+- `Confidence`
+- `FallbackReason`
+- `ProviderMetadata`
+
+Invalid model output means the response fails schema validation, omits a required field, returns an unknown enum value, or cannot be parsed deterministically.
+
+#### Fallback Classifier Rules
+
+The deterministic fallback classifier uses the same category table as the structured model path.
+
+- missing acknowledgement -> `MissingAcknowledgement`
+- delayed sync or stale timestamp -> `DelayedSync`
+- unmapped document or field -> `MappingFailure`
+- repeated gateway timeout -> `ConnectorTimeout`
+- auth failure -> `AuthenticationFailure`
+- malformed payload or schema failure -> `InvalidSchema`
+- multiple source systems down -> `UpstreamOutage`
+- otherwise -> `Unknown`
+
+Fallback remediation is a short deterministic recommendation based on category and tier. The fallback path must never fabricate tool results.
+
+#### Tool Registry
+
+I keep the tool surface explicit and small:
+
+- `CheckPartnerHealthAsync(PartnerHealthRequest request, CancellationToken cancellationToken)`
+- `CheckSyncHistoryAsync(SyncHistoryRequest request, CancellationToken cancellationToken)`
+- `OpenInternalTicketAsync(OpenInternalTicketRequest request, CancellationToken cancellationToken)`
+- `EscalateToHumanAsync(HumanEscalationRequest request, CancellationToken cancellationToken)`
+- `SendPartnerOutreachAsync(PartnerOutreachRequest request, CancellationToken cancellationToken)`
+
+Each tool returns a typed result with `ToolStatus`, a short summary, a correlation id, and a timestamp. Mock tool fixtures mirror the same DTOs so tests can run without external dependencies.
+
+#### Trace Contract
+
+The resolution trace stores:
+
+- `TraceId`
+- `AnomalyId`
+- `CorrelationId`
+- `PartnerId`
+- `PartnerTier`
+- `StartedAtUtc`
+- `CompletedAtUtc`
+- `ProviderName`
+- `ModelVersion`
+- `PromptVersion`
+- `FallbackReason`
+- `Confidence`
+- `FinalStatus`
+- `Steps[]`
+
+Each trace step includes:
+
+- `StepOrder`
+- `StepType`
+- `Name`
+- `Status`
+- `StartedAtUtc`
+- `CompletedAtUtc`
+- `Summary`
+- `Evidence`
+
+The execution order is fixed: normalize input, classify, score severity, select tools, execute tools, record decision, persist trace, return response.
+
+#### Seed Data And Fixtures
+
+The deterministic fixture set is locked to:
+
+- 2 trading partners: `Walmart` and `Amazon`
+- 8-12 raw events
+- 4-6 anomaly alerts
+- 10-20 historical sync records
+- 3-5 deterministic mock tool responses
+- 5-10 analytical export rows
+
+The seed records use `Tier1` and `Tier2` in the current walkthrough scope. I keep the fixture data in code or JSON loaded at startup so unit tests and walkthroughs remain repeatable.
+
+#### Repository Layout
+
+I keep the repo structure predictable:
+
+- `Assignment/` for PRD, SD, ADR, delivery model, and spec-flow docs
+- `src/TrueCommerce.Api/` for the ASP.NET Core API, domain logic, adapters, and persistence
+- `src/TrueCommerce.Web/` for the React UI, generated client, and presentation components
+- `tests/` for unit and integration tests
+- `README.md` for run instructions, prerequisites, and verification steps
+
+#### NSwag Workflow
+
+I pin the client-generation workflow instead of generating ad hoc.
+
+- OpenAPI is served by the API
+- NSwag generates the React client from the OpenAPI document
+- the generated client is written to a checked-in source folder under the web app
+- the generation command is pinned in the repo tooling manifest or script
+- version drift is not accepted; client generation must be repeatable
+
+#### Local Login And Security
+
+I keep the local build to a single full-access user with a simple login page.
+
+- login credentials come from local configuration or user-secrets
+- the session uses an `HttpOnly` cookie
+- the cookie lifetime is short enough for the assessment walkthrough but long enough for the demo
+- CORS is restricted to the local UI origin
+- antiforgery is enabled where browser write operations need it
+- no roles, no Entra ID, and no required SSO in the assessment build
+
+#### Logging And Observability
+
+I route logs through Serilog with the following enrichment fields:
+
+- `RequestId`
+- `TraceId`
+- `CorrelationId`
+- `PartnerId`
+- `PartnerTier`
+- `Endpoint`
+- `ToolName`
+- `ProviderName`
+- `FallbackReason`
+- `Severity`
+- `Outcome`
+- `ElapsedMs`
+
+I do not log secrets, raw payloads, bearer tokens, or private model reasoning. The local observability target is a searchable OpenSearch container or a compatible sink.
+
+#### Docker Compose Layout
+
+I keep the local compose stack to the minimum services needed to run the walkthrough:
+
+- API on `5097`
+- Web UI on `5173`
+- SQL Server on `1433`
+- OpenSearch on `9200` if local log search is enabled
+
+Each service has a health check, and the API waits for SQL Server before starting migrations. Volume mounts persist database and log data for the demo.
+
+#### Prompt Templates
+
+I use two prompt templates only:
+
+- triage prompt: classify an event batch into the locked schema, return severity, remediation, and fallback metadata
+- agent prompt: reason over the triaged anomaly, use approved tools only, return a concise decision summary and traceable actions
+
+Both prompts include:
+
+- provider metadata
+- model version
+- prompt version
+- partner tier
+- normalized event context
+- allowed tool list
+
+The prompts are versioned and stored with the response trace.
+
+#### Testing And Load Validation
+
+I keep the testing strategy explicit:
+
+- xUnit for unit and integration tests
+- test names describe the behavior, not the implementation detail
+- test builders create deterministic partner, event, and anomaly fixtures
+- the load plan uses a small local script or k6/JMeter equivalent if time permits
+- validation targets are latency, fallback behavior, and trace completeness
 
 ---
 
@@ -1734,7 +1962,7 @@ Sample response:
     "check_sync_history",
     "open_internal_ticket"
   ],
-  "ReasoningSummary": "Tier-1 partner missing expected sync. Health check showed endpoint degradation. Ticket opened and human escalation requested.",
+  "ReasoningSummary": "Tier1 partner missing expected sync. Health check showed endpoint degradation. Ticket opened and human escalation requested.",
   "EscalationFlag": true,
   "Confidence": 0.91
 }
@@ -1784,7 +2012,7 @@ This is a responsive web dashboard, not a separate mobile app. I keep the layout
 ### Operational Path
 
 1. Open dashboard.
-2. Select a tier-1 partner with missing daily inventory sync.
+2. Select a Tier1 partner with missing daily inventory sync.
 3. Review recent triaged timeout/authentication events.
 4. Run agentic resolution.
 5. Watch the agent check health, inspect sync history, open a ticket, and escalate.

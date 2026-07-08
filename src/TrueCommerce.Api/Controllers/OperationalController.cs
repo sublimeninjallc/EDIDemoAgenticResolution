@@ -1,11 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueCommerce.Api.Application;
+using TrueCommerce.Api.Application.Services;
 
 namespace TrueCommerce.Api.Controllers;
 
 [ApiController]
 [Route("")]
-public sealed class OperationalController(OperationalCatalog catalog, SystemLogStream logStream) : ControllerBase
+public sealed class OperationalController(
+    OperationalCatalog catalog,
+    IEventsTriageService triageService,
+    IAnomalyResolutionService resolutionService,
+    SystemLogStream logStream) : ControllerBase
 {
     /// <summary>
     /// Returns the current partner catalog used by the operational dashboard.
@@ -58,9 +63,9 @@ public sealed class OperationalController(OperationalCatalog catalog, SystemLogS
     /// </summary>
     [HttpPost("events/triage")]
     [ProducesResponseType(typeof(EventsTriageResponse), StatusCodes.Status200OK)]
-    public ActionResult<EventsTriageResponse> TriageEvents([FromBody] EventsTriageRequest request)
+    public async Task<ActionResult<EventsTriageResponse>> TriageEvents([FromBody] EventsTriageRequest request)
     {
-        var response = catalog.Triage(request);
+        var response = await triageService.TriageAsync(request);
         logStream.Append("Information", "POST /events/triage", $"Triage executed for correlation {request.CorrelationId}.");
         return Ok(response);
     }
@@ -70,9 +75,9 @@ public sealed class OperationalController(OperationalCatalog catalog, SystemLogS
     /// </summary>
     [HttpPost("anomalies/resolve")]
     [ProducesResponseType(typeof(AnomalyResolutionResponse), StatusCodes.Status200OK)]
-    public ActionResult<AnomalyResolutionResponse> ResolveAnomaly([FromBody] AnomalyResolutionRequest request)
+    public async Task<ActionResult<AnomalyResolutionResponse>> ResolveAnomaly([FromBody] AnomalyResolutionRequest request)
     {
-        var response = catalog.Resolve(request);
+        var response = await resolutionService.ResolveAsync(request);
         logStream.Append("Information", "POST /anomalies/resolve", $"Resolution executed for anomaly {request.AnomalyId}.");
         return Ok(response);
     }

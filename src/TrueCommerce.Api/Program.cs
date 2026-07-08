@@ -1,6 +1,11 @@
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using TrueCommerce.Api.Application;
+using TrueCommerce.Api.Application.Agents;
+using TrueCommerce.Api.Application.Classification;
+using TrueCommerce.Api.Application.Scoring;
+using TrueCommerce.Api.Application.Services;
+using TrueCommerce.Api.Application.Tools;
 using TrueCommerce.Api.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,6 +34,8 @@ builder.Services.AddDbContext<TrueCommerceDbContext>(options =>
     options.UseSqlServer(connectionString);
 });
 
+builder.Services.Configure<FoundryRuntimeOptions>(builder.Configuration.GetSection(FoundryRuntimeOptions.SectionName));
+
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.PropertyNamingPolicy = null;
@@ -37,6 +44,17 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 builder.Services.AddSingleton(OperationalCatalog.Create());
 builder.Services.AddSingleton<SystemLogStream>();
+builder.Services.AddSingleton<IErrorClassifier, ErrorClassifier>();
+builder.Services.AddSingleton<ISeverityScorer, SeverityScorer>();
+builder.Services.AddSingleton<IResolutionAgentProvider, DeterministicResolutionAgentProvider>();
+builder.Services.AddSingleton<IOperationalTool, CheckPartnerHealthTool>();
+builder.Services.AddSingleton<IOperationalTool, CheckSyncHistoryTool>();
+builder.Services.AddSingleton<IOperationalTool, OpenInternalTicketTool>();
+builder.Services.AddSingleton<IOperationalTool, NotifyPartnerOutreachTool>();
+builder.Services.AddSingleton<IOperationalTool, EscalateToOperationsTool>();
+builder.Services.AddSingleton<IOperationalToolRegistry, OperationalToolRegistry>();
+builder.Services.AddSingleton<IEventsTriageService, EventsTriageService>();
+builder.Services.AddSingleton<IAnomalyResolutionService, AnomalyResolutionService>();
 
 var app = builder.Build();
 

@@ -14,12 +14,14 @@ I use this document to record the architecture tradeoffs that I want available t
 | UI visibility | React over persisted application data | Direct broker UI integration | The reviewer sees triage, traces, and message state in the app. I do not expose broker internals in the assessment build. |
 | UX layout | Responsive web dashboard with mobile-friendly breakpoints | Native mobile app or mobile-first workflow | The review surface needs to work on a laptop first, but responsive layout gives me a cleaner experience on smaller screens without building a separate mobile app. I do not add a separate mobile application to the assessment scope. |
 | AI provider | Azure AI Foundry hosted agent or model deployment | Local LLM / local model provider | I do not have local LLM capacity on this machine, so I use Foundry as the runtime agent/model provider. The app still keeps a deterministic fallback path for validation and failure handling, but the reasoning path itself is Foundry-backed. |
+| Runtime contracts | Versioned prompt metadata, structured output schemas, and deterministic fallback reasons | Unstructured model replies | The app needs stable schemas so the agent and triage layers can be validated and tested without guessing. |
 | Persistence | SQL Server locally; Azure SQL target | Cloud database not required for the local run | Local SQL Server proves the architecture and supports the local run. Azure SQL remains the target architecture. |
 | Data generation | Small deterministic synthetic fixtures | Large generated warehouse | The assessment only needs enough data to prove the workflow, fallback, and traceability. |
 | Frontend state | React component state and an NSwag-generated typed client | Redux / TanStack Query on the first pass | The UI workflow is narrow, so extra client-state tooling would add explanation cost without proving the architecture. |
 | API typing | OpenAPI plus NSwag client generation | Hand-written client layers only | Typed contracts reduce drift and help the UI stay small. NSwag is the standard client-generation path for the React app so the frontend stays synchronized with the API contract. |
 | Naming convention | PascalCase for .NET types, DTOs, endpoints, database objects, and JSON payloads | Mixed naming styles or per-layer naming drift | A single convention keeps the repo easier to read under time pressure and avoids translation overhead between layers. |
 | Security | Single local user, policy-gated tools, redaction, audit trace | Roles, Entra ID, required SSO in the assessment build | I need a bounded, reviewable workflow that protects sensitive data and keeps agent behavior explainable while staying local-first. |
+| Observability | Serilog with enrichment and a local OpenSearch sink | Console-only logs | The walkthrough needs searchable, structured traces that make request, tool, and fallback behavior easy to inspect. |
 | Documentation | In-app documentation plus README and design docs | Uploading the PRD or SD into the app | The app should expose its own operational help surface, not mirror the design artifacts. |
 | CI/CD | Minimal GitHub Actions workflow if time allows; README strategy either way | No CI explanation | The assessment explicitly values CI/CD mindset. I show it with a small pipeline or a written strategy. |
 | Testing | Unit and integration tests for triage and resolution endpoints | Happy-path-only tests | The evaluated outcome depends on fallback, error handling, and contract validation, not just the success path. |
@@ -89,6 +91,8 @@ I do not have local LLM capacity available for this build, so I use Foundry to h
 
 I still keep the application code agent-agnostic so the workflow, tool policy, and persistence model do not hard-code one model vendor into business logic. The runtime provider is Foundry, but the orchestration boundary remains clean.
 
+I version prompt templates, model versions, fallback reasons, and structured output schemas so the runtime can be tested and replayed deterministically.
+
 ### ADR-010: Keep Security Bounded and Explicit
 
 I use a single local user with full access for the assessment build, plus policy checks, redaction, and audit traces.
@@ -96,6 +100,8 @@ I use a single local user with full access for the assessment build, plus policy
 I do not implement roles, Entra ID, or required single sign-on in the assessment build because those integrations would add time and setup cost. I do not allow uncontrolled side effects because the agent should never be able to invent outcomes or act on sensitive data without guardrails.
 
 The production-ready methods I would use later are Microsoft Entra ID, OpenID Connect, OAuth 2.0, JWT bearer tokens for APIs, cookie-based auth for the web app, and policy-based authorization or claims-based access control.
+
+For the local assessment run, I use a simple cookie session with a hardcoded local login and a conservative CORS boundary restricted to the local web origin.
 
 ### ADR-011: Expose Documentation in the Frontend
 
@@ -114,6 +120,8 @@ I do not make CI/CD a blocker for the assessment build because the assessment fo
 I seed a small deterministic data set and run the application locally in Docker Compose.
 
 I do not generate a large synthetic warehouse or force a cloud runtime because that would add noise and risk without improving the evaluated core behavior.
+
+I keep the broadcaster on a database-backed interval with explicit start and stop controls so the demo can replay events without extra infrastructure.
 
 ### ADR-014: Keep Messaging as a Future Option
 
