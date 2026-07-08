@@ -212,12 +212,17 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+// System Endpoints
 app.MapGet("/health", () => Results.Ok(new { Status = "Healthy", Service = "TrueCommerce.Api" }))
-    .WithName("GetHealth");
+    .WithName("GetHealth")
+    .WithSummary("Health Check")
+    .WithDescription("Returns the health status of the API service");
 
 app.MapGet("/system/logs", (SystemLogStream logStream) =>
     Results.Ok(logStream.Snapshot()))
-    .WithName("GetSystemLogs");
+    .WithName("GetSystemLogs")
+    .WithSummary("Get System Logs")
+    .WithDescription("Returns the current snapshot of system logs");
 
 app.MapGet("/system/logs/stream", async (HttpContext context, SystemLogStream logStream) =>
 {
