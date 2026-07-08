@@ -149,8 +149,8 @@ public class TriagedEventRepositoryTests : IDisposable
 
         // Assert
         results.Should().HaveCount(3);
-        results.First().CreatedAtUtc.Should().BeGreaterThanOrEqualTo(results.ElementAt(1).CreatedAtUtc);
-        results.ElementAt(1).CreatedAtUtc.Should().BeGreaterThanOrEqualTo(results.Last().CreatedAtUtc);
+        results.First().CreatedAtUtc.Should().BeOnOrAfter(results.ElementAt(1).CreatedAtUtc);
+        results.ElementAt(1).CreatedAtUtc.Should().BeOnOrAfter(results.Last().CreatedAtUtc);
     }
 
     [Fact]

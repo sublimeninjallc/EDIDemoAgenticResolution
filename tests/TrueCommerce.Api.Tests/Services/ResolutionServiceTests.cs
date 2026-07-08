@@ -52,7 +52,6 @@ public class ResolutionServiceTests : IDisposable
         _dbOperationLogger = new DatabaseOperationLogger(_mockDbLogger.Object);
 
         _service = new AnomalyResolutionService(
-            _catalog,
             _mockProvider.Object,
             _mockToolRegistry.Object,
             _dbContext,
