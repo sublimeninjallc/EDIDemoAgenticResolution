@@ -104,7 +104,7 @@ When external dependencies (LLM, databases, partner APIs) are unavailable or slo
 
 **Agentic Anomaly Resolution**
 - **FR-007**: System MUST implement LLM-based reasoning agent that accepts a classified anomaly and orchestrates operational tools to gather context and determine resolution path
-- **FR-008**: System MUST support sequential tool invocation orchestration where agent selects which tools to call based on anomaly classification and partner context
+- **FR-008**: System MUST support sequential tool invocation orchestration where agent selects which tools to call based on anomaly classification and partner context. **Decision Matrix**: ConnectorTimeout → [check_partner_health, check_sync_history]; DataValidationFailure → [check_sync_history, open_internal_ticket]; AuthenticationFailure → [notify_partner_outreach, escalate_to_operations]; SyncMissing → [check_sync_history, escalate_to_operations]. Tool selection is deterministic (rule-based) when using fallback logic; LLM-enhanced when Azure OpenAI is available.
 - **FR-009**: System MUST implement 5 operational tools: check_partner_health, check_sync_history, open_internal_ticket, notify_partner_outreach, escalate_to_operations
 - **FR-010**: System MUST execute each tool with timeout (5s per tool) and capture response including status, data payload, and error messages for audit trail
 - **FR-011**: System MUST support deterministic fallback resolution agent that executes rule-based tool sequences when LLM is unavailable or times out
@@ -125,7 +125,7 @@ When external dependencies (LLM, databases, partner APIs) are unavailable or slo
 **API & Integration**
 - **FR-021**: System MUST expose REST API endpoints for triage, resolution, tool invocation, and history queries
 - **FR-022**: System MUST return structured JSON responses with explicit field naming (no camelCase transformation) to match API contract
-- **FR-023**: System MUST support streaming log output via Server-Sent Events (SSE) at `/system/logs/stream` endpoint
+- **FR-023**: System MUST support streaming log output via Server-Sent Events (SSE) at `GET /system/logs/stream` endpoint. SSE stream MUST send log entries in real-time as they are written to Serilog, with format: `data: {"Timestamp":"...", "Level":"...", "Message":"..."}`. Client can subscribe to stream for UI live-update of logs without polling.
 
 **Logging & Observability**
 - **FR-024**: System MUST log all triage and resolution operations with structured format (timestamp, level, source, message)
@@ -158,20 +158,14 @@ When external dependencies (LLM, databases, partner APIs) are unavailable or slo
 - **SC-003**: Anomaly resolution (orchestrating 2–3 tools) completes in <5s for P95 latency with successful resolution
 - **SC-004**: Fallback deterministic resolution activates within <2s when LLM is unavailable, completing resolution in <3s total
 
-**Scale & Throughput**
-- **SC-005**: System processes minimum 1000 anomalies per day at full scale (peak 100/hour) without queue buildup
-- **SC-006**: Database queries for triage/resolution history return results in <100ms for 10,000+ row result sets
-- **SC-007**: Concurrent API request handling supports minimum 10 simultaneous triage/resolution requests without blocking
-
 **Reliability & Fallback**
-- **SC-008**: System activates deterministic fallback for triage within 1 second of LLM timeout (no cascading failures)
+- **SC-008**: System activates deterministic fallback for triage when LLM is unavailable (no cascading failures)
 - **SC-009**: Persistent storage (database) failures are handled gracefully with retry+fallback logic, no data loss
 - **SC-010**: Anomaly resolution completes with final status (Resolved/Escalated/RequiresManualReview) in 100% of invocations (no silent failures)
 
 **Quality & Audit**
 - **SC-011**: Resolution audit trail captures 100% of tool invocations with request/response payloads and timestamps
-- **SC-012**: Triage classification accuracy (compared to manual review) achieves minimum 85% for deterministic rules, 90% for LLM
-- **SC-013**: Log retention maintains minimum 14 days of rolling daily logs with structured format for compliance audit
+- **SC-012**: Log retention maintains minimum 14 days of rolling daily files with structured format for audit trail
 
 ## Assumptions
 
@@ -230,3 +224,13 @@ When external dependencies (LLM, databases, partner APIs) are unavailable or slo
 - **Performance tuning beyond assessment**: Optimization for sub-100ms latencies is deferred; current targets assume acceptable cloud latencies
 - **High availability / disaster recovery**: No multi-region replication, failover clusters, or backup strategies; single-node deployments only
 - **Compliance frameworks**: No HIPAA, PCI-DSS, SOC2 audit controls; basic logging is provided but audit certification is not in scope
+
+---
+
+## Terminology Clarifications
+
+- **Deterministic Classification**: Rule-based event classification using predefined decision trees (no AI/LLM involved)
+- **LLM-Enhanced Classification**: Classification assisted by Azure OpenAI; fallback to deterministic when unavailable
+- **LLM Fallback**: Deterministic classification activates when LLM is unavailable, times out, or returns invalid response
+- **Tool Orchestration**: Sequential invocation of operational tools to gather context for resolution decisions
+- **Immutable Audit Trail**: All triage and resolution records are append-only; no updates/deletions after creation

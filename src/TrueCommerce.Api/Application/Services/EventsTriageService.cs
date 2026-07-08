@@ -59,6 +59,24 @@ public sealed class EventsTriageService(
 
         dbContext.TriagedEvents.Add(triagedEvent);
 
+        // Create Anomaly record if severity is high enough (threshold: >= 5)
+        var anomalyId = Guid.NewGuid();
+        if (response.Severity >= 5)
+        {
+            var anomaly = new Anomaly
+            {
+                Id = anomalyId,
+                PartnerId = partner.Id,
+                Title = $"{response.Classification}: {request.CorrelationId}",
+                Status = "Open",
+                Severity = response.Severity,
+                DetectedAtUtc = DateTimeOffset.UtcNow,
+                CreatedAtUtc = DateTimeOffset.UtcNow,
+                UpdatedAtUtc = DateTimeOffset.UtcNow
+            };
+            dbContext.Anomalies.Add(anomaly);
+        }
+
         // Attempt to persist with retry logic
         await persistenceHandler.TryExecuteAsync(
             async () => await retryPolicy.ExecuteAsync(
@@ -68,8 +86,10 @@ public sealed class EventsTriageService(
             "SaveTriagedEvent",
             "TriagedEvent");
 
-        // Add triaged event ID to response
+        // Add triaged event ID and anomaly ID to response
         response.Id = triageId;
+        // Store anomaly ID in response as extension property
+        response.AnomalyId = response.Severity >= 5 ? anomalyId : null;
 
         return response;
     }

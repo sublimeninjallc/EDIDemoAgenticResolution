@@ -3,7 +3,6 @@ import {
   Activity,
   AlertTriangle,
   BookOpen,
-  CheckCircle2,
   ChevronRight,
   Database,
   LayoutDashboard,
@@ -99,14 +98,13 @@ const navigation = [
   { label: 'Overview', icon: LayoutDashboard },
   { label: 'Partners', icon: BookOpen },
   { label: 'Events', icon: Activity },
-  { label: 'Anomalies', icon: AlertTriangle },
-  { label: 'Resolution', icon: ShieldCheck },
-  { label: 'Schema', icon: Database },
-  { label: 'Orchestration', icon: Layers3 },
-  { label: 'API Docs', icon: BookOpen },
+  { label: 'Logs', icon: Activity, group: 'reference' },
+  { label: 'API Docs', icon: BookOpen, group: 'reference' },
+  { label: 'Documentation', icon: BookOpen, group: 'reference' },
+  { label: 'Anomalies', icon: AlertTriangle, group: 'reference' },
 ]
 
-const API_BASE_URL = import.meta.env.REACT_APP_API_URL || `${window.location.protocol}//${window.location.hostname}:5000`
+const API_BASE_URL = import.meta.env.REACT_APP_API_URL || `${window.location.protocol}//${window.location.hostname}:5097`
 
 async function apiGet<T>(path: string): Promise<T> {
   const url = `${API_BASE_URL}${path}`
@@ -149,7 +147,20 @@ export default function App() {
   const [loadState, setLoadState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [lastRefreshUtc, setLastRefreshUtc] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [activeSection, setActiveSection] = useState('Overview')
+  const [activeSection, setActiveSection] = useState(() => {
+    return localStorage.getItem('activeSection') || 'Overview'
+  })
+  const [resolutionLogs, setResolutionLogs] = useState<string[]>([])
+  const [workflowStep, setWorkflowStep] = useState<'idle' | 'generate' | 'orchestrate' | 'resolve'>('idle')
+  const [selectedAnomalyId, setSelectedAnomalyId] = useState<string | null>(null)
+
+  function addLog(message: string, details?: Record<string, string>) {
+    const timestamp = new Date().toLocaleTimeString()
+    const logEntry = details
+      ? JSON.stringify({ timestamp, message, ...details })
+      : `[${timestamp}] ${message}`
+    setResolutionLogs((prev) => [...prev.slice(-24), logEntry])
+  }
 
   const criticalCount = useMemo(
     () => dashboard.Anomalies.filter((item) => item.Severity >= 4).length,
@@ -164,6 +175,12 @@ export default function App() {
   async function refreshDashboard() {
     setLoadState('loading')
     setErrorMessage(null)
+    setWorkflowStep('generate')
+    addLog('Fetching operational data from API...', {
+      endpoint: 'http://localhost:5097',
+      resources: 'events, anomalies, partners, health',
+      timestamp: new Date().toLocaleTimeString()
+    })
 
     try {
       const [health, partners, anomalies, events] = await Promise.all([
@@ -176,22 +193,50 @@ export default function App() {
       setDashboard({ Health: health, Partners: partners, Anomalies: anomalies, Events: events })
       setLoadState('ready')
       setLastRefreshUtc(new Date().toISOString())
+      addLog(`✓ Data loaded successfully`, {
+        events: events.length.toString(),
+        anomalies: anomalies.length.toString(),
+        partners: partners.length.toString(),
+        apiStatus: health?.Status || 'Unknown',
+        timestamp: new Date().toLocaleTimeString()
+      })
     } catch (error) {
       setLoadState('error')
       setErrorMessage(error instanceof Error ? error.message : 'Unable to load live data.')
       setLastRefreshUtc(new Date().toISOString())
+      addLog(`✗ Failed to load operational data`, {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        source: 'API (http://localhost:5097)',
+        timestamp: new Date().toLocaleTimeString()
+      })
     }
   }
 
-  async function runTriage() {
+  async function runOrchestrate() {
     setErrorMessage(null)
     const firstPartner = dashboard.Partners[0]
     const firstEvent = dashboard.Events[0]
 
     if (!firstPartner || !firstEvent) {
-      setErrorMessage('No partner or event available for triage.')
+      setErrorMessage('No partner or event available.')
+      addLog(`✗ Classification failed: No data available`, {
+        error: 'Missing partner or event data',
+        action: 'Load operational data first',
+        timestamp: new Date().toLocaleTimeString()
+      })
       return
     }
+
+    setWorkflowStep('orchestrate')
+    addLog(`Classifying event from ${firstPartner.PartnerName}...`, {
+      partner: firstPartner.PartnerName,
+      partnerTier: firstPartner.PartnerTier,
+      eventType: firstEvent.EventType,
+      sourceSystem: firstEvent.SourceSystem,
+      sourceFormat: firstEvent.SourceFormat,
+      correlationId: firstEvent.CorrelationId,
+      timestamp: new Date().toLocaleTimeString()
+    })
 
     try {
       const response = await apiPost<EventsTriageResponse>('/events/triage', {
@@ -213,28 +258,61 @@ export default function App() {
         ],
       })
 
+      addLog(`✓ Event classified as ${response.Classification}`, {
+        partner: firstPartner.PartnerName,
+        classification: response.Classification,
+        severity: `${response.Severity}/10`,
+        remediation: response.Remediation,
+        aiStatus: response.AiStatus,
+        timestamp: new Date().toLocaleTimeString()
+      })
       setActionState((current) => ({ ...current, Triage: response }))
-      setActiveSection('Orchestration')
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Triage failed')
+      setErrorMessage(error instanceof Error ? error.message : 'Orchestration failed')
+      addLog(`✗ Classification failed for ${firstPartner.PartnerName}`, {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        eventType: firstEvent.EventType,
+        timestamp: new Date().toLocaleTimeString()
+      })
     }
   }
 
-  async function runResolution() {
+  async function runResolve() {
     setErrorMessage(null)
     const anomaly = dashboard.Anomalies[0]
     const partner = dashboard.Partners.find((item) => item.Id === anomaly?.PartnerId)
     const event = dashboard.Events.find((item) => item.PartnerId === anomaly?.PartnerId)
 
     if (!anomaly || !partner || !event) {
-      setErrorMessage('No anomaly, partner, or event available for resolution.')
+      setErrorMessage('No anomaly available.')
+      addLog(`✗ Resolution failed: No data available`, {
+        error: 'Missing anomaly, partner, or event data',
+        action: 'Run classification first',
+        timestamp: new Date().toLocaleTimeString()
+      })
       return
     }
 
     if (!actionState.Triage) {
-      setErrorMessage('Run Triage first to establish the initial classification.')
+      setErrorMessage('Run Orchestrate first.')
+      addLog(`✗ Resolution failed: Prerequisites not met`, {
+        error: 'Classification data required',
+        action: 'Run event classification first',
+        timestamp: new Date().toLocaleTimeString()
+      })
       return
     }
+
+    setWorkflowStep('resolve')
+    addLog(`Resolving "${anomaly.Title}" for ${partner.PartnerName}...`, {
+      anomaly: anomaly.Title,
+      partner: partner.PartnerName,
+      partnerTier: partner.PartnerTier,
+      severity: `${anomaly.Severity}/10`,
+      classification: actionState.Triage.Classification,
+      sourceSystem: event.SourceSystem,
+      timestamp: new Date().toLocaleTimeString()
+    })
 
     try {
       const response = await apiPost<AnomalyResolutionResponse>('/anomalies/resolve', {
@@ -249,18 +327,36 @@ export default function App() {
         OperatorInstructions: 'Use the current working set and record the recommended action.',
       })
 
+      addLog(`✓ Resolution complete: ${response.FinalStatus}`, {
+        status: response.FinalStatus,
+        partner: partner.PartnerName,
+        anomaly: anomaly.Title,
+        toolsUsed: response.ToolsInvoked.join(' → '),
+        confidence: `${(response.Confidence * 100).toFixed(0)}%`,
+        requiresReview: response.EscalationFlag ? 'Yes' : 'No',
+        summary: response.ReasoningSummary,
+        timestamp: new Date().toLocaleTimeString()
+      })
       setActionState((current) => ({ ...current, Resolution: response }))
-      setActiveSection('Resolution')
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Resolution failed')
+      addLog(`✗ Resolution failed for ${partner.PartnerName}`, {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        anomaly: anomaly.Title,
+        timestamp: new Date().toLocaleTimeString()
+      })
     }
   }
+
+  useEffect(() => {
+    localStorage.setItem('activeSection', activeSection)
+  }, [activeSection])
 
   useEffect(() => {
     void refreshDashboard()
     const interval = window.setInterval(() => {
       void refreshDashboard()
-    }, 30000)
+    }, 120000)
 
     return () => window.clearInterval(interval)
   }, [])
@@ -275,28 +371,29 @@ export default function App() {
         </div>
 
         <nav className="nav">
-          {navigation.map((item) => {
+          {navigation.map((item, idx) => {
             const Icon = item.icon
             const isActive = activeSection === item.label
+            const showDivider = idx > 0 && !navigation[idx - 1].group && item.group === 'reference'
             return (
-              <button
-                key={item.label}
-                type="button"
-                className={`nav-item ${isActive ? 'active' : ''}`}
-                onClick={() => setActiveSection(item.label)}
-              >
-                <Icon size={16} />
-                <span>{item.label}</span>
-                <ChevronRight size={14} />
-              </button>
+              <div key={item.label}>
+                {showDivider && <div className="nav-divider" />}
+                <button
+                  type="button"
+                  className={`nav-item ${isActive ? 'active' : ''} ${item.group ? 'reference' : ''}`}
+                  onClick={() => setActiveSection(item.label)}
+                >
+                  <Icon size={16} />
+                  <span>{item.label}</span>
+                  <ChevronRight size={14} />
+                </button>
+              </div>
             )
           })}
         </nav>
 
         <div className="sidebar-footer">
           <div className={`status-chip ${loadState}`}>{loadState}</div>
-          <p>{dashboard.Health?.Service ?? 'TrueCommerce.Api'}</p>
-          <p>{lastRefreshUtc ? formatUtc(lastRefreshUtc) : 'Pending refresh'}</p>
         </div>
       </aside>
 
@@ -304,34 +401,14 @@ export default function App() {
         <section className="topbar">
           <div>
             <p className="eyebrow">Operational control plane</p>
-            <h1>TrueCommerce anomaly resolution workspace</h1>
-            <p className="lede">
-              A local, production-shaped web surface for partner health, event triage, anomaly
-              resolution, and schema-backed execution.
-            </p>
+            <h1>TrueCommerce anomaly resolution</h1>
           </div>
 
           <div className="header-stack">
-            <div className="hero-actions">
-              <button className="primary-button" type="button" onClick={() => void refreshDashboard()}>
-                <RefreshCw size={16} />
-                Refresh
-              </button>
-              <button className="secondary-button" type="button" onClick={() => void runTriage()}>
-                <Sparkles size={16} />
-                Run triage
-              </button>
-              <button className="secondary-button" type="button" onClick={() => void runResolution()}>
-                <ShieldCheck size={16} />
-                Run resolution
-              </button>
-            </div>
-
             <div className="header-metrics">
               <div className="header-metric">
                 <span>API</span>
                 <strong>{dashboard.Health?.Status ?? 'Unknown'}</strong>
-                <small>{dashboard.Health?.Service ?? 'TrueCommerce.Api'}</small>
               </div>
               <div className="header-metric">
                 <span>Partners</span>
@@ -349,132 +426,296 @@ export default function App() {
                 <small>Live data</small>
               </div>
             </div>
+
+            <div className="workflow-sequence">
+              <button
+                className={`sequence-button ${workflowStep === 'generate' ? 'active' : ''}`}
+                type="button"
+                onClick={() => void refreshDashboard()}
+              >
+                <RefreshCw size={16} />
+                Load Partner Events
+              </button>
+              <button
+                className={`sequence-button ${workflowStep === 'orchestrate' ? 'active' : ''}`}
+                type="button"
+                onClick={() => void runOrchestrate()}
+              >
+                <Sparkles size={16} />
+                Classify Event
+              </button>
+              <button
+                className={`sequence-button ${workflowStep === 'resolve' ? 'active' : ''}`}
+                type="button"
+                onClick={() => void runResolve()}
+              >
+                <ShieldCheck size={16} />
+                Invoke Resolution Agent
+              </button>
+            </div>
           </div>
         </section>
 
-        <section className="panel focus-panel">
-          <div className="panel-heading">
-            <h2>{activeSection}</h2>
-            <span className="subtle">Selected workspace</span>
-          </div>
-          {activeSection === 'Overview' ? (
-            <p className="focus-copy">
-              Overview keeps the operational picture in one place: system health, partner posture,
-              the active anomaly set, and the current resolution trace.
-            </p>
-          ) : null}
-          {activeSection === 'Partners' ? (
-            <p className="focus-copy">
-              Partners are the external trading entities or internal source systems that exchange
-              EDI, ERP, or integration events with the platform.
-            </p>
-          ) : null}
-          {activeSection === 'Events' ? (
-            <p className="focus-copy">
-              Events show the raw operational records before and after normalization so the triage
-              path stays visible.
-            </p>
-          ) : null}
-          {activeSection === 'Anomalies' ? (
-            <p className="focus-copy">
-              Anomalies are the business-facing issues derived from operational events and tracked
-              to resolution or escalation.
-            </p>
-          ) : null}
-          {activeSection === 'Resolution' ? (
-            <p className="focus-copy">
-              Resolution captures the agent-assisted action, tools used, and confidence before a
-              human review decision is made.
-            </p>
-          ) : null}
-          {activeSection === 'Schema' ? (
-            <p className="focus-copy">
-              Schema covers the locked entities, seeded records, and code-first database model.
-            </p>
-          ) : null}
-          {activeSection === 'Orchestration' ? (
-            <p className="focus-copy">
-              Orchestration shows the triage and resolution flow that the UI can exercise end to
-              end.
-            </p>
-          ) : null}
-          {activeSection === 'API Docs' ? (
-            <p className="focus-copy">
-              API Docs is the embedded OpenAPI surface used to inspect and exercise the current API
-              contract without leaving the workspace.
-            </p>
-          ) : null}
-        </section>
 
-        <section className={`flow-grid ${activeSection === 'Overview' ? '' : 'compact-hide'}`}>
-          <article className="panel">
+        {activeSection === 'Overview' && (
+        <section className="dashboard-container">
+          <div className="dashboard-grid">
+            {/* LEFT COLUMN: Anomaly Queue */}
+            <article className="panel anomaly-queue">
+              <div className="panel-heading">
+                <h2>
+                  <AlertTriangle size={18} />
+                  Anomaly Queue
+                </h2>
+                <span className="subtle">{dashboard.Anomalies.length} total</span>
+              </div>
+              <div className="anomaly-queue-list">
+                {dashboard.Anomalies.length === 0 ? (
+                  <p className="log-empty">Load partner events to populate queue</p>
+                ) : (
+                  dashboard.Anomalies.map((anomaly) => {
+                    const partner = dashboard.Partners.find((p) => p.Id === anomaly.PartnerId)
+                    const isSelected = selectedAnomalyId === anomaly.Id
+                    return (
+                      <div
+                        key={anomaly.Id}
+                        className={`anomaly-queue-item ${isSelected ? 'selected' : ''}`}
+                        onClick={() => setSelectedAnomalyId(anomaly.Id)}
+                      >
+                        <div className="queue-item-header">
+                          <span className="partner-name">{partner?.PartnerName || 'Unknown'}</span>
+                          <span className={`tier-badge tier-${partner?.PartnerTier?.toLowerCase() || 'unknown'}`}>
+                            {partner?.PartnerTier || 'Unknown'}
+                          </span>
+                        </div>
+                        <div className="queue-item-meta">
+                          <span className={`severity-indicator severity-${anomaly.Severity}`}>
+                            Severity {anomaly.Severity}
+                          </span>
+                          <span className={`status-badge ${anomaly.Status.toLowerCase()}`}>
+                            {anomaly.Status}
+                          </span>
+                        </div>
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+            </article>
+
+            {/* CENTER COLUMN: Partner Context Panel */}
+            <article className="panel partner-context">
+              <div className="panel-heading">
+                <h2>
+                  <Database size={18} />
+                  Partner Context
+                </h2>
+                <span className="subtle">Selected anomaly details</span>
+              </div>
+              {selectedAnomalyId ? (() => {
+                const anomaly = dashboard.Anomalies.find((a) => a.Id === selectedAnomalyId)
+                const partner = dashboard.Partners.find((p) => p.Id === anomaly?.PartnerId)
+                const relatedEvents = dashboard.Events.filter((e) => e.PartnerId === anomaly?.PartnerId)
+                const lastSync = partner?.LastSuccessfulSyncUtc ? new Date(partner.LastSuccessfulSyncUtc) : null
+                const nowUtc = new Date()
+                const ageMinutes = lastSync ? Math.floor((nowUtc.getTime() - lastSync.getTime()) / 60000) : null
+
+                return (
+                  <div className="partner-context-content">
+                    <section className="context-section">
+                      <h3>Partner Profile</h3>
+                      <dl className="context-grid">
+                        <div>
+                          <dt>Name</dt>
+                          <dd className="highlight-text">{partner?.PartnerName || 'N/A'}</dd>
+                        </div>
+                        <div>
+                          <dt>Tier</dt>
+                          <dd>
+                            <span className={`tier-badge tier-${partner?.PartnerTier?.toLowerCase() || 'unknown'}`}>
+                              {partner?.PartnerTier || 'Unknown'}
+                            </span>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Integration Format</dt>
+                          <dd>{partner?.SourceSystem || 'N/A'}</dd>
+                        </div>
+                        <div>
+                          <dt>Expected Cadence</dt>
+                          <dd>{partner?.ExpectedCadence || 'N/A'}</dd>
+                        </div>
+                        <div>
+                          <dt>Last Successful Sync</dt>
+                          <dd>{lastSync ? formatUtc(lastSync.toISOString()) : 'Never'}</dd>
+                        </div>
+                        <div>
+                          <dt>Time Since Last Sync</dt>
+                          <dd>{ageMinutes ? `${ageMinutes} minutes ago` : 'N/A'}</dd>
+                        </div>
+                      </dl>
+                    </section>
+
+                    <section className="context-section">
+                      <h3>Anomaly Details</h3>
+                      <dl className="context-grid">
+                        <div>
+                          <dt>Title</dt>
+                          <dd>{anomaly?.Title || 'N/A'}</dd>
+                        </div>
+                        <div>
+                          <dt>Business Impact</dt>
+                          <dd>{anomaly?.Summary || 'N/A'}</dd>
+                        </div>
+                        <div>
+                          <dt>Detected At</dt>
+                          <dd>{anomaly?.DetectedAtUtc ? formatUtc(anomaly.DetectedAtUtc) : 'N/A'}</dd>
+                        </div>
+                        <div>
+                          <dt>Status</dt>
+                          <dd>
+                            <span className={`status-badge ${anomaly?.Status.toLowerCase() || 'unknown'}`}>
+                              {anomaly?.Status || 'Unknown'}
+                            </span>
+                          </dd>
+                        </div>
+                      </dl>
+                    </section>
+
+                    {relatedEvents.length > 0 && (
+                      <section className="context-section">
+                        <h3>Related Events ({relatedEvents.length})</h3>
+                        <div className="related-events">
+                          {relatedEvents.slice(0, 3).map((event) => (
+                            <div key={event.Id} className="event-mini">
+                              <span className="event-type">{event.EventType}</span>
+                              <span className="event-class">{event.Classification}</span>
+                              <span className="event-time">{formatUtc(event.ObservedAtUtc)}</span>
+                            </div>
+                          ))}
+                          {relatedEvents.length > 3 && (
+                            <p className="log-empty">+{relatedEvents.length - 3} more events</p>
+                          )}
+                        </div>
+                      </section>
+                    )}
+                  </div>
+                )
+              })() : (
+                <p className="log-empty">Select an anomaly to view partner context</p>
+              )}
+            </article>
+
+            {/* RIGHT COLUMN: System Health (Overview Only) */}
+            {activeSection === 'Overview' && (
+              <article className="panel system-health">
+                <div className="panel-heading">
+                  <h2>
+                    <ShieldCheck size={18} />
+                    System Health
+                  </h2>
+                  <span className={`status-chip ${loadState}`}>{loadState}</span>
+                </div>
+                <div className="system-health-content">
+                  <div className="health-metric">
+                    <span className="metric-label">API Status</span>
+                    <strong className={`metric-value status-${dashboard.Health?.Status?.toLowerCase() || 'unknown'}`}>
+                      {dashboard.Health?.Status || 'Unknown'}
+                    </strong>
+                  </div>
+                  <div className="health-metric">
+                    <span className="metric-label">Active Partners</span>
+                    <strong className="metric-value">{dashboard.Partners.length}</strong>
+                  </div>
+                  <div className="health-metric">
+                    <span className="metric-label">Critical Anomalies</span>
+                    <strong className={`metric-value severity-high`}>
+                      {dashboard.Anomalies.filter((a) => a.Severity >= 9).length}
+                    </strong>
+                  </div>
+                  <div className="health-metric">
+                    <span className="metric-label">Last Refresh</span>
+                    <strong className="metric-value">
+                      {lastRefreshUtc ? formatUtc(lastRefreshUtc) : 'Pending'}
+                    </strong>
+                  </div>
+
+                  {errorMessage && (
+                    <div className="health-error">
+                      <strong>Error</strong>
+                      <p>{errorMessage}</p>
+                    </div>
+                  )}
+                </div>
+              </article>
+            )}
+          </div>
+
+          {/* BOTTOM ROW: Resolution Trace (Full Width) */}
+          <article className="panel resolution-trace-section">
             <div className="panel-heading">
               <h2>
-                <Database size={18} />
-                System posture
+                <Activity size={18} />
+                Resolution Trace
               </h2>
               <span className={`badge ${loadState}`}>{loadState}</span>
             </div>
-            <div className="flow-list">
-              <div className="flow-step">
-                <Layers3 size={18} />
-                <div>
-                  <strong>Ingest</strong>
-                  <p>Operational event batches enter the API and land in the relational model.</p>
-                </div>
-              </div>
-              <div className="flow-step">
-                <Activity size={18} />
-                <div>
-                  <strong>Normalize</strong>
-                  <p>Events are triaged into canonical records with PascalCase payloads.</p>
-                </div>
-              </div>
-              <div className="flow-step">
-                <TrendingUp size={18} />
-                <div>
-                  <strong>Resolve</strong>
-                  <p>Anomaly traces capture the recommended action, tools, and confidence.</p>
-                </div>
-              </div>
-              <div className="flow-step">
-                <AlertTriangle size={18} />
-                <div>
-                  <strong>Escalate</strong>
-                  <p>Human review remains explicit when confidence or policy thresholds require it.</p>
-                </div>
-              </div>
-            </div>
-            {errorMessage ? <p className="error-banner">{errorMessage}</p> : null}
-          </article>
+            <div className="resolution-trace">
+              {resolutionLogs.length === 0 ? (
+                <p className="log-empty">Classify events to view resolution steps</p>
+              ) : (
+                resolutionLogs.map((log, idx) => {
+                  let logClass = 'log-line'
+                  let display: React.ReactNode = log
+                  let stepNumber = idx + 1
 
-          <article className="panel">
-            <div className="panel-heading">
-              <h2>
-                <CheckCircle2 size={18} />
-                Live action results
-              </h2>
-            </div>
-            <div className="result-stack">
-              <section className="result-block">
-                <h3>Triage</h3>
-                <pre>
-                  {actionState.Triage
-                    ? JSON.stringify(actionState.Triage, null, 2)
-                    : 'Run triage to populate the normalized event response.'}
-                </pre>
-              </section>
-              <section className="result-block">
-                <h3>Resolution</h3>
-                <pre>
-                  {actionState.Resolution
-                    ? JSON.stringify(actionState.Resolution, null, 2)
-                    : 'Run resolution after triage to populate the trace response.'}
-                </pre>
-              </section>
+                  try {
+                    const parsed = JSON.parse(log)
+                    if (parsed.message) {
+                      if (parsed.message.includes('✓')) logClass += ' log-success'
+                      else if (parsed.message.includes('✗')) logClass += ' log-error'
+                      else if (parsed.message.includes('→')) logClass += ' log-info'
+
+                      display = (
+                        <div className="log-entry">
+                          <div className="log-header">
+                            <span className="step-number">Step {stepNumber}</span>
+                            <span className="step-message">{parsed.message}</span>
+                          </div>
+                          <div className="log-details">
+                            {Object.entries(parsed).map(([key, val]) =>
+                              key !== 'message' && key !== 'timestamp' ? (
+                                <div key={key} className="log-detail-row">
+                                  <span className="log-key">{key}:</span>
+                                  <span className="log-value">{String(val)}</span>
+                                </div>
+                              ) : null
+                            )}
+                            {parsed.timestamp && (
+                              <div className="log-detail-row">
+                                <span className="log-key">timestamp:</span>
+                                <span className="log-value">{parsed.timestamp}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    }
+                  } catch (e) {
+                    if (log.includes('✓')) logClass += ' log-success'
+                    else if (log.includes('✗')) logClass += ' log-error'
+                    else if (log.includes('→')) logClass += ' log-info'
+                  }
+
+                  return (
+                    <div key={idx} className={logClass}>{display}</div>
+                  )
+                })
+              )}
             </div>
           </article>
         </section>
+        )}
 
         <section className={`content-grid ${activeSection === 'Partners' ? '' : 'compact-hide'}`}>
           <article className="panel">
@@ -570,38 +811,62 @@ export default function App() {
             ))}
           </div>
         </section>
-        <section className={`content-grid ${activeSection === 'Anomalies' ? '' : 'compact-hide'}`}>
-          <article className="panel">
-            <div className="panel-heading">
-              <h2>Anomaly summary</h2>
-              <span className="subtle">{openCount} open</span>
-            </div>
-            <div className="stack">
-              {dashboard.Anomalies.map((anomaly) => (
-                <div className="list-item" key={anomaly.Id}>
-                  <div className="list-item-main">
-                    <strong>{anomaly.Title}</strong>
-                    <p>{anomaly.Summary}</p>
-                  </div>
-                  <div className="pill-row">
-                    <span className={`pill severity-${anomaly.Severity}`}>Severity {anomaly.Severity}</span>
-                    <span className="pill">{anomaly.Status}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </article>
+        <section className={`panel ${activeSection === 'Anomalies' ? '' : 'compact-hide'}`}>
+          <div className="panel-heading">
+            <h2>Anomalies Workqueue</h2>
+            <span className="subtle">{openCount} open | {criticalCount} critical</span>
+          </div>
+          <div className="anomalies-grid">
+            {dashboard.Anomalies.length === 0 ? (
+              <p className="focus-copy">No anomalies detected. Run Load Partner Events → Classify Event to populate.</p>
+            ) : (
+              dashboard.Anomalies.map((anomaly) => {
+                const partner = dashboard.Partners.find((p) => p.Id === anomaly.PartnerId)
+                const detectedDate = new Date(anomaly.DetectedAtUtc)
+                const nowUtc = new Date()
+                const ageMinutes = Math.floor((nowUtc.getTime() - detectedDate.getTime()) / 60000)
+                const ageHours = Math.floor(ageMinutes / 60)
+                const ageDays = Math.floor(ageHours / 24)
+                let ageDisplay = ''
+                if (ageDays > 0) ageDisplay = `${ageDays}d ago`
+                else if (ageHours > 0) ageDisplay = `${ageHours}h ago`
+                else ageDisplay = `${ageMinutes}m ago`
 
-          <article className="panel">
-            <div className="panel-heading">
-              <h2>Anomaly driver</h2>
-              <span className="subtle">Business meaning</span>
-            </div>
-            <p className="focus-copy">
-              The anomaly layer turns raw operational records into a work queue that can be triaged,
-              explained, and resolved with traceability.
-            </p>
-          </article>
+                return (
+                  <article
+                    key={anomaly.Id}
+                    className={`anomaly-card severity-${Math.min(Math.ceil(anomaly.Severity / 3.33), 3)}`}
+                  >
+                    <div className="anomaly-card-header">
+                      <div>
+                        <h3 className="partner-title">{partner?.PartnerName || 'Unknown Partner'}</h3>
+                        <p className="anomaly-title">{anomaly.Title}</p>
+                      </div>
+                      <span className={`tier-badge tier-${partner?.PartnerTier?.toLowerCase() || 'unknown'}`}>
+                        {partner?.PartnerTier || 'Unknown'}
+                      </span>
+                    </div>
+
+                    <div className="anomaly-card-content">
+                      <span className={`severity-badge severity-${anomaly.Severity}`}>
+                        Severity {anomaly.Severity}/10
+                      </span>
+                      <span className={`status-badge ${anomaly.Status.toLowerCase()}`}>
+                        {anomaly.Status}
+                      </span>
+                      <span className="age-badge">{ageDisplay}</span>
+                    </div>
+
+                    <p className="business-impact">{anomaly.Summary}</p>
+
+                    <div className="anomaly-card-footer">
+                      <span className="detected-time">Detected: {formatUtc(anomaly.DetectedAtUtc)}</span>
+                    </div>
+                  </article>
+                )
+              })
+            )}
+          </div>
         </section>
 
         <section className={`panel ${activeSection === 'Resolution' ? '' : 'compact-hide'}`}>
@@ -629,38 +894,6 @@ export default function App() {
           </div>
         </section>
 
-        <section className={`content-grid ${activeSection === 'Schema' ? '' : 'compact-hide'}`}>
-          <article className="panel">
-            <div className="panel-heading">
-              <h2>Database</h2>
-              <span className="subtle">Code-first SQL Server</span>
-            </div>
-            <div className="stack">
-              <div className="list-item">
-                <strong>Database name</strong>
-                <p>TrueCommerce</p>
-              </div>
-              <div className="list-item">
-                <strong>Server</strong>
-                <p>localhost\SQLEXPRESS</p>
-              </div>
-              <div className="list-item">
-                <strong>Model style</strong>
-                <p>Entity Framework Core code-first with seeded data and migration output.</p>
-              </div>
-            </div>
-          </article>
-
-          <article className="panel">
-            <div className="panel-heading">
-              <h2>Contract notes</h2>
-              <span className="subtle">Wire format</span>
-            </div>
-            <p className="focus-copy">
-              Payloads, DTOs, and JSON output use PascalCase to match the locked design contract.
-            </p>
-          </article>
-        </section>
 
         <section className={`panel ${activeSection === 'Orchestration' ? '' : 'compact-hide'}`}>
           <div className="panel-heading">
@@ -689,6 +922,245 @@ export default function App() {
                 <p>Confidence and escalation status determine whether the item stays automated.</p>
               </div>
             </div>
+          </div>
+        </section>
+
+        <section className={`panel ${activeSection === 'Logs' ? '' : 'compact-hide'}`}>
+          <div className="panel-heading">
+            <h2>Operational Logs</h2>
+            <span className="subtle">Live event stream (currently from seeded data; streams live once system processes real events)</span>
+          </div>
+          <div className="stack">
+            {dashboard.Events.length === 0 ? (
+              <p className="focus-copy">No operational logs available. Run "Load Partner Events" to seed the log stream.</p>
+            ) : (
+              dashboard.Events.map((event) => (
+                <article className="event-card" key={event.Id}>
+                  <div className="event-header">
+                    <div>
+                      <strong>{event.EventType}</strong>
+                      <p>{event.NormalizedSummary}</p>
+                    </div>
+                    <span className="pill">{event.Classification}</span>
+                  </div>
+                  <dl className="event-grid">
+                    <div>
+                      <dt>Correlation</dt>
+                      <dd>{event.CorrelationId}</dd>
+                    </div>
+                    <div>
+                      <dt>Source</dt>
+                      <dd>{event.SourceSystem}</dd>
+                    </div>
+                    <div>
+                      <dt>Severity</dt>
+                      <dd>{event.Severity}</dd>
+                    </div>
+                    <div>
+                      <dt>Observed</dt>
+                      <dd>{formatUtc(event.ObservedAtUtc)}</dd>
+                    </div>
+                  </dl>
+                </article>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section className={`panel ${activeSection === 'Documentation' ? '' : 'compact-hide'}`}>
+          <div className="panel-heading">
+            <h2>POC Documentation</h2>
+            <span className="subtle">Agentic Anomaly Resolution Platform</span>
+          </div>
+          <div className="docs-container">
+            <article className="docs-section">
+              <h3>Overview</h3>
+              <p>
+                Agentic anomaly resolution platform for B2B integrations. Automatically detects, triages, and resolves integration anomalies using AI-assisted reasoning and operational tool orchestration.
+              </p>
+              <p><strong>Architecture:</strong> Event → Triage → Anomaly → Resolution → Audit Trail</p>
+              <p><strong>Tech Stack:</strong> .NET 10, React 18, SQL Server, Azure OpenAI (with deterministic fallback)</p>
+            </article>
+
+            <article className="docs-section">
+              <h3>Architecture</h3>
+              <div className="docs-grid">
+                <div className="docs-card">
+                  <h4>Backend</h4>
+                  <p>.NET 10 LTS with ASP.NET Core 9 Web API running on port 5097.</p>
+                  <p><strong>Tech:</strong> Entity Framework Core 9, Serilog, Azure OpenAI SDK</p>
+                </div>
+                <div className="docs-card">
+                  <h4>Frontend</h4>
+                  <p>React 18 with Vite dashboard running on port 5173.</p>
+                  <p><strong>Tech:</strong> TypeScript, Lucide icons, CSS Grid</p>
+                </div>
+                <div className="docs-card">
+                  <h4>Database</h4>
+                  <p>SQL Server with 8 domain entities and EF Core migrations.</p>
+                  <p><strong>Entities:</strong> Partner, RawEvent, CanonicalEvent, TriagedEvent, Anomaly, ResolutionTrace, ToolCallRecord, BroadcasterSettings</p>
+                </div>
+                <div className="docs-card">
+                  <h4>Logging</h4>
+                  <p>Serilog with rolling daily files (14-day retention) and real-time SSE streaming to UI.</p>
+                  <p><strong>Endpoints:</strong> GET /system/logs (array), GET /system/logs/stream (SSE)</p>
+                </div>
+              </div>
+            </article>
+
+            <article className="docs-section">
+              <h3>Core Workflows</h3>
+              <div className="workflow-table">
+                <div className="workflow-row">
+                  <h4>1. Event Triage</h4>
+                  <p><strong>Endpoint:</strong> POST /events/triage</p>
+                  <p>Raw integration events (EDI, API, file-based) are normalized and classified into anomaly categories using deterministic rules or LLM-assisted reasoning. Severity score (1-10) determines if anomaly is auto-created.</p>
+                  <p><strong>Fallback:</strong> Deterministic classification completes in &lt;500ms if LLM unavailable.</p>
+                </div>
+                <div className="workflow-row">
+                  <h4>2. Agentic Resolution</h4>
+                  <p><strong>Endpoint:</strong> POST /anomalies/resolve</p>
+                  <p>LLM agent orchestrates operational tools (health checks, sync analysis, ticketing, escalation) to gather context and determine resolution path. Fallback to deterministic tool sequences when LLM unavailable.</p>
+                  <p><strong>Tools:</strong> check_partner_health, check_sync_history, open_internal_ticket, notify_partner_outreach, escalate_to_operations</p>
+                </div>
+                <div className="workflow-row">
+                  <h4>3. Audit Trail</h4>
+                  <p><strong>Endpoints:</strong> GET /operational/triage-history, GET /operational/resolution-history</p>
+                  <p>Immutable append-only records capture all triage results and resolution traces with full tool invocation details, reasoning summary, and final status (Resolved/Escalated/RequiresManualReview).</p>
+                  <p><strong>No updates:</strong> Records are write-once for compliance and traceability.</p>
+                </div>
+              </div>
+            </article>
+
+            <article className="docs-section">
+              <h3>API Endpoints</h3>
+              <div className="endpoints-grid">
+                <div className="endpoint-card">
+                  <strong>GET /health</strong>
+                  <p>System health status and API service name.</p>
+                </div>
+                <div className="endpoint-card">
+                  <strong>GET /operational/partners</strong>
+                  <p>Active partner catalog (PartnerCode, PartnerTier, SourceSystem, etc.)</p>
+                </div>
+                <div className="endpoint-card">
+                  <strong>GET /operational/anomalies</strong>
+                  <p>Current anomaly working set with title, severity, status, detected timestamp.</p>
+                </div>
+                <div className="endpoint-card">
+                  <strong>GET /operational/events</strong>
+                  <p>Latest operational records (raw and normalized).</p>
+                </div>
+                <div className="endpoint-card">
+                  <strong>POST /events/triage</strong>
+                  <p>Triage a batch of raw events. Returns classification, severity, confidence, anomaly ID if created.</p>
+                </div>
+                <div className="endpoint-card">
+                  <strong>POST /anomalies/resolve</strong>
+                  <p>Resolve an anomaly using agentic reasoning. Returns trace ID, tools invoked, final status, reasoning.</p>
+                </div>
+                <div className="endpoint-card">
+                  <strong>GET /operational/triage-history</strong>
+                  <p>Queryable triage results with optional partner and classification filters.</p>
+                </div>
+                <div className="endpoint-card">
+                  <strong>GET /operational/resolution-history</strong>
+                  <p>Resolution traces with tool call records, agent reasoning, and status history.</p>
+                </div>
+              </div>
+            </article>
+
+
+
+            <article className="docs-section">
+              <h3>Key Patterns Demonstrated</h3>
+              <div className="patterns-grid">
+                <div className="pattern-card">
+                  <h4>Agentic Reasoning</h4>
+                  <p>LLM-based agent orchestrates operational tools and makes deterministic decisions with confidence scoring.</p>
+                </div>
+                <div className="pattern-card">
+                  <h4>Tool Orchestration</h4>
+                  <p>Sequential tool invocation with fallback: if one tool fails, agent continues with next tool instead of cascading failure.</p>
+                </div>
+                <div className="pattern-card">
+                  <h4>Graceful Degradation</h4>
+                  <p>Deterministic fallback logic activates within 2 seconds when LLM is unavailable or times out. No external dependency cascades to core operations.</p>
+                </div>
+                <div className="pattern-card">
+                  <h4>Immutable Audit Trail</h4>
+                  <p>All triage and resolution records are append-only. No updates or deletions after creation enables compliance auditing and root-cause analysis.</p>
+                </div>
+              </div>
+            </article>
+
+
+            <article className="docs-section">
+              <h3>Data Schema & Payloads</h3>
+              <div className="schema-section">
+                <div className="schema-block">
+                  <h4>PartnerProfile (DTO)</h4>
+                  <p style={{ fontSize: '11px', color: '#666' }}>Response from GET /operational/partners</p>
+                  <pre style={{ fontSize: '11px', overflow: 'auto', maxHeight: '150px', background: '#f5f5f5', padding: '8px' }}>{JSON.stringify({
+                    Id: "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+                    PartnerCode: "WMT",
+                    PartnerName: "Walmart",
+                    PartnerTier: "Tier1",
+                    SourceSystem: "EDI",
+                    IsActive: true,
+                    ExpectedCadence: "Daily",
+                    LastSuccessfulSyncUtc: "2026-07-08T15:30:00Z"
+                  }, null, 2)}</pre>
+                </div>
+
+                <div className="schema-block">
+                  <h4>AnomalySummary (DTO)</h4>
+                  <p style={{ fontSize: '11px', color: '#666' }}>Response from GET /operational/anomalies</p>
+                  <pre style={{ fontSize: '11px', overflow: 'auto', maxHeight: '150px', background: '#f5f5f5', padding: '8px' }}>{JSON.stringify({
+                    Id: "00010001-0000-0000-0000-000000000001",
+                    PartnerId: "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+                    Title: "Walmart missing daily inventory sync for 12+ hours",
+                    Status: "Open",
+                    Severity: 9,
+                    DetectedAtUtc: "2026-07-08T13:30:00Z",
+                    Summary: "No EDI 850 received in expected window"
+                  }, null, 2)}</pre>
+                </div>
+
+                <div className="schema-block">
+                  <h4>EventsTriageResponse (DTO)</h4>
+                  <p style={{ fontSize: '11px', color: '#666' }}>Response from POST /events/triage</p>
+                  <pre style={{ fontSize: '11px', overflow: 'auto', maxHeight: '150px', background: '#f5f5f5', padding: '8px' }}>{JSON.stringify({
+                    PartnerId: "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+                    CorrelationId: "SYNC-20260707-001",
+                    Classification: "MissingSync",
+                    Severity: 9,
+                    Remediation: "Verify EDI connection and retry sync",
+                    AiStatus: "Classified",
+                    FallbackReason: null
+                  }, null, 2)}</pre>
+                </div>
+
+                <div className="schema-block">
+                  <h4>AnomalyResolutionResponse (DTO)</h4>
+                  <p style={{ fontSize: '11px', color: '#666' }}>Response from POST /anomalies/resolve</p>
+                  <pre style={{ fontSize: '11px', overflow: 'auto', maxHeight: '150px', background: '#f5f5f5', padding: '8px' }}>{JSON.stringify({
+                    TraceId: "trace-00010001-abc123",
+                    FinalStatus: "Resolved",
+                    ActionsTaken: ["Checked partner health", "Verified sync history"],
+                    ToolsInvoked: ["check_partner_health", "check_sync_history"],
+                    ReasoningSummary: "Partner is healthy. Sync delay is network-related.",
+                    EscalationFlag: false,
+                    Confidence: 0.92
+                  }, null, 2)}</pre>
+                </div>
+              </div>
+            </article>
+
+            <article className="docs-section">
+              <h3>Scope Notes</h3>
+              <p>Out-of-scope (Phase 2): Load testing, performance benchmarking, high-volume throughput validation, complex indexing, chaos engineering. System architecture supports these optimizations.</p>
+            </article>
           </div>
         </section>
 

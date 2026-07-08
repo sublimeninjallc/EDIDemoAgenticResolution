@@ -27,6 +27,24 @@ Build an end-to-end agentic anomaly resolution platform for B2B integration moni
 
 **Status**: ✅ PASSED (No constitution gates defined; project follows .NET 10 LTS + ASP.NET Core best practices: structured logging via Serilog, dependency injection via Microsoft.Extensions.DependencyInjection, EF Core migrations for database versioning, REST API with Swagger documentation)
 
+## Scope Notes (POC for Interview)
+
+**This is a Proof-of-Concept implementation** demonstrating core agentic resolution capabilities:
+- ✅ Event triage with LLM + deterministic fallback
+- ✅ Agentic resolution with tool orchestration
+- ✅ Audit trail and query endpoints
+- ✅ Real-time log streaming via SSE
+- ✅ React dashboard integration
+
+**Out of scope for POC** (documented in ADR-001):
+- Load testing and performance benchmarking
+- High-volume throughput validation
+- Complex database tuning and index optimization
+- Classification accuracy metrics
+- Chaos engineering and resilience testing
+
+**Trade-off rationale**: Focus on demonstrating architecture and core workflows rather than production-grade performance validation. Performance optimization deferred to post-POC phase.
+
 ## Project Structure
 
 ### Documentation (this feature)
