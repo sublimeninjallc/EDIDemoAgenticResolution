@@ -12,7 +12,6 @@ using TrueCommerce.Api.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddOpenApi();
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.PropertyNamingPolicy = null;
@@ -69,15 +68,14 @@ builder.Services.AddSingleton<IOperationalTool, OpenInternalTicketTool>();
 builder.Services.AddSingleton<IOperationalTool, NotifyPartnerOutreachTool>();
 builder.Services.AddSingleton<IOperationalTool, EscalateToOperationsTool>();
 builder.Services.AddSingleton<IOperationalToolRegistry, OperationalToolRegistry>();
-builder.Services.AddSingleton<IEventsTriageService, EventsTriageService>();
-builder.Services.AddSingleton<IAnomalyResolutionService, AnomalyResolutionService>();
+builder.Services.AddScoped<IEventsTriageService, EventsTriageService>();
+builder.Services.AddScoped<IAnomalyResolutionService, AnomalyResolutionService>();
 builder.Services.AddSingleton<IEventBroadcaster, EventBroadcaster>();
 
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
     app.MapGet("/swagger", () => Results.Content("""
 <!doctype html>
 <html lang="en">

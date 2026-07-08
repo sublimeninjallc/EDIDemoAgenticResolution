@@ -1,5 +1,5 @@
 # Multi-stage build for TrueCommerce API
-FROM mcr.microsoft.com/dotnet/sdk:10.0.0 AS builder
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS builder
 
 WORKDIR /src
 
@@ -16,7 +16,7 @@ COPY ["src/TrueCommerce.Api/", "src/TrueCommerce.Api/"]
 RUN dotnet publish "src/TrueCommerce.Api/TrueCommerce.Api.csproj" -c Release -o /app/publish --no-restore
 
 # Runtime image
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.0
+FROM mcr.microsoft.com/dotnet/aspnet:8.0
 
 WORKDIR /app
 

@@ -114,6 +114,8 @@ const navigation = [
   { label: 'Logs', icon: TrendingUp },
 ]
 
+const API_BASE_URL = import.meta.env.REACT_APP_API_URL || 'http://api:5000'
+
 const fallbackState: DashboardState = {
   Health: { Status: 'Healthy', Service: 'TrueCommerce.Api' },
   Partners: [
@@ -193,21 +195,23 @@ const fallbackState: DashboardState = {
 }
 
 async function apiGet<T>(path: string): Promise<T> {
-  const response = await fetch(path, { headers: { Accept: 'application/json' } })
+  const url = `${API_BASE_URL}${path}`
+  const response = await fetch(url, { headers: { Accept: 'application/json' } })
   if (!response.ok) {
-    throw new Error(`${path} responded with ${response.status}`)
+    throw new Error(`${url} responded with ${response.status}`)
   }
   return (await response.json()) as T
 }
 
 async function apiPost<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(path, {
+  const url = `${API_BASE_URL}${path}`
+  const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(body),
   })
   if (!response.ok) {
-    throw new Error(`${path} responded with ${response.status}`)
+    throw new Error(`${url} responded with ${response.status}`)
   }
   return (await response.json()) as T
 }

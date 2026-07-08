@@ -15,7 +15,7 @@ public interface IEventBroadcaster
 
 public sealed class EventBroadcaster : IEventBroadcaster, IDisposable
 {
-    private readonly IEventsTriageService _triageService;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly OperationalCatalog _catalog;
     private readonly SystemLogStream _logStream;
     private CancellationTokenSource? _cancellationTokenSource;
@@ -40,9 +40,9 @@ public sealed class EventBroadcaster : IEventBroadcaster, IDisposable
     private static readonly string[] SourceSystems = new[] { "EDI", "API", "ERP" };
     private static readonly string[] SourceFormats = new[] { "X12", "JSON", "XML" };
 
-    public EventBroadcaster(IEventsTriageService triageService, OperationalCatalog catalog, SystemLogStream logStream)
+    public EventBroadcaster(IServiceScopeFactory scopeFactory, OperationalCatalog catalog, SystemLogStream logStream)
     {
-        _triageService = triageService;
+        _scopeFactory = scopeFactory;
         _catalog = catalog;
         _logStream = logStream;
     }
@@ -125,14 +125,18 @@ public sealed class EventBroadcaster : IEventBroadcaster, IDisposable
                     }
                 };
 
-                var response = await _triageService.TriageAsync(request, cancellationToken);
-                _eventCount++;
+                using (var scope = _scopeFactory.CreateScope())
+                {
+                    var triageService = scope.ServiceProvider.GetRequiredService<IEventsTriageService>();
+                    var response = await triageService.TriageAsync(request, cancellationToken);
+                    _eventCount++;
 
-                _logStream.Append(
-                    "Information",
-                    "EventBroadcaster",
-                    $"Synthetic event {_eventCount}: {eventType} from {partner.PartnerName} " +
-                    $"[{response.Classification}] Severity: {response.Severity}");
+                    _logStream.Append(
+                        "Information",
+                        "EventBroadcaster",
+                        $"Synthetic event {_eventCount}: {eventType} from {partner.PartnerName} " +
+                        $"[{response.Classification}] Severity: {response.Severity}");
+                }
 
                 await Task.Delay(_eventIntervalMs, cancellationToken);
             }
