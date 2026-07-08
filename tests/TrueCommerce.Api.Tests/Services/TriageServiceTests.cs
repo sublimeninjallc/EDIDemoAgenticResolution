@@ -4,12 +4,15 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Moq;
 using TrueCommerce.Api.Application;
 using TrueCommerce.Api.Application.Agents;
 using TrueCommerce.Api.Application.Classification;
 using TrueCommerce.Api.Application.Services;
 using TrueCommerce.Api.Infrastructure;
+using TrueCommerce.Api.Infrastructure.Logging;
+using TrueCommerce.Api.Infrastructure.Resilience;
 using Xunit;
 
 namespace TrueCommerce.Api.Tests.Services;
@@ -21,12 +24,21 @@ public class TriageServiceTests : IDisposable
     private readonly OperationalCatalog _catalog;
     private readonly EventsTriageService _service;
     private readonly TrueCommerceDbContext _dbContext;
+    private readonly Mock<ILogger<RetryPolicy>> _mockRetryLogger;
+    private readonly Mock<ILogger<PersistenceFailureHandler>> _mockFailureLogger;
+    private readonly Mock<ILogger<DatabaseOperationLogger>> _mockDbLogger;
+    private readonly RetryPolicy _retryPolicy;
+    private readonly PersistenceFailureHandler _failureHandler;
+    private readonly DatabaseOperationLogger _dbOperationLogger;
 
     public TriageServiceTests()
     {
         _mockProvider = new Mock<IResolutionAgentProvider>();
         _mockClassifier = new Mock<IErrorClassifier>();
         _catalog = OperationalCatalog.Create();
+        _mockRetryLogger = new Mock<ILogger<RetryPolicy>>();
+        _mockFailureLogger = new Mock<ILogger<PersistenceFailureHandler>>();
+        _mockDbLogger = new Mock<ILogger<DatabaseOperationLogger>>();
 
         var options = new DbContextOptionsBuilder<TrueCommerceDbContext>()
             .UseInMemoryDatabase($"triagetest-{Guid.NewGuid():N}")
@@ -34,7 +46,18 @@ public class TriageServiceTests : IDisposable
         _dbContext = new TrueCommerceDbContext(options);
 
         SetupDefaultMocks();
-        _service = new EventsTriageService(_catalog, _mockClassifier.Object, _mockProvider.Object, _dbContext);
+
+        _retryPolicy = new RetryPolicy(_mockRetryLogger.Object);
+        _failureHandler = new PersistenceFailureHandler(_mockFailureLogger.Object);
+        _dbOperationLogger = new DatabaseOperationLogger(_mockDbLogger.Object);
+
+        _service = new EventsTriageService(
+            _catalog,
+            _mockClassifier.Object,
+            _mockProvider.Object,
+            _dbContext,
+            _retryPolicy,
+            _failureHandler);
     }
 
     private void SetupDefaultMocks()
@@ -211,5 +234,54 @@ public class TriageServiceTests : IDisposable
         _mockProvider.Verify(
             p => p.TriageAsync(It.Is<EventsTriageRequest>(r => r.CorrelationId == "TEST-005"), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task TriageAsync_WithValidRequest_PersistsTriagedEventToDatabase()
+    {
+        // Arrange
+        var partner = _catalog.Partners[0];
+        var request = new EventsTriageRequest
+        {
+            PartnerId = partner.Id,
+            CorrelationId = "TEST-PERSIST-001",
+            SourceSystem = "EDI",
+            SourceFormat = "X12",
+            ObservedAtUtc = DateTimeOffset.UtcNow,
+            Events = new List<TriageEventItem>
+            {
+                new() { EventType = "997Missing", ExternalReference = "PO-12345", RawPayload = "Missing ack" }
+            }
+        };
+
+        var response = new EventsTriageResponse
+        {
+            PartnerId = partner.Id,
+            CorrelationId = "TEST-PERSIST-001",
+            Classification = "MissingAcknowledgement",
+            Severity = 4,
+            AiStatus = "Succeeded",
+            Confidence = 0.93m,
+            Remediation = "Check gateway",
+            ModelName = "test-model",
+            ModelVersion = "1.0"
+        };
+
+        _mockProvider
+            .Setup(p => p.TriageAsync(It.IsAny<EventsTriageRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(response);
+
+        // Act
+        await _service.TriageAsync(request);
+
+        // Assert - Verify that TriagedEvent was persisted to database
+        var persisted = _dbContext.TriagedEvents
+            .AsNoTracking()
+            .FirstOrDefault(t => t.CorrelationId == "TEST-PERSIST-001");
+
+        persisted.Should().NotBeNull();
+        persisted!.ErrorCategory.Should().Be("MissingAcknowledgement");
+        persisted.Severity.Should().Be(4);
+        persisted.PartnerId.Should().Be(partner.Id);
     }
 }

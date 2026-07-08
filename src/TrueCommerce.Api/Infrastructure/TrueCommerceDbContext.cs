@@ -22,9 +22,48 @@ public sealed class TrueCommerceDbContext(DbContextOptions<TrueCommerceDbContext
             .Property(entity => entity.Confidence)
             .HasPrecision(18, 4);
 
+        // Add indexes for TriagedEvent queries
+        modelBuilder.Entity<TriagedEvent>()
+            .HasIndex(e => e.PartnerId)
+            .HasDatabaseName("IX_TriagedEvents_PartnerId");
+
+        modelBuilder.Entity<TriagedEvent>()
+            .HasIndex(e => e.CorrelationId)
+            .HasDatabaseName("IX_TriagedEvents_CorrelationId");
+
+        modelBuilder.Entity<TriagedEvent>()
+            .HasIndex(e => e.CreatedAtUtc)
+            .HasDatabaseName("IX_TriagedEvents_CreatedAtUtc");
+
+        modelBuilder.Entity<TriagedEvent>()
+            .HasIndex(e => new { e.PartnerId, e.CreatedAtUtc })
+            .HasDatabaseName("IX_TriagedEvents_PartnerId_CreatedAtUtc");
+
         modelBuilder.Entity<ResolutionTrace>()
             .Property(entity => entity.Confidence)
             .HasPrecision(18, 4);
+
+        // Add indexes for ResolutionTrace queries
+        modelBuilder.Entity<ResolutionTrace>()
+            .HasIndex(r => r.AnomalyId)
+            .HasDatabaseName("IX_ResolutionTraces_AnomalyId");
+
+        modelBuilder.Entity<ResolutionTrace>()
+            .HasIndex(r => r.PartnerId)
+            .HasDatabaseName("IX_ResolutionTraces_PartnerId");
+
+        modelBuilder.Entity<ResolutionTrace>()
+            .HasIndex(r => r.CreatedAtUtc)
+            .HasDatabaseName("IX_ResolutionTraces_CreatedAtUtc");
+
+        modelBuilder.Entity<ResolutionTrace>()
+            .HasIndex(r => new { r.PartnerId, r.CreatedAtUtc })
+            .HasDatabaseName("IX_ResolutionTraces_PartnerId_CreatedAtUtc");
+
+        // Add index for ToolCallRecord queries
+        modelBuilder.Entity<ToolCallRecord>()
+            .HasIndex(t => t.ResolutionTraceId)
+            .HasDatabaseName("IX_ToolCallRecords_ResolutionTraceId");
 
         modelBuilder.Entity<Partner>().HasData(
             new Partner
