@@ -255,77 +255,6 @@ export default function App() {
     }
   }
 
-  async function runOrchestrate() {
-    setErrorMessage(null)
-    const firstPartner = dashboard.Partners[0]
-    const firstEvent = dashboard.Events[0]
-
-    if (!firstPartner || !firstEvent) {
-      setErrorMessage('No partner or event available.')
-      showToast('No events to classify', 'error', 3000)
-      addLog(`✗ Classification failed: No data available`, {
-        error: 'Missing partner or event data',
-        action: 'Run "Triage All Events" first',
-        timestamp: new Date().toLocaleTimeString()
-      })
-      return
-    }
-
-    setWorkflowStep('orchestrate')
-    const toastId = showToast('Classifying event...', 'loading')
-    addLog(`Classifying event from ${firstPartner.PartnerName}...`, {
-      partner: firstPartner.PartnerName,
-      partnerTier: firstPartner.PartnerTier,
-      eventType: firstEvent.EventType,
-      sourceSystem: firstEvent.SourceSystem,
-      sourceFormat: firstEvent.SourceFormat,
-      correlationId: firstEvent.CorrelationId,
-      timestamp: new Date().toLocaleTimeString()
-    })
-
-    try {
-      const response = await apiPost<EventsTriageResponse>('/events/triage', {
-        PartnerId: firstPartner.Id,
-        CorrelationId: firstEvent.CorrelationId,
-        SourceSystem: firstEvent.SourceSystem,
-        SourceFormat: firstEvent.SourceFormat,
-        ObservedAtUtc: firstEvent.ObservedAtUtc,
-        Events: [
-          {
-            EventType: firstEvent.EventType,
-            ExternalReference: firstEvent.ExternalReference,
-            RawPayload: firstEvent.RawPayload,
-            Metadata: {
-              SourceFormat: firstEvent.SourceFormat,
-              SourceSystem: firstEvent.SourceSystem,
-            },
-          },
-        ],
-      })
-
-      removeToast(toastId)
-      showToast(`✓ Classified as ${response.Classification} (Severity ${response.Severity}/10)`, 'success', 3000)
-      addLog(`✓ Event classified as ${response.Classification}`, {
-        partner: firstPartner.PartnerName,
-        classification: response.Classification,
-        severity: `${response.Severity}/10`,
-        remediation: response.Remediation,
-        aiStatus: response.AiStatus,
-        timestamp: new Date().toLocaleTimeString()
-      })
-      setActionState((current) => ({ ...current, Triage: response }))
-    } catch (error) {
-      removeToast(toastId)
-      setErrorMessage(error instanceof Error ? error.message : 'Classification failed')
-      showToast('✗ Classification failed', 'error', 3000)
-      addLog(`✗ Classification failed for ${firstPartner.PartnerName}`, {
-        error: error instanceof Error ? error.message : 'Unknown error',
-        eventType: firstEvent.EventType,
-        timestamp: new Date().toLocaleTimeString()
-      })
-    }
-  }
-
   async function clearData() {
     setErrorMessage(null)
     setLoadState('loading')
@@ -435,16 +364,6 @@ export default function App() {
       return
     }
 
-    if (!actionState.Triage) {
-      setErrorMessage('Run Classify Event first.')
-      showToast('Classify an event first', 'error', 3000)
-      addLog(`✗ Resolution failed: Prerequisites not met`, {
-        error: 'Classification data required',
-        action: 'Run "Classify Event" first',
-        timestamp: new Date().toLocaleTimeString()
-      })
-      return
-    }
 
     setWorkflowStep('resolve')
     const toastId = showToast('Resolving anomaly...', 'loading')
@@ -453,16 +372,26 @@ export default function App() {
       partner: partner.PartnerName,
       partnerTier: partner.PartnerTier,
       severity: `${anomaly.Severity}/10`,
-      classification: actionState.Triage.Classification,
+      status: anomaly.Status,
       sourceSystem: event.SourceSystem,
       timestamp: new Date().toLocaleTimeString()
     })
 
     try {
+      const triageResult: EventsTriageResponse = {
+        PartnerId: partner.Id,
+        CorrelationId: event.CorrelationId,
+        Classification: anomaly.Title,
+        Severity: anomaly.Severity,
+        Remediation: anomaly.Summary,
+        AiStatus: 'Success',
+        FallbackReason: null,
+        NormalizedEvents: []
+      }
       const response = await apiPost<AnomalyResolutionResponse>('/anomalies/resolve', {
         AnomalyId: anomaly.Id,
         PartnerId: partner.Id,
-        TriageResult: actionState.Triage,
+        TriageResult: triageResult,
         BusinessContext: {
           PartnerTier: partner.PartnerTier,
           DocumentType: event.SourceFormat,
@@ -614,14 +543,6 @@ export default function App() {
               >
                 <Layers3 size={16} />
                 Triage All Events
-              </button>
-              <button
-                className={`sequence-button ${workflowStep === 'orchestrate' ? 'active' : ''}`}
-                type="button"
-                onClick={() => void runOrchestrate()}
-              >
-                <Sparkles size={16} />
-                Classify Event
               </button>
               <button
                 className={`sequence-button ${workflowStep === 'resolve' ? 'active' : ''}`}
