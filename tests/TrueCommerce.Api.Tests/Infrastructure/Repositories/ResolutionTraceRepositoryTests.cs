@@ -222,8 +222,8 @@ public class ResolutionTraceRepositoryTests : IDisposable
 
         // Assert
         results.Should().HaveCount(1);
-        results.First().CreatedAtUtc.Should().BeGreaterThanOrEqualTo(pastTime)
-            .And.BeLessThanOrEqualTo(futureTime);
+        results.First().CreatedAtUtc.Should().BeOnOrAfter(pastTime)
+            .And.BeOnOrBefore(futureTime);
     }
 
     [Fact]
@@ -276,7 +276,7 @@ public class ResolutionTraceRepositoryTests : IDisposable
         var results = await _repository.GetRecentAsync();
 
         // Assert
-        results.First().CreatedAtUtc.Should().BeGreaterThanOrEqualTo(results.Last().CreatedAtUtc);
+        results.First().CreatedAtUtc.Should().BeOnOrAfter(results.Last().CreatedAtUtc);
     }
 
     [Fact]

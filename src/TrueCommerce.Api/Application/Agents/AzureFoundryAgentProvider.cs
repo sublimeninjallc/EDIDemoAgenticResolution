@@ -345,6 +345,14 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
 
     private async Task<string> GetAccessTokenAsync()
     {
+        // Use API key if configured (simpler for local dev)
+        if (!string.IsNullOrWhiteSpace(_options.ApiKey))
+        {
+            _logger.LogDebug("Using configured API key for Azure OpenAI");
+            return _options.ApiKey;
+        }
+
+        // Fall back to DefaultAzureCredential for container/cloud deployment
         if (!string.IsNullOrWhiteSpace(_accessToken) && DateTime.UtcNow < _tokenExpiry.AddMinutes(-5))
         {
             return _accessToken;
@@ -356,7 +364,7 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
 
         _accessToken = tokenResult.Token;
         _tokenExpiry = tokenResult.ExpiresOn.UtcDateTime;
-        _logger.LogDebug("Refreshed Azure access token");
+        _logger.LogDebug("Refreshed Azure access token via DefaultAzureCredential");
 
         return _accessToken;
     }
@@ -399,8 +407,9 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
             var client = GetOrCreateHttpClient();
             var token = await GetAccessTokenAsync();
 
+            // Azure OpenAI endpoint format: {endpoint}/chat/completions
             var endpoint = _options.Endpoint.TrimEnd('/');
-            var url = $"{endpoint}/deployments/{_options.Deployment}/chat/completions?api-version=2024-02-15-preview";
+            var url = $"{endpoint}/chat/completions";
 
             var requestBody = new
             {
@@ -422,13 +431,22 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
                     "application/json")
             };
 
-            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            // Use API key as Bearer token
+            request.Headers.Add("api-key", token);
+
+            _logger.LogInformation("Calling LLM: {Url}", url);
 
             var response = await client.SendAsync(request, cts.Token);
-            response.EnsureSuccessStatusCode();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorContent = await response.Content.ReadAsStringAsync(cts.Token);
+                _logger.LogError("LLM call failed with {StatusCode}: {Error}", response.StatusCode, errorContent);
+                throw new InvalidOperationException($"LLM returned {response.StatusCode}: {errorContent}");
+            }
 
             var responseContent = await response.Content.ReadAsStringAsync(cts.Token);
-            _logger.LogDebug("LLM raw response: {Response}", responseContent);
+            _logger.LogDebug("LLM response: {Response}", responseContent);
 
             using var doc = JsonDocument.Parse(responseContent);
             var root = doc.RootElement;
@@ -443,6 +461,7 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
                         var content = contentElement.GetString();
                         if (!string.IsNullOrWhiteSpace(content))
                         {
+                            _logger.LogInformation("LLM responded successfully");
                             return content;
                         }
                     }
@@ -453,7 +472,13 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
         }
         catch (OperationCanceledException)
         {
+            _logger.LogWarning("LLM call timed out after {TimeoutSeconds}s", _options.TimeoutSeconds);
             throw new TimeoutException($"LLM call timed out after {_options.TimeoutSeconds} seconds");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "LLM call failed: {Message}", ex.Message);
+            throw;
         }
         finally
         {

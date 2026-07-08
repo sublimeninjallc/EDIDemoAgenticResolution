@@ -17,6 +17,7 @@ public sealed class OperationalController(
     SystemLogStream logStream,
     TriagedEventRepository triageRepository,
     ResolutionTraceRepository resolutionRepository,
+    ResetDataService resetDataService,
     TrueCommerceDbContext dbContext) : ControllerBase
 {
     /// <summary>
@@ -32,24 +33,57 @@ public sealed class OperationalController(
 
     /// <summary>
     /// Returns the active anomaly summaries that the dashboard surfaces.
+    /// Dynamically loads from database - not hardcoded.
     /// </summary>
     [HttpGet("operational/anomalies")]
     [ProducesResponseType(typeof(IReadOnlyList<AnomalySummary>), StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<AnomalySummary>> GetAnomalies()
     {
         logStream.Append("Information", "GET /operational/anomalies", "Anomaly catalog requested.");
-        return Ok(catalog.Anomalies);
+        var anomalies = dbContext.Anomalies
+            .Select(a => new AnomalySummary
+            {
+                Id = a.Id,
+                PartnerId = a.PartnerId,
+                Title = a.Title,
+                Status = a.Status,
+                Severity = a.Severity,
+                DetectedAtUtc = a.DetectedAtUtc,
+                Summary = a.Description
+            })
+            .ToList();
+        return Ok(anomalies);
     }
 
     /// <summary>
     /// Returns all operational event records in the current working set.
+    /// Dynamically loads from database - not hardcoded.
+    /// Events show their status progression: Pending → Triaged
     /// </summary>
     [HttpGet("operational/events")]
     [ProducesResponseType(typeof(IReadOnlyList<OperationalEventRecord>), StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<OperationalEventRecord>> GetEvents()
     {
         logStream.Append("Information", "GET /operational/events", "Operational events requested.");
-        return Ok(catalog.Events);
+        var events = dbContext.RawEvents
+            .Select(e => new OperationalEventRecord
+            {
+                Id = e.Id,
+                PartnerId = e.PartnerId,
+                CorrelationId = e.CorrelationId,
+                SourceSystem = e.SourceSystem,
+                SourceFormat = e.SourceFormat,
+                EventType = e.EventType,
+                ExternalReference = e.ExternalReference,
+                ObservedAtUtc = e.ObservedAtUtc,
+                ReceivedAtUtc = e.ReceivedAtUtc,
+                RawPayload = e.PayloadJson,
+                NormalizedSummary = e.EventType,
+                Severity = 0,
+                Classification = e.Status
+            })
+            .ToList();
+        return Ok(events);
     }
 
     /// <summary>
@@ -295,6 +329,69 @@ public sealed class OperationalController(
         }
     }
 
+    /// <summary>
+    /// Returns detailed agent actions (tool calls with full mocked results) for an anomaly.
+    /// This shows what the agent is doing: health checks, tickets, notifications, escalations.
+    /// </summary>
+    [HttpGet("operational/anomalies/{anomalyId:guid}/agent-actions")]
+    [ProducesResponseType(typeof(List<AgentActionDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<List<AgentActionDto>>> GetAgentActions(
+        [FromRoute] Guid anomalyId,
+        CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Information", "GET /operational/anomalies/{anomalyId}/agent-actions", $"Agent actions requested for anomaly: {anomalyId}");
+
+        try
+        {
+            var anomaly = await dbContext.Anomalies
+                .FirstOrDefaultAsync(a => a.Id == anomalyId, cancellationToken);
+
+            if (anomaly is null)
+            {
+                return NotFound(new { error = $"Anomaly '{anomalyId}' not found" });
+            }
+
+            if (!anomaly.CurrentResolutionTraceId.HasValue)
+            {
+                return Ok(new List<AgentActionDto>());
+            }
+
+            var resolutionTrace = await dbContext.ResolutionTraces
+                .FirstOrDefaultAsync(r => r.Id == anomaly.CurrentResolutionTraceId.Value, cancellationToken);
+
+            if (resolutionTrace is null)
+            {
+                return Ok(new List<AgentActionDto>());
+            }
+
+            var toolCalls = await dbContext.ToolCallRecords
+                .Where(t => t.ResolutionTraceId == resolutionTrace.Id)
+                .OrderBy(t => t.StartedAtUtc)
+                .ToListAsync(cancellationToken);
+
+            var actions = toolCalls
+                .Select(t => new AgentActionDto
+                {
+                    Id = t.Id,
+                    ToolName = t.ToolName,
+                    Status = t.Succeeded ? "Completed" : "Failed",
+                    ExecutedAtUtc = t.StartedAtUtc,
+                    DurationMs = t.CompletedAtUtc.HasValue ? (int)(t.CompletedAtUtc.Value - t.StartedAtUtc).TotalMilliseconds : 0,
+                    Result = string.IsNullOrEmpty(t.ToolAction) ? new Dictionary<string, object>() :
+                        System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(t.ToolAction) ?? new()
+                })
+                .ToList();
+
+            return Ok(actions);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "GET /operational/anomalies/{anomalyId}/agent-actions", $"Failed to retrieve agent actions: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to retrieve agent actions" });
+        }
+    }
+
     private async Task<List<ToolCallSummaryDto>> GetToolCallsForTrace(Guid traceId, CancellationToken cancellationToken = default)
     {
         var toolCalls = await dbContext.ToolCallRecords
@@ -314,5 +411,101 @@ public sealed class OperationalController(
                 CompletedAtUtc = t.CompletedAtUtc
             })
             .ToList();
+    }
+
+    /// <summary>
+    /// Admin endpoint: Truncates all transactional data and generates random test events.
+    /// Keeps Partner and foundational data intact.
+    /// WARNING: NO AUTHENTICATION - for development/testing only.
+    /// </summary>
+    [HttpPost("admin/reset-data")]
+    [ProducesResponseType(typeof(ResetDataResult), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ResetDataResult>> ResetData(CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Warning", "POST /admin/reset-data", "Truncating transactional data and regenerating random events. This is a development-only endpoint.");
+
+        try
+        {
+            var result = await resetDataService.ResetDataAsync();
+            logStream.Append("Information", "POST /admin/reset-data", $"Reset complete: {result.EventsGenerated} events generated.");
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "POST /admin/reset-data", $"Reset failed: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to reset data", details = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Admin endpoint: Clears all transactional data only (no generation).
+    /// Keeps Partner and foundational data intact.
+    /// WARNING: NO AUTHENTICATION - for development/testing only.
+    /// </summary>
+    [HttpPost("admin/clear-data")]
+    [ProducesResponseType(typeof(ClearDataResult), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ClearDataResult>> ClearData(CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Warning", "POST /admin/clear-data", "Truncating all transactional data. This is a development-only endpoint.");
+
+        try
+        {
+            var result = await resetDataService.ClearTransactionalDataOnlyAsync();
+            logStream.Append("Information", "POST /admin/clear-data", "Data cleared successfully.");
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "POST /admin/clear-data", $"Clear failed: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to clear data", details = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Admin endpoint: Generates random test events only (no deletion).
+    /// WARNING: NO AUTHENTICATION - for development/testing only.
+    /// </summary>
+    [HttpPost("admin/generate-events")]
+    [ProducesResponseType(typeof(ResetDataResult), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ResetDataResult>> GenerateEvents(CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Information", "POST /admin/generate-events", "Generating random test events. This is a development-only endpoint.");
+
+        try
+        {
+            var result = await resetDataService.GenerateTestEventsAsync();
+            logStream.Append("Information", "POST /admin/generate-events", $"Event generation complete: {result.EventsGenerated} events generated.");
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "POST /admin/generate-events", $"Generation failed: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to generate events", details = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Admin endpoint: Batch triage all pending events and create anomalies.
+    /// Simulates the triage workflow for demo/testing.
+    /// WARNING: NO AUTHENTICATION - for development/testing only.
+    /// </summary>
+    [HttpPost("admin/triage-all-events")]
+    [ProducesResponseType(typeof(BatchTriageResult), StatusCodes.Status200OK)]
+    public async Task<ActionResult<BatchTriageResult>> TriageAllEvents(CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Information", "POST /admin/triage-all-events", "Batch triaging all pending events. This is a development-only endpoint.");
+
+        try
+        {
+            var result = await resetDataService.TriageAllPendingEventsAsync();
+            logStream.Append("Information", "POST /admin/triage-all-events",
+                $"Batch triage complete: {result.EventsTriaged} events triaged, {result.AnomaliesCreated} anomalies created.");
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "POST /admin/triage-all-events", $"Batch triage failed: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to triage events", details = ex.Message });
+        }
     }
 }
