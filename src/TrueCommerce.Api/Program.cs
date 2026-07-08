@@ -47,6 +47,13 @@ builder.Services.AddSingleton<DatabaseOperationLogger>();
 builder.Services.AddScoped<TriagedEventRepository>();
 builder.Services.AddScoped<ResolutionTraceRepository>();
 
+// Register HTTP client for EventBroadcaster
+builder.Services.AddHttpClient("TrueCommerceApi", client =>
+{
+    client.BaseAddress = new Uri("http://localhost:5000");
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+
 builder.Services.Configure<FoundryRuntimeOptions>(builder.Configuration.GetSection(FoundryRuntimeOptions.SectionName));
 
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -116,7 +123,14 @@ builder.Services.AddScoped<IAnomalyResolutionService>(provider =>
         provider.GetRequiredService<RetryPolicy>(),
         provider.GetRequiredService<PersistenceFailureHandler>());
 });
-builder.Services.AddSingleton<IEventBroadcaster, EventBroadcaster>();
+builder.Services.AddSingleton<IEventBroadcaster>(provider =>
+{
+    return new EventBroadcaster(
+        provider.GetRequiredService<IServiceScopeFactory>(),
+        provider.GetRequiredService<OperationalCatalog>(),
+        provider.GetRequiredService<SystemLogStream>(),
+        provider.GetRequiredService<IHttpClientFactory>());
+});
 
 var app = builder.Build();
 

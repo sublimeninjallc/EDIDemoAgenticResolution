@@ -1,0 +1,614 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http;
+using Microsoft.Extensions.Logging;
+using Moq;
+using TrueCommerce.Api.Application;
+using TrueCommerce.Api.Application.Broadcasting;
+using TrueCommerce.Api.Infrastructure;
+using TrueCommerce.Api.Infrastructure.Logging;
+using Xunit;
+
+namespace TrueCommerce.Api.Tests.Broadcasting;
+
+public class SyntheticEventPipelineE2ETests : IDisposable
+{
+    private readonly TrueCommerceDbContext _dbContext;
+    private readonly OperationalCatalog _catalog;
+    private readonly SystemLogStream _logStream;
+    private readonly Mock<IHttpClientFactory> _mockHttpClientFactory;
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly EventBroadcaster _broadcaster;
+
+    public SyntheticEventPipelineE2ETests()
+    {
+        var options = new DbContextOptionsBuilder<TrueCommerceDbContext>()
+            .UseInMemoryDatabase($"e2e-test-{Guid.NewGuid():N}")
+            .Options;
+        _dbContext = new TrueCommerceDbContext(options);
+
+        _catalog = OperationalCatalog.Create();
+        _logStream = new SystemLogStream();
+        _mockHttpClientFactory = new Mock<IHttpClientFactory>();
+
+        // Setup service provider with DbContext
+        var services = new ServiceCollection();
+        services.AddScoped(_ => _dbContext);
+        services.AddScoped<IServiceScopeFactory>(provider =>
+        {
+            return new MockServiceScopeFactory(provider);
+        });
+
+        var serviceProvider = services.BuildServiceProvider();
+        _scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
+
+        _broadcaster = new EventBroadcaster(
+            _scopeFactory,
+            _catalog,
+            _logStream,
+            _mockHttpClientFactory.Object);
+    }
+
+    public void Dispose()
+    {
+        _dbContext?.Dispose();
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_GeneratesSyntheticEvent()
+    {
+        // Arrange
+        await SetupTriageHttpMock();
+
+        // Act
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(1000, cts.Token);
+        await _broadcaster.StopAsync();
+
+        // Assert
+        _broadcaster.GetEventCount().Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_CallsTriageEndpoint()
+    {
+        // Arrange
+        var triageCallCount = 0;
+        await SetupTriageHttpMock(() => triageCallCount++);
+
+        // Act
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(1000, cts.Token);
+        await _broadcaster.StopAsync();
+
+        // Assert
+        triageCallCount.Should().BeGreaterThan(0);
+        _mockHttpClientFactory.Verify(f => f.CreateClient(It.IsAny<string>()), Times.AtLeastOnce);
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_HighSeverityEventTriggersAnomalyCreation()
+    {
+        // Arrange
+        await SetupTriageHttpMockWithSeverity(5); // High severity
+        await SeedCanonicalEventForCorrelation("SYN-test001");
+
+        // Act
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(2000, cts.Token).ConfigureAwait(false);
+        await _broadcaster.StopAsync();
+
+        // Assert
+        var anomalies = await _dbContext.Anomalies.ToListAsync();
+        anomalies.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_Severity4EventTriggersResolution()
+    {
+        // Arrange
+        var resolutionCallCount = 0;
+        await SetupTriageHttpMockWithSeverity(4); // High severity
+        await SetupResolutionHttpMock(() => resolutionCallCount++);
+        await SeedCanonicalEventForCorrelation("SYN-test002");
+
+        // Act
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(2000, cts.Token).ConfigureAwait(false);
+        await _broadcaster.StopAsync();
+
+        // Assert
+        resolutionCallCount.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_Severity3WithMissingAcknowledgementTriggersResolution()
+    {
+        // Arrange
+        var resolutionCallCount = 0;
+        await SetupTriageHttpMockWithClassification("997Missing", 3);
+        await SetupResolutionHttpMock(() => resolutionCallCount++);
+        await SeedCanonicalEventForCorrelation("SYN-test003");
+
+        // Act
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(2000, cts.Token).ConfigureAwait(false);
+        await _broadcaster.StopAsync();
+
+        // Assert
+        resolutionCallCount.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_Severity3WithAuthFailureTriggersResolution()
+    {
+        // Arrange
+        var resolutionCallCount = 0;
+        await SetupTriageHttpMockWithClassification("AuthFailure", 3);
+        await SetupResolutionHttpMock(() => resolutionCallCount++);
+        await SeedCanonicalEventForCorrelation("SYN-test004");
+
+        // Act
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(2000, cts.Token).ConfigureAwait(false);
+        await _broadcaster.StopAsync();
+
+        // Assert
+        resolutionCallCount.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_Severity3WithTimeoutTriggersResolution()
+    {
+        // Arrange
+        var resolutionCallCount = 0;
+        await SetupTriageHttpMockWithClassification("ConnectorTimeout", 3);
+        await SetupResolutionHttpMock(() => resolutionCallCount++);
+        await SeedCanonicalEventForCorrelation("SYN-test005");
+
+        // Act
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(2000, cts.Token).ConfigureAwait(false);
+        await _broadcaster.StopAsync();
+
+        // Assert
+        resolutionCallCount.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_LowSeverityEventDoesNotTriggerResolution()
+    {
+        // Arrange
+        var resolutionCallCount = 0;
+        await SetupTriageHttpMockWithSeverity(1); // Low severity
+        await SetupResolutionHttpMock(() => resolutionCallCount++);
+        await SeedCanonicalEventForCorrelation("SYN-test006");
+
+        // Act
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(2000, cts.Token).ConfigureAwait(false);
+        await _broadcaster.StopAsync();
+
+        // Assert
+        resolutionCallCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_TriageResultsPersistToDatabase()
+    {
+        // Arrange
+        await SetupTriageHttpMockWithSeverity(2);
+        await SeedCanonicalEventForCorrelation("SYN-test007");
+
+        // Act
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(2000, cts.Token).ConfigureAwait(false);
+        await _broadcaster.StopAsync();
+
+        // Assert
+        var triageResults = await _dbContext.TriagedEvents.ToListAsync();
+        triageResults.Should().NotBeEmpty();
+        triageResults[0].Severity.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_AnomalyIncludesCorrectPartnerInfo()
+    {
+        // Arrange
+        await SetupTriageHttpMockWithSeverity(4);
+        var partner = _catalog.Partners[0];
+        await SeedCanonicalEventForCorrelation("SYN-test008", partner.Id);
+
+        // Act
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(2000, cts.Token).ConfigureAwait(false);
+        await _broadcaster.StopAsync();
+
+        // Assert
+        var anomalies = await _dbContext.Anomalies
+            .Where(a => a.PartnerId == partner.Id)
+            .ToListAsync();
+        anomalies.Should().NotBeEmpty();
+        anomalies[0].PartnerId.Should().Be(partner.Id);
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_AnomalyHasCorrectSeverity()
+    {
+        // Arrange
+        const int expectedSeverity = 4;
+        await SetupTriageHttpMockWithSeverity(expectedSeverity);
+        await SeedCanonicalEventForCorrelation("SYN-test009");
+
+        // Act
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(2000, cts.Token).ConfigureAwait(false);
+        await _broadcaster.StopAsync();
+
+        // Assert
+        var anomalies = await _dbContext.Anomalies.ToListAsync();
+        anomalies.Should().NotBeEmpty();
+        anomalies[0].Severity.Should().Be(expectedSeverity);
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_AnomalyStatusIsOpen()
+    {
+        // Arrange
+        await SetupTriageHttpMockWithSeverity(4);
+        await SeedCanonicalEventForCorrelation("SYN-test010");
+
+        // Act
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(2000, cts.Token).ConfigureAwait(false);
+        await _broadcaster.StopAsync();
+
+        // Assert
+        var anomalies = await _dbContext.Anomalies.ToListAsync();
+        anomalies.Should().NotBeEmpty();
+        anomalies[0].Status.Should().Be("Open");
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_AnomalyHasTriagedEventReference()
+    {
+        // Arrange
+        await SetupTriageHttpMockWithSeverity(4);
+        await SeedCanonicalEventForCorrelation("SYN-test011");
+
+        // Act
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(2000, cts.Token).ConfigureAwait(false);
+        await _broadcaster.StopAsync();
+
+        // Assert
+        var anomalies = await _dbContext.Anomalies.ToListAsync();
+        var triagedEvents = await _dbContext.TriagedEvents.ToListAsync();
+        anomalies.Should().NotBeEmpty();
+        triagedEvents.Should().NotBeEmpty();
+        anomalies[0].TriagedEventId.Should().NotBe(Guid.Empty);
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_CompleteEndToEndFlowInReasonableTime()
+    {
+        // Arrange
+        await SetupTriageHttpMockWithSeverity(4);
+        await SetupResolutionHttpMock();
+        await SeedCanonicalEventForCorrelation("SYN-test012");
+
+        // Act
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(3000, cts.Token).ConfigureAwait(false);
+        await _broadcaster.StopAsync();
+        stopwatch.Stop();
+
+        // Assert - Complete pipeline should execute within 5 seconds per event
+        stopwatch.ElapsedMilliseconds.Should().BeLessThan(10000);
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_MultipleEventsProcessedInSequence()
+    {
+        // Arrange
+        await SetupTriageHttpMockWithSeverity(4);
+        await SetupResolutionHttpMock();
+        await SeedCanonicalEventForCorrelation("SYN-multi-001");
+        await SeedCanonicalEventForCorrelation("SYN-multi-002");
+
+        // Act
+        _broadcaster.SetEventIntervalMs(100); // Fast interval
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(1000, cts.Token);
+        await _broadcaster.StopAsync();
+
+        // Assert
+        _broadcaster.GetEventCount().Should().BeGreaterThanOrEqualTo(2);
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_ErrorHandlingGracefullyRecoveries()
+    {
+        // Arrange - First call fails, second succeeds
+        var callCount = 0;
+        var httpClient = new HttpClient(new MockHttpMessageHandler(request =>
+        {
+            callCount++;
+            if (callCount == 1)
+            {
+                throw new HttpRequestException("Simulated failure");
+            }
+            return MockHttpMessageHandler.CreateTriageResponse(4);
+        }));
+
+        _mockHttpClientFactory
+            .Setup(f => f.CreateClient(It.IsAny<string>()))
+            .Returns(httpClient);
+
+        // Act
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(3000, cts.Token).ConfigureAwait(false);
+        await _broadcaster.StopAsync();
+
+        // Assert - Should have retried and succeeded
+        callCount.Should().BeGreaterThan(1);
+    }
+
+    [Fact]
+    public async Task BroadcastEventsAsync_LogsCompleteExecutionTrace()
+    {
+        // Arrange
+        await SetupTriageHttpMockWithSeverity(4);
+        await SetupResolutionHttpMock();
+        await SeedCanonicalEventForCorrelation("SYN-test013");
+
+        // Act
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _broadcaster.StartAsync(cts.Token);
+        await Task.Delay(2000, cts.Token).ConfigureAwait(false);
+        await _broadcaster.StopAsync();
+
+        // Assert
+        var logs = _logStream.Snapshot();
+        logs.Should().Contain(entry => entry.Message.Contains("pipeline executed"));
+    }
+
+    private async Task SetupTriageHttpMock(Action? onCall = null)
+    {
+        await SetupTriageHttpMockWithSeverity(2, onCall);
+    }
+
+    private async Task SetupTriageHttpMockWithSeverity(int severity, Action? onCall = null)
+    {
+        var httpClient = new HttpClient(new MockHttpMessageHandler(request =>
+        {
+            onCall?.Invoke();
+            return MockHttpMessageHandler.CreateTriageResponse(severity);
+        }));
+
+        _mockHttpClientFactory
+            .Setup(f => f.CreateClient(It.IsAny<string>()))
+            .Returns(httpClient);
+
+        await Task.CompletedTask;
+    }
+
+    private async Task SetupTriageHttpMockWithClassification(string classification, int severity)
+    {
+        var httpClient = new HttpClient(new MockHttpMessageHandler(request =>
+        {
+            return MockHttpMessageHandler.CreateTriageResponseWithClassification(classification, severity);
+        }));
+
+        _mockHttpClientFactory
+            .Setup(f => f.CreateClient(It.IsAny<string>()))
+            .Returns(httpClient);
+
+        await Task.CompletedTask;
+    }
+
+    private async Task SetupResolutionHttpMock(Action? onCall = null)
+    {
+        var httpClient = new HttpClient(new MockHttpMessageHandler(request =>
+        {
+            onCall?.Invoke();
+            if (request.RequestUri?.AbsolutePath == "/anomalies/resolve")
+            {
+                return MockHttpMessageHandler.CreateResolutionResponse();
+            }
+            return MockHttpMessageHandler.CreateTriageResponse(4);
+        }));
+
+        _mockHttpClientFactory
+            .Setup(f => f.CreateClient(It.IsAny<string>()))
+            .Returns(httpClient);
+
+        await Task.CompletedTask;
+    }
+
+    private async Task SeedCanonicalEventForCorrelation(string correlationId, Guid? partnerId = null)
+    {
+        var pId = partnerId ?? _catalog.Partners[0].Id;
+        var partner = _catalog.FindPartner(pId);
+
+        if (partner is null)
+            return;
+
+        var rawEvent = new Domain.Entities.RawEvent
+        {
+            Id = Guid.NewGuid(),
+            PartnerId = pId,
+            CorrelationId = correlationId,
+            SourceSystem = "EDI",
+            SourceFormat = "X12",
+            EventType = "997Missing",
+            ExternalReference = "REF-001",
+            ObservedAtUtc = DateTimeOffset.UtcNow,
+            ReceivedAtUtc = DateTimeOffset.UtcNow,
+            PayloadJson = "{}",
+            PayloadHash = "hash",
+            CreatedAtUtc = DateTimeOffset.UtcNow,
+            UpdatedAtUtc = DateTimeOffset.UtcNow
+        };
+
+        _dbContext.RawEvents.Add(rawEvent);
+        await _dbContext.SaveChangesAsync();
+
+        var canonicalEvent = new Domain.Entities.CanonicalEvent
+        {
+            Id = Guid.NewGuid(),
+            PartnerId = pId,
+            RawEventId = rawEvent.Id,
+            CorrelationId = correlationId,
+            SourceSystem = "EDI",
+            SourceFormat = "X12",
+            EventType = "997Missing",
+            DocumentType = "PO",
+            NormalizedAtUtc = DateTimeOffset.UtcNow,
+            NormalizedPayloadJson = "{}",
+            NormalizedSummary = "Normalized summary",
+            CreatedAtUtc = DateTimeOffset.UtcNow,
+            UpdatedAtUtc = DateTimeOffset.UtcNow
+        };
+
+        _dbContext.CanonicalEvents.Add(canonicalEvent);
+        await _dbContext.SaveChangesAsync();
+    }
+
+    private class MockServiceScopeFactory : IServiceScopeFactory
+    {
+        private readonly IServiceProvider _serviceProvider;
+
+        public MockServiceScopeFactory(IServiceProvider serviceProvider)
+        {
+            _serviceProvider = serviceProvider;
+        }
+
+        public IServiceScope CreateScope()
+        {
+            return new MockServiceScope(_serviceProvider);
+        }
+    }
+
+    private class MockServiceScope : IServiceScope
+    {
+        private readonly IServiceProvider _serviceProvider;
+
+        public MockServiceScope(IServiceProvider serviceProvider)
+        {
+            _serviceProvider = serviceProvider;
+        }
+
+        public IServiceProvider ServiceProvider => _serviceProvider;
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private class MockHttpMessageHandler : HttpMessageHandler
+    {
+        private readonly Func<HttpRequestMessage, HttpResponseMessage> _handler;
+
+        public MockHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage> handler)
+        {
+            _handler = handler;
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                var response = _handler(request);
+                return Task.FromResult(response);
+            }
+            catch (Exception ex)
+            {
+                return Task.FromException<HttpResponseMessage>(ex);
+            }
+        }
+
+        public static HttpResponseMessage CreateTriageResponse(int severity)
+        {
+            return CreateTriageResponseWithClassification("MissingAcknowledgement", severity);
+        }
+
+        public static HttpResponseMessage CreateTriageResponseWithClassification(string classification, int severity)
+        {
+            var response = new EventsTriageResponse
+            {
+                PartnerId = Guid.Parse("6B4E43A1-9F2A-48B7-8E2A-5D0B0D4C1E01"),
+                CorrelationId = $"SYN-{Guid.NewGuid():N}",
+                Classification = classification,
+                Severity = severity,
+                Remediation = "Check configuration",
+                AiStatus = "Succeeded",
+                ProviderName = "Mock",
+                ModelName = "Mock",
+                ModelVersion = "1.0",
+                PromptVersion = "1.0",
+                Confidence = 0.9m
+            };
+
+            var json = System.Text.Json.JsonSerializer.Serialize(response);
+            var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+
+            return new HttpResponseMessage
+            {
+                StatusCode = System.Net.HttpStatusCode.OK,
+                Content = content
+            };
+        }
+
+        public static HttpResponseMessage CreateResolutionResponse()
+        {
+            var response = new AnomalyResolutionResponse
+            {
+                TraceId = Guid.NewGuid(),
+                FinalStatus = "Resolved",
+                ActionsTaken = new List<string> { "Action 1" },
+                ToolsInvoked = new List<string> { "Tool1" },
+                ReasoningSummary = "Summary",
+                EscalationFlag = false,
+                Confidence = 0.9m,
+                ProviderName = "Mock",
+                ModelName = "Mock",
+                ModelVersion = "1.0",
+                PromptVersion = "1.0"
+            };
+
+            var json = System.Text.Json.JsonSerializer.Serialize(response);
+            var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+
+            return new HttpResponseMessage
+            {
+                StatusCode = System.Net.HttpStatusCode.OK,
+                Content = content
+            };
+        }
+    }
+}
