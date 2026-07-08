@@ -52,8 +52,6 @@ public class TriageServiceTests : IDisposable
         _dbOperationLogger = new DatabaseOperationLogger(_mockDbLogger.Object);
 
         _service = new EventsTriageService(
-            _catalog,
-            _mockClassifier.Object,
             _mockProvider.Object,
             _dbContext,
             _retryPolicy,
