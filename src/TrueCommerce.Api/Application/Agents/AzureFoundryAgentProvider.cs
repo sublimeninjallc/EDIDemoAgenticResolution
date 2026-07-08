@@ -407,12 +407,12 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
             var client = GetOrCreateHttpClient();
             var token = await GetAccessTokenAsync();
 
+            // Azure OpenAI endpoint format: {endpoint}/chat/completions
             var endpoint = _options.Endpoint.TrimEnd('/');
-            var url = $"{endpoint}/chat/completions?api-version=2024-12-01-preview";
+            var url = $"{endpoint}/chat/completions";
 
             var requestBody = new
             {
-                model = _options.Deployment,
                 messages = new object[]
                 {
                     new { role = "system", content = PlanningSystemPrompt },
@@ -431,13 +431,22 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
                     "application/json")
             };
 
-            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            // Use API key as Bearer token
+            request.Headers.Add("api-key", token);
+
+            _logger.LogInformation("Calling LLM: {Url}", url);
 
             var response = await client.SendAsync(request, cts.Token);
-            response.EnsureSuccessStatusCode();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorContent = await response.Content.ReadAsStringAsync(cts.Token);
+                _logger.LogError("LLM call failed with {StatusCode}: {Error}", response.StatusCode, errorContent);
+                throw new InvalidOperationException($"LLM returned {response.StatusCode}: {errorContent}");
+            }
 
             var responseContent = await response.Content.ReadAsStringAsync(cts.Token);
-            _logger.LogDebug("LLM raw response: {Response}", responseContent);
+            _logger.LogDebug("LLM response: {Response}", responseContent);
 
             using var doc = JsonDocument.Parse(responseContent);
             var root = doc.RootElement;
@@ -452,6 +461,7 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
                         var content = contentElement.GetString();
                         if (!string.IsNullOrWhiteSpace(content))
                         {
+                            _logger.LogInformation("LLM responded successfully");
                             return content;
                         }
                     }
@@ -462,7 +472,13 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
         }
         catch (OperationCanceledException)
         {
+            _logger.LogWarning("LLM call timed out after {TimeoutSeconds}s", _options.TimeoutSeconds);
             throw new TimeoutException($"LLM call timed out after {_options.TimeoutSeconds} seconds");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "LLM call failed: {Message}", ex.Message);
+            throw;
         }
         finally
         {
