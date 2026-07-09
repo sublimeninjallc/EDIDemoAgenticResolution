@@ -45,6 +45,23 @@ public class TriageServiceTests : IDisposable
             .Options;
         _dbContext = new TrueCommerceDbContext(options);
 
+        // Add catalog partners to the database
+        foreach (var partner in _catalog.Partners)
+        {
+            _dbContext.Partners.Add(new Domain.Entities.Partner
+            {
+                Id = partner.Id,
+                PartnerCode = partner.PartnerCode,
+                PartnerName = partner.PartnerName,
+                PartnerTier = partner.PartnerTier,
+                SourceSystem = partner.SourceSystem,
+                IsActive = partner.IsActive,
+                CreatedAtUtc = DateTimeOffset.UtcNow,
+                UpdatedAtUtc = DateTimeOffset.UtcNow
+            });
+        }
+        _dbContext.SaveChanges();
+
         SetupDefaultMocks();
 
         _retryPolicy = new RetryPolicy(_mockRetryLogger.Object);
@@ -102,11 +119,15 @@ public class TriageServiceTests : IDisposable
             Classification = "MissingAcknowledgement",
             Severity = 4,
             AiStatus = "Succeeded",
-            Confidence = 0.93m
+            Confidence = 0.93m,
+            ProviderName = "DeterministicProvider",
+            ModelName = "test-model",
+            ModelVersion = "1.0",
+            PromptVersion = "1.0"
         };
 
         _mockProvider
-            .Setup(p => p.TriageAsync(request, It.IsAny<CancellationToken>()))
+            .Setup(p => p.TriageAsync(It.IsAny<EventsTriageRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
 
         var result = await _service.TriageAsync(request);
@@ -142,7 +163,11 @@ public class TriageServiceTests : IDisposable
             Severity = 3,
             AiStatus = "Succeeded",
             Confidence = 0.88m,
-            Remediation = "Retry"
+            Remediation = "Retry",
+            ProviderName = "DeterministicProvider",
+            ModelName = "test-model",
+            ModelVersion = "1.0",
+            PromptVersion = "1.0"
         };
 
         _mockProvider
@@ -176,7 +201,11 @@ public class TriageServiceTests : IDisposable
             PartnerId = partner.Id,
             CorrelationId = "TEST-003",
             Classification = "Unknown",
-            AiStatus = "Succeeded"
+            AiStatus = "Succeeded",
+            ProviderName = "DeterministicProvider",
+            ModelName = "test-model",
+            ModelVersion = "1.0",
+            PromptVersion = "1.0"
         };
 
         _mockProvider
@@ -203,7 +232,15 @@ public class TriageServiceTests : IDisposable
 
         _mockProvider
             .Setup(p => p.TriageAsync(It.IsAny<EventsTriageRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new EventsTriageResponse());
+            .ReturnsAsync(new EventsTriageResponse
+            {
+                Classification = "Unknown",
+                AiStatus = "Succeeded",
+                ProviderName = "DeterministicProvider",
+                ModelName = "test-model",
+                ModelVersion = "1.0",
+                PromptVersion = "1.0"
+            });
 
         Func<Task> act = () => _service.TriageAsync(request);
         await act.Should().ThrowAsync<InvalidOperationException>();
@@ -225,7 +262,15 @@ public class TriageServiceTests : IDisposable
 
         _mockProvider
             .Setup(p => p.TriageAsync(It.IsAny<EventsTriageRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new EventsTriageResponse { Classification = "Unknown", AiStatus = "Succeeded" });
+            .ReturnsAsync(new EventsTriageResponse
+            {
+                Classification = "Unknown",
+                AiStatus = "Succeeded",
+                ProviderName = "DeterministicProvider",
+                ModelName = "test-model",
+                ModelVersion = "1.0",
+                PromptVersion = "1.0"
+            });
 
         await _service.TriageAsync(request);
 
@@ -262,7 +307,9 @@ public class TriageServiceTests : IDisposable
             Confidence = 0.93m,
             Remediation = "Check gateway",
             ModelName = "test-model",
-            ModelVersion = "1.0"
+            ModelVersion = "1.0",
+            ProviderName = "DeterministicProvider",
+            PromptVersion = "1.0"
         };
 
         _mockProvider

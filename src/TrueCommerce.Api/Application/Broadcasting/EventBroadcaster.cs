@@ -173,7 +173,10 @@ public sealed class EventBroadcaster : IEventBroadcaster, IDisposable
                     $"Triage completed for event {_eventCount}: {eventType} from {partner.PartnerName} " +
                     $"[{triageResponse.Classification}] Severity: {triageResponse.Severity}");
 
-                // Step 2: Check if anomaly should be created and resolved
+                // Step 2: Save triaged event result to database
+                var triagedEventId = await SaveTriagedEventAsync(partner.Id, correlationId, triageResponse, cancellationToken);
+
+                // Step 4: Check if anomaly should be created and resolved
                 if (ShouldCreateAnomaly(triageResponse))
                 {
                     _logStream.Append(
@@ -184,11 +187,11 @@ public sealed class EventBroadcaster : IEventBroadcaster, IDisposable
 
                     try
                     {
-                        var anomalyId = await CreateAnomalyAsync(partner.Id, correlationId, triageResponse, cancellationToken);
+                        var anomalyId = await CreateAnomalyAsync(partner.Id, triagedEventId, triageResponse, cancellationToken);
 
                         if (anomalyId != Guid.Empty)
                         {
-                            // Step 3: Resolve via HTTP
+                            // Step 5: Resolve via HTTP
                             await CallResolutionEndpointAsync(anomalyId, partner.Id, triageResponse, cancellationToken);
                             _logStream.Append(
                                 "Information",
@@ -295,7 +298,7 @@ public sealed class EventBroadcaster : IEventBroadcaster, IDisposable
         }
     }
 
-    private async Task<Guid> CreateAnomalyAsync(
+    private async Task<Guid> SaveTriagedEventAsync(
         Guid partnerId,
         string correlationId,
         EventsTriageResponse triageResponse,
@@ -307,34 +310,68 @@ public sealed class EventBroadcaster : IEventBroadcaster, IDisposable
             {
                 var dbContext = scope.ServiceProvider.GetRequiredService<TrueCommerceDbContext>();
 
-                // Find or create the canonical event for this triage result
+                // Find the canonical event for this correlation
                 var canonicalEvent = await dbContext.CanonicalEvents
                     .AsNoTracking()
                     .FirstOrDefaultAsync(e => e.CorrelationId == correlationId, cancellationToken);
 
-                if (canonicalEvent is null)
+                // Create triaged event record
+                var triagedEvent = new TriagedEvent
                 {
-                    _logStream.Append("Warning", "EventBroadcaster", $"No canonical event found for correlation {correlationId}");
-                    return Guid.Empty;
-                }
+                    Id = Guid.NewGuid(),
+                    CanonicalEventId = canonicalEvent?.Id,
+                    PartnerId = partnerId,
+                    CorrelationId = correlationId,
+                    ErrorCategory = triageResponse.Classification,
+                    Severity = triageResponse.Severity,
+                    RemediationHint = triageResponse.Remediation,
+                    FallbackUsed = false,
+                    ModelName = triageResponse.ModelName,
+                    ModelVersion = triageResponse.ModelVersion,
+                    Confidence = triageResponse.Confidence,
+                    Summary = triageResponse.Classification,
+                    EvidenceJson = "{}"
+                };
 
-                // Check if triaged event exists
-                var triagedEvent = await dbContext.TriagedEvents
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(t => t.CorrelationId == correlationId, cancellationToken);
+                dbContext.TriagedEvents.Add(triagedEvent);
+                await dbContext.SaveChangesAsync(cancellationToken);
 
-                if (triagedEvent is null)
-                {
-                    _logStream.Append("Warning", "EventBroadcaster", $"No triaged event found for correlation {correlationId}");
-                    return Guid.Empty;
-                }
+                _logStream.Append("Information", "EventBroadcaster", $"Triaged event persisted: {triagedEvent.Id}");
+                return triagedEvent.Id;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logStream.Append("Error", "EventBroadcaster", $"Failed to save triaged event: {ex.Message}");
+            return Guid.Empty;
+        }
+    }
+
+    private async Task<Guid> CreateAnomalyAsync(
+        Guid partnerId,
+        Guid triagedEventId,
+        EventsTriageResponse triageResponse,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Validate triaged event ID
+            if (triagedEventId == Guid.Empty)
+            {
+                _logStream.Append("Warning", "EventBroadcaster", "Invalid triaged event ID for anomaly creation");
+                return Guid.Empty;
+            }
+
+            using (var scope = _scopeFactory.CreateScope())
+            {
+                var dbContext = scope.ServiceProvider.GetRequiredService<TrueCommerceDbContext>();
 
                 // Create anomaly
                 var anomaly = new Anomaly
                 {
                     Id = Guid.NewGuid(),
                     PartnerId = partnerId,
-                    TriagedEventId = triagedEvent.Id,
+                    TriagedEventId = triagedEventId,
                     AnomalyType = triageResponse.Classification,
                     Title = $"{triageResponse.Classification} - Severity {triageResponse.Severity}",
                     Description = triageResponse.Remediation,

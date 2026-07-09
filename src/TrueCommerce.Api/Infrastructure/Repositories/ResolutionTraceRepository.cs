@@ -39,18 +39,46 @@ public sealed class ResolutionTraceRepository : IRepository<ResolutionTrace>
 
     public async Task UpdateAsync(ResolutionTrace entity, CancellationToken cancellationToken = default)
     {
-        _dbContext.ResolutionTraces.Update(entity);
+        // Check if entity is already tracked, if so use the tracked instance
+        var existingEntry = _dbContext.ChangeTracker.Entries<ResolutionTrace>()
+            .FirstOrDefault(e => e.Entity.Id == entity.Id);
+
+        if (existingEntry != null)
+        {
+            // Entity is tracked, update its properties
+            _dbContext.Entry(existingEntry.Entity).CurrentValues.SetValues(entity);
+        }
+        else
+        {
+            // Entity is not tracked, attach and update it
+            _dbContext.ResolutionTraces.Update(entity);
+        }
+
         await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task RemoveAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var entity = await GetByIdAsync(id, cancellationToken).ConfigureAwait(false);
-        if (entity is not null)
+        // Check if entity is already tracked
+        var existingEntry = _dbContext.ChangeTracker.Entries<ResolutionTrace>()
+            .FirstOrDefault(e => e.Entity.Id == id);
+
+        if (existingEntry != null)
         {
-            _dbContext.ResolutionTraces.Remove(entity);
-            await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            // Entity is tracked, remove it directly
+            _dbContext.ResolutionTraces.Remove(existingEntry.Entity);
         }
+        else
+        {
+            // Entity is not tracked, use ExecuteDeleteAsync to delete without loading
+            await _dbContext.ResolutionTraces
+                .Where(r => r.Id == id)
+                .ExecuteDeleteAsync(cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<int> CountAsync(CancellationToken cancellationToken = default)

@@ -39,18 +39,46 @@ public sealed class TriagedEventRepository : IRepository<TriagedEvent>
 
     public async Task UpdateAsync(TriagedEvent entity, CancellationToken cancellationToken = default)
     {
-        _dbContext.TriagedEvents.Update(entity);
+        // Check if entity is already tracked, if so use the tracked instance
+        var existingEntry = _dbContext.ChangeTracker.Entries<TriagedEvent>()
+            .FirstOrDefault(e => e.Entity.Id == entity.Id);
+
+        if (existingEntry != null)
+        {
+            // Entity is tracked, update its properties
+            _dbContext.Entry(existingEntry.Entity).CurrentValues.SetValues(entity);
+        }
+        else
+        {
+            // Entity is not tracked, attach and update it
+            _dbContext.TriagedEvents.Update(entity);
+        }
+
         await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task RemoveAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var entity = await GetByIdAsync(id, cancellationToken).ConfigureAwait(false);
-        if (entity is not null)
+        // Check if entity is already tracked
+        var existingEntry = _dbContext.ChangeTracker.Entries<TriagedEvent>()
+            .FirstOrDefault(e => e.Entity.Id == id);
+
+        if (existingEntry != null)
         {
-            _dbContext.TriagedEvents.Remove(entity);
-            await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            // Entity is tracked, remove it directly
+            _dbContext.TriagedEvents.Remove(existingEntry.Entity);
         }
+        else
+        {
+            // Entity is not tracked, use ExecuteDeleteAsync to delete without loading
+            await _dbContext.TriagedEvents
+                .Where(e => e.Id == id)
+                .ExecuteDeleteAsync(cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<int> CountAsync(CancellationToken cancellationToken = default)

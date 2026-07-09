@@ -27,8 +27,9 @@ public class SyntheticEventPipelineE2ETests : IDisposable
 
     public SyntheticEventPipelineE2ETests()
     {
+        var dbName = $"e2e-test-{Guid.NewGuid():N}";
         var options = new DbContextOptionsBuilder<TrueCommerceDbContext>()
-            .UseInMemoryDatabase($"e2e-test-{Guid.NewGuid():N}")
+            .UseInMemoryDatabase(dbName)
             .Options;
         _dbContext = new TrueCommerceDbContext(options);
 
@@ -36,16 +37,8 @@ public class SyntheticEventPipelineE2ETests : IDisposable
         _logStream = new SystemLogStream();
         _mockHttpClientFactory = new Mock<IHttpClientFactory>();
 
-        // Setup service provider with DbContext
-        var services = new ServiceCollection();
-        services.AddScoped(_ => _dbContext);
-        services.AddScoped<IServiceScopeFactory>(provider =>
-        {
-            return new MockServiceScopeFactory(provider);
-        });
-
-        var serviceProvider = services.BuildServiceProvider();
-        _scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
+        // Setup scope factory with shared database name
+        _scopeFactory = new MockServiceScopeFactory(dbName);
 
         _broadcaster = new EventBroadcaster(
             _scopeFactory,
@@ -56,7 +49,11 @@ public class SyntheticEventPipelineE2ETests : IDisposable
 
     public void Dispose()
     {
-        _dbContext?.Dispose();
+        try
+        {
+            _dbContext?.Dispose();
+        }
+        catch { }
     }
 
     [Fact]
@@ -136,7 +133,7 @@ public class SyntheticEventPipelineE2ETests : IDisposable
         // Arrange
         var resolutionCallCount = 0;
         await SetupTriageHttpMockWithClassification("997Missing", 3);
-        await SetupResolutionHttpMock(() => resolutionCallCount++);
+        await SetupResolutionHttpMock(() => resolutionCallCount++, 3);
         await SeedCanonicalEventForCorrelation("SYN-test003");
 
         // Act
@@ -155,7 +152,7 @@ public class SyntheticEventPipelineE2ETests : IDisposable
         // Arrange
         var resolutionCallCount = 0;
         await SetupTriageHttpMockWithClassification("AuthFailure", 3);
-        await SetupResolutionHttpMock(() => resolutionCallCount++);
+        await SetupResolutionHttpMock(() => resolutionCallCount++, 3);
         await SeedCanonicalEventForCorrelation("SYN-test004");
 
         // Act
@@ -174,7 +171,7 @@ public class SyntheticEventPipelineE2ETests : IDisposable
         // Arrange
         var resolutionCallCount = 0;
         await SetupTriageHttpMockWithClassification("ConnectorTimeout", 3);
-        await SetupResolutionHttpMock(() => resolutionCallCount++);
+        await SetupResolutionHttpMock(() => resolutionCallCount++, 3);
         await SeedCanonicalEventForCorrelation("SYN-test005");
 
         // Act
@@ -193,7 +190,7 @@ public class SyntheticEventPipelineE2ETests : IDisposable
         // Arrange
         var resolutionCallCount = 0;
         await SetupTriageHttpMockWithSeverity(1); // Low severity
-        await SetupResolutionHttpMock(() => resolutionCallCount++);
+        await SetupResolutionHttpMock(() => resolutionCallCount++, 1);
         await SeedCanonicalEventForCorrelation("SYN-test006");
 
         // Act
@@ -230,6 +227,7 @@ public class SyntheticEventPipelineE2ETests : IDisposable
     {
         // Arrange
         await SetupTriageHttpMockWithSeverity(4);
+        await SetupResolutionHttpMock();
         var partner = _catalog.Partners[0];
         await SeedCanonicalEventForCorrelation("SYN-test008", partner.Id);
 
@@ -360,7 +358,10 @@ public class SyntheticEventPipelineE2ETests : IDisposable
                 throw new HttpRequestException("Simulated failure");
             }
             return MockHttpMessageHandler.CreateTriageResponse(4);
-        }));
+        }))
+        {
+            BaseAddress = new Uri("http://localhost:5000")
+        };
 
         _mockHttpClientFactory
             .Setup(f => f.CreateClient(It.IsAny<string>()))
@@ -406,7 +407,10 @@ public class SyntheticEventPipelineE2ETests : IDisposable
         {
             onCall?.Invoke();
             return MockHttpMessageHandler.CreateTriageResponse(severity);
-        }));
+        }))
+        {
+            BaseAddress = new Uri("http://localhost:5000")
+        };
 
         _mockHttpClientFactory
             .Setup(f => f.CreateClient(It.IsAny<string>()))
@@ -420,7 +424,10 @@ public class SyntheticEventPipelineE2ETests : IDisposable
         var httpClient = new HttpClient(new MockHttpMessageHandler(request =>
         {
             return MockHttpMessageHandler.CreateTriageResponseWithClassification(classification, severity);
-        }));
+        }))
+        {
+            BaseAddress = new Uri("http://localhost:5000")
+        };
 
         _mockHttpClientFactory
             .Setup(f => f.CreateClient(It.IsAny<string>()))
@@ -429,17 +436,20 @@ public class SyntheticEventPipelineE2ETests : IDisposable
         await Task.CompletedTask;
     }
 
-    private async Task SetupResolutionHttpMock(Action? onCall = null)
+    private async Task SetupResolutionHttpMock(Action? onCall = null, int triageSeverity = 4)
     {
         var httpClient = new HttpClient(new MockHttpMessageHandler(request =>
         {
-            onCall?.Invoke();
             if (request.RequestUri?.AbsolutePath == "/anomalies/resolve")
             {
+                onCall?.Invoke();
                 return MockHttpMessageHandler.CreateResolutionResponse();
             }
-            return MockHttpMessageHandler.CreateTriageResponse(4);
-        }));
+            return MockHttpMessageHandler.CreateTriageResponse(triageSeverity);
+        }))
+        {
+            BaseAddress = new Uri("http://localhost:5000")
+        };
 
         _mockHttpClientFactory
             .Setup(f => f.CreateClient(It.IsAny<string>()))
@@ -499,32 +509,62 @@ public class SyntheticEventPipelineE2ETests : IDisposable
 
     private class MockServiceScopeFactory : IServiceScopeFactory
     {
-        private readonly IServiceProvider _serviceProvider;
+        private readonly string _databaseName;
 
-        public MockServiceScopeFactory(IServiceProvider serviceProvider)
+        public MockServiceScopeFactory(string databaseName)
         {
-            _serviceProvider = serviceProvider;
+            _databaseName = databaseName;
         }
 
         public IServiceScope CreateScope()
         {
-            return new MockServiceScope(_serviceProvider);
+            return new MockServiceScope(_databaseName);
         }
     }
 
     private class MockServiceScope : IServiceScope
     {
-        private readonly IServiceProvider _serviceProvider;
+        private readonly string _databaseName;
+        private readonly TrueCommerceDbContext _dbContext;
+        private bool _disposed;
 
-        public MockServiceScope(IServiceProvider serviceProvider)
+        public MockServiceScope(string databaseName)
         {
-            _serviceProvider = serviceProvider;
+            _databaseName = databaseName;
+            var options = new DbContextOptionsBuilder<TrueCommerceDbContext>()
+                .UseInMemoryDatabase(_databaseName)
+                .Options;
+            _dbContext = new TrueCommerceDbContext(options);
+            _disposed = false;
         }
 
-        public IServiceProvider ServiceProvider => _serviceProvider;
+        public IServiceProvider ServiceProvider => new MockScopeServiceProvider(_dbContext);
 
         public void Dispose()
         {
+            if (!_disposed)
+            {
+                _disposed = true;
+                // Don't dispose the DbContext - the in-memory database keeps the data
+            }
+        }
+    }
+
+    private class MockScopeServiceProvider : IServiceProvider
+    {
+        private readonly TrueCommerceDbContext _dbContext;
+
+        public MockScopeServiceProvider(TrueCommerceDbContext dbContext)
+        {
+            _dbContext = dbContext;
+        }
+
+        public object? GetService(Type serviceType)
+        {
+            if (serviceType == typeof(TrueCommerceDbContext))
+                return _dbContext;
+
+            return null;
         }
     }
 

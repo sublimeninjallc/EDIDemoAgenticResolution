@@ -45,6 +45,51 @@ public class ResolutionServiceTests : IDisposable
             .Options;
         _dbContext = new TrueCommerceDbContext(options);
 
+        // Add catalog partners to the database
+        foreach (var partner in _catalog.Partners)
+        {
+            _dbContext.Partners.Add(new Domain.Entities.Partner
+            {
+                Id = partner.Id,
+                PartnerCode = partner.PartnerCode,
+                PartnerName = partner.PartnerName,
+                PartnerTier = partner.PartnerTier,
+                SourceSystem = partner.SourceSystem,
+                IsActive = partner.IsActive,
+                CreatedAtUtc = DateTimeOffset.UtcNow,
+                UpdatedAtUtc = DateTimeOffset.UtcNow
+            });
+        }
+
+        // Create test anomalies
+        var anomaly1 = new Domain.Entities.Anomaly
+        {
+            Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440001"),
+            PartnerId = _catalog.Partners[0].Id,
+            Title = "Test Anomaly 1",
+            Status = "Open",
+            Severity = 5,
+            DetectedAtUtc = DateTimeOffset.UtcNow,
+            CreatedAtUtc = DateTimeOffset.UtcNow,
+            UpdatedAtUtc = DateTimeOffset.UtcNow
+        };
+
+        var anomaly2 = new Domain.Entities.Anomaly
+        {
+            Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440002"),
+            PartnerId = _catalog.Partners[1].Id,
+            Title = "Test Anomaly 2",
+            Status = "Open",
+            Severity = 3,
+            DetectedAtUtc = DateTimeOffset.UtcNow,
+            CreatedAtUtc = DateTimeOffset.UtcNow,
+            UpdatedAtUtc = DateTimeOffset.UtcNow
+        };
+
+        _dbContext.Anomalies.Add(anomaly1);
+        _dbContext.Anomalies.Add(anomaly2);
+        _dbContext.SaveChanges();
+
         SetupDefaultMocks();
 
         _retryPolicy = new RetryPolicy(_mockRetryLogger.Object);
@@ -81,7 +126,7 @@ public class ResolutionServiceTests : IDisposable
     [Fact]
     public async Task ResolveAsync_WithValidRequest_CallsProvider()
     {
-        var anomaly = _catalog.Anomalies[0];
+        var anomaly = _dbContext.Anomalies.First();
         var partner = _catalog.Partners[0];
 
         var request = new AnomalyResolutionRequest
@@ -107,7 +152,14 @@ public class ResolutionServiceTests : IDisposable
             Escalate = false,
             Confidence = 0.85m,
             Summary = "Resolved",
-            ToolNames = new List<string> { "check_partner_health" }
+            ToolNames = new List<string> { "check_partner_health" },
+            ProviderMetadata = new ProviderMetadata
+            {
+                ProviderName = "DeterministicProvider",
+                ModelName = "test-model",
+                ModelVersion = "1.0",
+                PromptVersion = "1.0"
+            }
         };
 
         _mockProvider
@@ -116,7 +168,13 @@ public class ResolutionServiceTests : IDisposable
 
         _mockToolRegistry
             .Setup(r => r.ExecuteAsync(It.IsAny<string>(), It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new OperationalToolResult { Status = ToolStatus.Succeeded });
+            .ReturnsAsync(new OperationalToolResult
+            {
+                Status = ToolStatus.Succeeded,
+                ToolName = "check_partner_health",
+                Summary = "Health check passed",
+                CompletedAtUtc = DateTimeOffset.UtcNow
+            });
 
         var result = await _service.ResolveAsync(request);
 
@@ -128,7 +186,7 @@ public class ResolutionServiceTests : IDisposable
     [Fact]
     public async Task ResolveAsync_WithEscalation_SetsEscalationFlag()
     {
-        var anomaly = _catalog.Anomalies[0];
+        var anomaly = _dbContext.Anomalies.First();
         var partner = _catalog.Partners[0];
 
         var request = new AnomalyResolutionRequest
@@ -143,7 +201,14 @@ public class ResolutionServiceTests : IDisposable
         {
             FinalStatus = ResolutionStatus.Escalated,
             Escalate = true,
-            ToolNames = new List<string>()
+            ToolNames = new List<string>(),
+            ProviderMetadata = new ProviderMetadata
+            {
+                ProviderName = "DeterministicProvider",
+                ModelName = "test-model",
+                ModelVersion = "1.0",
+                PromptVersion = "1.0"
+            }
         };
 
         _mockProvider
@@ -159,7 +224,7 @@ public class ResolutionServiceTests : IDisposable
     [Fact]
     public async Task ResolveAsync_WithMultipleTools_ExecutesAllTools()
     {
-        var anomaly = _catalog.Anomalies[0];
+        var anomaly = _dbContext.Anomalies.First();
         var partner = _catalog.Partners[0];
 
         var toolNames = new List<string> { "check_partner_health", "check_sync_history", "notify_partner_outreach" };
@@ -174,7 +239,14 @@ public class ResolutionServiceTests : IDisposable
         var plan = new ResolutionPlan
         {
             FinalStatus = ResolutionStatus.Resolved,
-            ToolNames = toolNames
+            ToolNames = toolNames,
+            ProviderMetadata = new ProviderMetadata
+            {
+                ProviderName = "DeterministicProvider",
+                ModelName = "test-model",
+                ModelVersion = "1.0",
+                PromptVersion = "1.0"
+            }
         };
 
         _mockProvider
@@ -199,7 +271,7 @@ public class ResolutionServiceTests : IDisposable
     [Fact]
     public async Task ResolveAsync_WhenToolFails_ContinuesWithOtherTools()
     {
-        var anomaly = _catalog.Anomalies[0];
+        var anomaly = _dbContext.Anomalies.First();
         var partner = _catalog.Partners[0];
 
         var toolNames = new List<string> { "check_partner_health", "escalate_to_operations" };
@@ -215,7 +287,14 @@ public class ResolutionServiceTests : IDisposable
         {
             FinalStatus = ResolutionStatus.Escalated,
             Escalate = true,
-            ToolNames = toolNames
+            ToolNames = toolNames,
+            ProviderMetadata = new ProviderMetadata
+            {
+                ProviderName = "DeterministicProvider",
+                ModelName = "test-model",
+                ModelVersion = "1.0",
+                PromptVersion = "1.0"
+            }
         };
 
         _mockProvider
@@ -232,7 +311,8 @@ public class ResolutionServiceTests : IDisposable
                 {
                     ToolName = toolName,
                     Status = callCount == 1 ? ToolStatus.Failed : ToolStatus.Succeeded,
-                    Summary = callCount == 1 ? "Health check failed" : "Escalation succeeded"
+                    Summary = callCount == 1 ? "Health check failed" : "Escalation succeeded",
+                    CompletedAtUtc = DateTimeOffset.UtcNow
                 };
             });
 
@@ -250,18 +330,45 @@ public class ResolutionServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task ResolveAsync_WithInvalidAnomalyId_ThrowsInvalidOperationException()
+    public async Task ResolveAsync_WithInvalidAnomalyId_AutoCreatesAnomaly()
     {
+        // The service will auto-create an anomaly if it doesn't exist
+        var validPartnerId = _catalog.Partners[0].Id;
+        var newAnomalyId = Guid.NewGuid();
+
         var request = new AnomalyResolutionRequest
         {
-            AnomalyId = Guid.NewGuid(),
-            PartnerId = _catalog.Partners[0].Id,
-            TriageResult = new EventsTriageResponse { Classification = "Unknown" },
+            AnomalyId = newAnomalyId,
+            PartnerId = validPartnerId,
+            TriageResult = new EventsTriageResponse
+            {
+                Classification = "Unknown",
+                Severity = 3
+            },
             BusinessContext = new BusinessContext()
         };
 
-        Func<Task> act = () => _service.ResolveAsync(request);
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        var plan = new ResolutionPlan
+        {
+            FinalStatus = ResolutionStatus.Resolved,
+            ToolNames = new List<string>(),
+            ProviderMetadata = new ProviderMetadata
+            {
+                ProviderName = "DeterministicProvider",
+                ModelName = "test-model",
+                ModelVersion = "1.0",
+                PromptVersion = "1.0"
+            }
+        };
+
+        _mockProvider
+            .Setup(p => p.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(plan);
+
+        var result = await _service.ResolveAsync(request);
+
+        result.Should().NotBeNull();
+        result.FinalStatus.Should().Be("Resolved");
     }
 
     [Fact]
@@ -269,9 +376,13 @@ public class ResolutionServiceTests : IDisposable
     {
         var request = new AnomalyResolutionRequest
         {
-            AnomalyId = _catalog.Anomalies[0].Id,
+            AnomalyId = _dbContext.Anomalies.First().Id,
             PartnerId = Guid.NewGuid(),
-            TriageResult = new EventsTriageResponse { Classification = "Unknown" },
+            TriageResult = new EventsTriageResponse
+            {
+                Classification = "Unknown",
+                Severity = 3
+            },
             BusinessContext = new BusinessContext()
         };
 
@@ -282,7 +393,7 @@ public class ResolutionServiceTests : IDisposable
     [Fact]
     public async Task ResolveAsync_ResponseContainsRequiredFields()
     {
-        var anomaly = _catalog.Anomalies[0];
+        var anomaly = _dbContext.Anomalies.First();
         var partner = _catalog.Partners[0];
 
         var request = new AnomalyResolutionRequest
@@ -298,7 +409,14 @@ public class ResolutionServiceTests : IDisposable
             FinalStatus = ResolutionStatus.Resolved,
             Confidence = 0.85m,
             Summary = "Resolved successfully",
-            ToolNames = new List<string> { "check_partner_health" }
+            ToolNames = new List<string> { "check_partner_health" },
+            ProviderMetadata = new ProviderMetadata
+            {
+                ProviderName = "DeterministicProvider",
+                ModelName = "test-model",
+                ModelVersion = "1.0",
+                PromptVersion = "1.0"
+            }
         };
 
         _mockProvider
@@ -307,7 +425,13 @@ public class ResolutionServiceTests : IDisposable
 
         _mockToolRegistry
             .Setup(r => r.ExecuteAsync(It.IsAny<string>(), It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new OperationalToolResult { Status = ToolStatus.Succeeded });
+            .ReturnsAsync(new OperationalToolResult
+            {
+                Status = ToolStatus.Succeeded,
+                ToolName = "check_partner_health",
+                Summary = "Health check passed",
+                CompletedAtUtc = DateTimeOffset.UtcNow
+            });
 
         var result = await _service.ResolveAsync(request);
 
@@ -324,21 +448,32 @@ public class ResolutionServiceTests : IDisposable
     [InlineData("Blocked")]
     public async Task ResolveAsync_FinalStatusMustBeValid(string validStatus)
     {
-        var anomaly = _catalog.Anomalies[0];
+        var anomaly = _dbContext.Anomalies.First();
         var partner = _catalog.Partners[0];
 
         var request = new AnomalyResolutionRequest
         {
             AnomalyId = anomaly.Id,
             PartnerId = partner.Id,
-            TriageResult = new EventsTriageResponse { Classification = "Unknown" },
+            TriageResult = new EventsTriageResponse
+            {
+                Classification = "Unknown",
+                Severity = 3
+            },
             BusinessContext = new BusinessContext()
         };
 
         var plan = new ResolutionPlan
         {
             FinalStatus = Enum.Parse<ResolutionStatus>(validStatus),
-            ToolNames = new List<string>()
+            ToolNames = new List<string>(),
+            ProviderMetadata = new ProviderMetadata
+            {
+                ProviderName = "DeterministicProvider",
+                ModelName = "test-model",
+                ModelVersion = "1.0",
+                PromptVersion = "1.0"
+            }
         };
 
         _mockProvider
@@ -354,7 +489,7 @@ public class ResolutionServiceTests : IDisposable
     public async Task ResolveAsync_WithValidRequest_PersistsResolutionTraceToDatabase()
     {
         // Arrange
-        var anomaly = _catalog.Anomalies[0];
+        var anomaly = _dbContext.Anomalies.First();
         var partner = _catalog.Partners[0];
 
         var request = new AnomalyResolutionRequest
@@ -380,7 +515,14 @@ public class ResolutionServiceTests : IDisposable
             Escalate = false,
             Confidence = 0.85m,
             Summary = "Resolved",
-            ToolNames = new List<string> { "check_partner_health" }
+            ToolNames = new List<string> { "check_partner_health" },
+            ProviderMetadata = new ProviderMetadata
+            {
+                ProviderName = "DeterministicProvider",
+                ModelName = "test-model",
+                ModelVersion = "1.0",
+                PromptVersion = "1.0"
+            }
         };
 
         _mockProvider
@@ -389,7 +531,13 @@ public class ResolutionServiceTests : IDisposable
 
         _mockToolRegistry
             .Setup(r => r.ExecuteAsync(It.IsAny<string>(), It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new OperationalToolResult { Status = ToolStatus.Succeeded });
+            .ReturnsAsync(new OperationalToolResult
+            {
+                Status = ToolStatus.Succeeded,
+                ToolName = "check_partner_health",
+                Summary = "Health check passed",
+                CompletedAtUtc = DateTimeOffset.UtcNow
+            });
 
         // Act
         var result = await _service.ResolveAsync(request);

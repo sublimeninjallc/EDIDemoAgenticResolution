@@ -24,20 +24,16 @@ public sealed class TrueCommerceDbContext(DbContextOptions<TrueCommerceDbContext
 
         // Add indexes for TriagedEvent queries
         modelBuilder.Entity<TriagedEvent>()
-            .HasIndex(e => e.PartnerId)
-            .HasDatabaseName("IX_TriagedEvents_PartnerId");
+            .HasIndex(e => e.PartnerId);
 
         modelBuilder.Entity<TriagedEvent>()
-            .HasIndex(e => e.CorrelationId)
-            .HasDatabaseName("IX_TriagedEvents_CorrelationId");
+            .HasIndex(e => e.CorrelationId);
 
         modelBuilder.Entity<TriagedEvent>()
-            .HasIndex(e => e.CreatedAtUtc)
-            .HasDatabaseName("IX_TriagedEvents_CreatedAtUtc");
+            .HasIndex(e => e.CreatedAtUtc);
 
         modelBuilder.Entity<TriagedEvent>()
-            .HasIndex(e => new { e.PartnerId, e.CreatedAtUtc })
-            .HasDatabaseName("IX_TriagedEvents_PartnerId_CreatedAtUtc");
+            .HasIndex(e => new { e.PartnerId, e.CreatedAtUtc });
 
         modelBuilder.Entity<ResolutionTrace>()
             .Property(entity => entity.Confidence)
@@ -45,25 +41,20 @@ public sealed class TrueCommerceDbContext(DbContextOptions<TrueCommerceDbContext
 
         // Add indexes for ResolutionTrace queries
         modelBuilder.Entity<ResolutionTrace>()
-            .HasIndex(r => r.AnomalyId)
-            .HasDatabaseName("IX_ResolutionTraces_AnomalyId");
+            .HasIndex(r => r.AnomalyId);
 
         modelBuilder.Entity<ResolutionTrace>()
-            .HasIndex(r => r.PartnerId)
-            .HasDatabaseName("IX_ResolutionTraces_PartnerId");
+            .HasIndex(r => r.PartnerId);
 
         modelBuilder.Entity<ResolutionTrace>()
-            .HasIndex(r => r.CreatedAtUtc)
-            .HasDatabaseName("IX_ResolutionTraces_CreatedAtUtc");
+            .HasIndex(r => r.CreatedAtUtc);
 
         modelBuilder.Entity<ResolutionTrace>()
-            .HasIndex(r => new { r.PartnerId, r.CreatedAtUtc })
-            .HasDatabaseName("IX_ResolutionTraces_PartnerId_CreatedAtUtc");
+            .HasIndex(r => new { r.PartnerId, r.CreatedAtUtc });
 
         // Add index for ToolCallRecord queries
         modelBuilder.Entity<ToolCallRecord>()
-            .HasIndex(t => t.ResolutionTraceId)
-            .HasDatabaseName("IX_ToolCallRecords_ResolutionTraceId");
+            .HasIndex(t => t.ResolutionTraceId);
 
         modelBuilder.Entity<Partner>().HasData(
             new Partner
