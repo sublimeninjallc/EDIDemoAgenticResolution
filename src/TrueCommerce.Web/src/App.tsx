@@ -713,6 +713,7 @@ export default function App() {
         <section className="dashboard-container">
           {/* TOP SECTION: OPERATIONAL METRICS */}
           {dashboardStats && (
+            <>
             <article className="panel dashboard-stats">
               <div className="panel-heading">
                 <h2>
@@ -829,6 +830,7 @@ export default function App() {
                 </div>
               </article>
             )}
+            </>
           )}
 
           {/* BOTTOM SECTION: 2-COLUMN GRID (Anomalies + Partners) */}

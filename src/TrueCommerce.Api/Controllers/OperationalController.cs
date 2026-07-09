@@ -540,10 +540,13 @@ public sealed class OperationalController(
             var avgResolutionTime = resolvedWithTime.Any() ? (int)resolvedWithTime.Average() : 0;
 
             // Calculate partner breakdown
-            var partnerBreakdown = dbContext.Partners
-                .AsEnumerable()
+            var allAnomalies = dbContext.Anomalies.ToList();
+            var allEvents = dbContext.RawEvents.ToList();
+            var partners = dbContext.Partners.ToList();
+
+            var partnerBreakdown = partners
                 .Select(p => {
-                    var partnerAnomalies = dbContext.Anomalies.Where(a => a.PartnerId == p.Id).ToList();
+                    var partnerAnomalies = allAnomalies.Where(a => a.PartnerId == p.Id).ToList();
                     var partnerResolvedCount = partnerAnomalies.Count(a => a.ResolutionStatus == "Resolved");
                     var partnerSuccessRate = partnerAnomalies.Any()
                         ? Math.Round((decimal)partnerResolvedCount / partnerAnomalies.Count() * 100, 2)
@@ -559,7 +562,7 @@ public sealed class OperationalController(
                     {
                         PartnerId = p.Id,
                         PartnerName = p.PartnerName,
-                        EventsGenerated = dbContext.RawEvents.Count(e => e.PartnerId == p.Id),
+                        EventsGenerated = allEvents.Count(e => e.PartnerId == p.Id),
                         AnomaliesCreated = partnerAnomalies.Count,
                         AnomaliesResolved = partnerResolvedCount,
                         SuccessRatePercent = partnerSuccessRate,
