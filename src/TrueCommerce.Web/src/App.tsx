@@ -210,6 +210,12 @@ export default function App() {
   const [showDocumentation, setShowDocumentation] = useState(false)
   const [docSection, setDocSection] = useState<'overview' | 'dashboard' | 'features' | 'workflows' | 'troubleshooting'>('overview')
 
+  // Event filter state
+  const [eventFilters, setEventFilters] = useState(() => {
+    const saved = localStorage.getItem('eventFilters')
+    return saved ? JSON.parse(saved) : { partner: '', eventType: '', status: '', correlationId: '' }
+  })
+
   function addLog(message: string, details?: Record<string, string>) {
     const timestamp = new Date().toLocaleTimeString()
     const logEntry = details
@@ -235,6 +241,36 @@ export default function App() {
   function removeToast(id: string) {
     setToasts((prev) => prev.filter((t) => t.id !== id))
   }
+
+  function handleFilterChange(filterName: string, value: string) {
+    const newFilters = { ...eventFilters, [filterName]: value }
+    setEventFilters(newFilters)
+    localStorage.setItem('eventFilters', JSON.stringify(newFilters))
+  }
+
+  function clearFilters() {
+    const emptyFilters = { partner: '', eventType: '', status: '', correlationId: '' }
+    setEventFilters(emptyFilters)
+    localStorage.setItem('eventFilters', JSON.stringify(emptyFilters))
+  }
+
+  const filteredEvents = useMemo(() => {
+    let results = dashboard.Events
+    if (eventFilters.partner) {
+      const partner = dashboard.Partners.find((p) => p.PartnerCode.toLowerCase().includes(eventFilters.partner.toLowerCase()))
+      if (partner) results = results.filter((e) => e.PartnerId === partner.Id)
+    }
+    if (eventFilters.eventType) {
+      results = results.filter((e) => e.EventType.toLowerCase().includes(eventFilters.eventType.toLowerCase()))
+    }
+    if (eventFilters.status) {
+      results = results.filter((e) => e.SourceFormat?.toLowerCase().includes(eventFilters.status.toLowerCase()) || false)
+    }
+    if (eventFilters.correlationId) {
+      results = results.filter((e) => e.CorrelationId.toLowerCase().includes(eventFilters.correlationId.toLowerCase()))
+    }
+    return results
+  }, [dashboard.Events, dashboard.Partners, eventFilters])
 
   const criticalCount = useMemo(
     () => dashboard.Anomalies.filter((item) => item.Severity >= 4).length,
@@ -926,10 +962,53 @@ export default function App() {
         <section className={`panel ${activeSection === 'Events' ? '' : 'compact-hide'}`}>
           <div className="panel-heading">
             <h2>Events</h2>
-            <span className="subtle">Latest operational records</span>
+            <span className="subtle">Latest operational records ({filteredEvents.length} / {dashboard.Events.length})</span>
           </div>
+
+          {/* Event Filters */}
+          <div className="filter-bar">
+            <div className="filter-group">
+              <label>Partner</label>
+              <input
+                type="text"
+                placeholder="Filter by partner code"
+                value={eventFilters.partner}
+                onChange={(e) => handleFilterChange('partner', e.target.value)}
+                className="filter-input"
+              />
+            </div>
+            <div className="filter-group">
+              <label>Event Type</label>
+              <input
+                type="text"
+                placeholder="Filter by type (PO, Invoice, etc.)"
+                value={eventFilters.eventType}
+                onChange={(e) => handleFilterChange('eventType', e.target.value)}
+                className="filter-input"
+              />
+            </div>
+            <div className="filter-group">
+              <label>Correlation ID</label>
+              <input
+                type="text"
+                placeholder="Filter by correlation ID"
+                value={eventFilters.correlationId}
+                onChange={(e) => handleFilterChange('correlationId', e.target.value)}
+                className="filter-input"
+              />
+            </div>
+            {(eventFilters.partner || eventFilters.eventType || eventFilters.correlationId) && (
+              <button className="filter-clear-btn" onClick={clearFilters}>
+                ✕ Clear Filters
+              </button>
+            )}
+          </div>
+
           <div className="stack">
-            {dashboard.Events.map((event) => (
+            {filteredEvents.length === 0 ? (
+              <p className="log-empty">{dashboard.Events.length === 0 ? 'No events' : 'No matching events. Try adjusting filters.'}</p>
+            ) : (
+              filteredEvents.map((event) => (
               <article className="event-card" key={event.Id}>
                 <div className="event-header">
                   <div>
@@ -957,7 +1036,8 @@ export default function App() {
                   </div>
                 </dl>
               </article>
-            ))}
+              ))
+            )}
           </div>
         </section>
         <section className={`panel ${activeSection === 'Anomalies' ? '' : 'compact-hide'}`}>
