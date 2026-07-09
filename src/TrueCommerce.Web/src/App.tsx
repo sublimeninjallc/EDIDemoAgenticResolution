@@ -738,49 +738,6 @@ export default function App() {
               )}
             </article>
 
-            {/* RIGHT COLUMN: System Health (Overview Only) */}
-            {activeSection === 'Overview' && (
-              <article className="panel system-health">
-                <div className="panel-heading">
-                  <h2>
-                    <ShieldCheck size={18} />
-                    System Health
-                  </h2>
-                  <span className={`status-chip ${loadState}`}>{loadState}</span>
-                </div>
-                <div className="system-health-content">
-                  <div className="health-metric">
-                    <span className="metric-label">API Status</span>
-                    <strong className={`metric-value status-${dashboard.Health?.Status?.toLowerCase() || 'unknown'}`}>
-                      {dashboard.Health?.Status || 'Unknown'}
-                    </strong>
-                  </div>
-                  <div className="health-metric">
-                    <span className="metric-label">Active Partners</span>
-                    <strong className="metric-value">{dashboard.Partners.length}</strong>
-                  </div>
-                  <div className="health-metric">
-                    <span className="metric-label">Critical Anomalies</span>
-                    <strong className={`metric-value severity-high`}>
-                      {dashboard.Anomalies.filter((a) => a.Severity >= 9).length}
-                    </strong>
-                  </div>
-                  <div className="health-metric">
-                    <span className="metric-label">Last Refresh</span>
-                    <strong className="metric-value">
-                      {lastRefreshUtc ? formatUtc(lastRefreshUtc) : 'Pending'}
-                    </strong>
-                  </div>
-
-                  {errorMessage && (
-                    <div className="health-error">
-                      <strong>Error</strong>
-                      <p>{errorMessage}</p>
-                    </div>
-                  )}
-                </div>
-              </article>
-            )}
           </div>
 
         </section>
