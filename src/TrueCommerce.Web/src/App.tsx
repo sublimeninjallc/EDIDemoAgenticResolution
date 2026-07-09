@@ -206,6 +206,10 @@ export default function App() {
   // Dashboard stats state
   const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(null)
 
+  // Documentation modal state
+  const [showDocumentation, setShowDocumentation] = useState(false)
+  const [docSection, setDocSection] = useState<'overview' | 'dashboard' | 'features' | 'workflows' | 'troubleshooting'>('overview')
+
   function addLog(message: string, details?: Record<string, string>) {
     const timestamp = new Date().toLocaleTimeString()
     const logEntry = details
@@ -547,7 +551,14 @@ export default function App() {
                 <button
                   type="button"
                   className={`nav-item ${isActive ? 'active' : ''} ${item.group ? 'reference' : ''}`}
-                  onClick={() => setActiveSection(item.label)}
+                  onClick={() => {
+                    if (item.label === 'Documentation') {
+                      setShowDocumentation(true)
+                      setDocSection('overview')
+                    } else {
+                      setActiveSection(item.label)
+                    }
+                  }}
                 >
                   <Icon size={16} />
                   <span>{item.label}</span>
@@ -1560,6 +1571,316 @@ export default function App() {
         </section>
 
       </main>
+
+      {/* Documentation Modal */}
+      {showDocumentation && (
+        <div className="modal-overlay" onClick={() => setShowDocumentation(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h1>System User Guide</h1>
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => setShowDocumentation(false)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="modal-body">
+              <div className="doc-nav">
+                <button
+                  className={`doc-tab ${docSection === 'overview' ? 'active' : ''}`}
+                  onClick={() => setDocSection('overview')}
+                >
+                  Overview
+                </button>
+                <button
+                  className={`doc-tab ${docSection === 'dashboard' ? 'active' : ''}`}
+                  onClick={() => setDocSection('dashboard')}
+                >
+                  Dashboard
+                </button>
+                <button
+                  className={`doc-tab ${docSection === 'features' ? 'active' : ''}`}
+                  onClick={() => setDocSection('features')}
+                >
+                  Features
+                </button>
+                <button
+                  className={`doc-tab ${docSection === 'workflows' ? 'active' : ''}`}
+                  onClick={() => setDocSection('workflows')}
+                >
+                  Workflows
+                </button>
+                <button
+                  className={`doc-tab ${docSection === 'troubleshooting' ? 'active' : ''}`}
+                  onClick={() => setDocSection('troubleshooting')}
+                >
+                  Troubleshooting
+                </button>
+              </div>
+
+              <div className="doc-content">
+                {docSection === 'overview' && (
+                  <div>
+                    <h2>🎯 System Overview</h2>
+                    <p>
+                      The <strong>Agentic Anomaly Resolution (AAR)</strong> system monitors B2B partner integration events
+                      in real-time, automatically classifies anomalies using AI/LLM, attempts intelligent resolution, and
+                      provides operators with actionable insights.
+                    </p>
+                    <h3>Key Capabilities</h3>
+                    <ul>
+                      <li>🔄 <strong>Event Lifecycle Management</strong>: Track events from ingestion through resolution</li>
+                      <li>🤖 <strong>Intelligent Classification</strong>: LLM-powered event triage and anomaly detection</li>
+                      <li>🛠️ <strong>Agentic Resolution</strong>: Automated tool-based resolution attempts</li>
+                      <li>📊 <strong>Real-time Metrics</strong>: Dashboard with success rates, escalation tracking</li>
+                      <li>👥 <strong>Partner Monitoring</strong>: Multi-partner event and anomaly tracking</li>
+                      <li>🔍 <strong>Full Audit Trail</strong>: Resolution traces and tool call records</li>
+                    </ul>
+
+                    <h3>Getting Started</h3>
+                    <ol>
+                      <li>Access the system at http://localhost:3000</li>
+                      <li>Check API Status in top-right corner (should be Green/Healthy)</li>
+                      <li>Click "Generate Events" to create test data</li>
+                      <li>Watch the Dashboard Stats Panel update in real-time</li>
+                    </ol>
+                  </div>
+                )}
+
+                {docSection === 'dashboard' && (
+                  <div>
+                    <h2>📊 Dashboard Overview</h2>
+                    <p>The Dashboard Stats Panel shows key metrics in six cards:</p>
+
+                    <h3>Core Metrics</h3>
+                    <dl>
+                      <dt>Total Events</dt>
+                      <dd>All B2B integration events received</dd>
+                      <dt>Pending Events</dt>
+                      <dd>Events not yet triaged by AI</dd>
+                      <dt>Triaged Events</dt>
+                      <dd>Events classified and analyzed</dd>
+                      <dt>Total Anomalies</dt>
+                      <dd>All detected integration issues</dd>
+                      <dt>Open Anomalies</dt>
+                      <dd>Unresolved issues requiring attention</dd>
+                      <dt>Resolved Anomalies</dt>
+                      <dd>Successfully handled issues</dd>
+                    </dl>
+
+                    <h3>Performance Metrics</h3>
+                    <dl>
+                      <dt>Success Rate %</dt>
+                      <dd>(Resolved / Total) × 100 — Higher is better</dd>
+                      <dt>Escalation Rate %</dt>
+                      <dd>(Escalated / Total) × 100 — Lower is better</dd>
+                      <dt>Avg Resolution Time</dt>
+                      <dd>Average minutes from detection to resolution</dd>
+                    </dl>
+
+                    <h3>Color Coding</h3>
+                    <ul>
+                      <li>🟢 <strong>Green</strong> = Healthy / Success</li>
+                      <li>🟡 <strong>Yellow</strong> = Warning / Degraded</li>
+                      <li>🔴 <strong>Red</strong> = Critical / Error</li>
+                    </ul>
+
+                    <p><strong>Auto-Refresh:</strong> Dashboard updates every 30 seconds during operations</p>
+                  </div>
+                )}
+
+                {docSection === 'features' && (
+                  <div>
+                    <h2>🛠️ Core Features</h2>
+
+                    <h3>1. Event Management (Inbox)</h3>
+                    <p>Monitor incoming B2B integration events. Click "Events" in sidebar to view:</p>
+                    <ul>
+                      <li>Partner name and event type</li>
+                      <li>Current status (Pending, Triaged)</li>
+                      <li>Received timestamp and event ID</li>
+                      <li>Full JSON payload inspection</li>
+                    </ul>
+                    <p><strong>Actions:</strong> Select an event → Click "Triage Event" to classify with AI</p>
+
+                    <h3>2. Event Triage (AI Classification)</h3>
+                    <p>LLM automatically classifies events and detects anomalies:</p>
+                    <ul>
+                      <li>✓ Generates error category and severity (1-5)</li>
+                      <li>✓ Creates remediation hints</li>
+                      <li>✓ Provides confidence score</li>
+                      <li>✓ Flags problematic events as anomalies</li>
+                    </ul>
+                    <p><strong>Expected:</strong> Toast notification + Event status changes to "Triaged"</p>
+
+                    <h3>3. Anomaly Management</h3>
+                    <p>Track and resolve detected integration issues:</p>
+                    <ul>
+                      <li>View status: Open, Resolved, Escalated</li>
+                      <li>See severity level (1-5)</li>
+                      <li>Monitor detection and resolution times</li>
+                      <li>View partner context</li>
+                    </ul>
+
+                    <h3>4. Manual Resolution</h3>
+                    <p>Manually resolve anomalies when needed:</p>
+                    <ol>
+                      <li>Go to "Anomalies" section</li>
+                      <li>Click an anomaly card with "Open" status</li>
+                      <li>Click green "Mark Resolved" button</li>
+                      <li>Confirm in toast notification</li>
+                      <li>Dashboard updates automatically</li>
+                    </ol>
+
+                    <h3>5. Agentic Resolution</h3>
+                    <p>Agents automatically attempt resolution using tools:</p>
+                    <ul>
+                      <li>check_partner_health → Monitor partner system status</li>
+                      <li>open_internal_ticket → Create operations ticket</li>
+                      <li>notify_partner_outreach → Email partner contact</li>
+                      <li>escalate_to_operations → Page on-call engineer</li>
+                    </ul>
+                    <p><strong>View traces:</strong> Click "View Trace" on anomaly to see all agent actions</p>
+
+                    <h3>6. Partner Monitoring</h3>
+                    <p>Track partner health and integration activity:</p>
+                    <ul>
+                      <li>Last sync timestamp</li>
+                      <li>Event volume trends</li>
+                      <li>Partner tier classification</li>
+                      <li>Health status indicators</li>
+                    </ul>
+                  </div>
+                )}
+
+                {docSection === 'workflows' && (
+                  <div>
+                    <h2>🔄 Standard Workflows</h2>
+
+                    <h3>Complete Resolution Workflow</h3>
+                    <pre className="workflow-diagram">{`1. Event Arrives
+   ↓
+2. Operator Reviews / Auto-Triage
+   ↓
+3. AI Triages Event
+   ├→ No Anomaly → Status: "Triaged" ✓
+   └→ Anomaly → Appears in Anomalies queue
+   ↓
+4. Agent Attempts Resolution
+   ├→ Success → Resolved ✓
+   ├→ Escalation Needed → Escalated
+   └→ Unable → Open (Waits for manual)
+   ↓
+5. Manual Review (if needed)
+   ├→ Confirm resolution
+   └→ Override with manual action
+   ↓
+6. Mark Resolved
+   ↓
+7. Complete - Audit Trail Saved`}</pre>
+
+                    <h3>Example: Processing a PO (850) Event</h3>
+                    <pre className="workflow-diagram">{`Step 1: Supplier sends malformed EDI PO
+   └→ System receives, validates hash, Status: "Pending"
+
+Step 2: Operator clicks "Triage Event"
+   └→ AI analyzes payload, detects "Malformed EDI"
+   └→ Severity: 3/5, Creates Anomaly
+
+Step 3: Agent Attempts Resolution
+   └→ check_partner_health → Partner API unreachable
+   └→ notify_partner_outreach → Email sent to supplier
+   └→ Decision: Escalation needed
+
+Step 4: Manual Verification
+   └→ Operator reviews agent actions
+   └→ Confirms email sent
+   └→ Clicks "Mark Resolved"
+
+Step 5: Complete
+   └→ Dashboard updated
+   └→ Audit trail logged`}</pre>
+
+                    <h3>Quick Tips</h3>
+                    <ul>
+                      <li>📌 Use "Generate Events" to populate test data quickly</li>
+                      <li>📌 Click "Refresh" button to force dashboard update</li>
+                      <li>📌 Check "Operation Logs" for detailed error messages</li>
+                      <li>📌 View "Resolution Trace" to debug agent decisions</li>
+                    </ul>
+                  </div>
+                )}
+
+                {docSection === 'troubleshooting' && (
+                  <div>
+                    <h2>🔧 Troubleshooting Guide</h2>
+
+                    <h3>❌ API Status: Unhealthy</h3>
+                    <p><strong>Problem:</strong> Red API status indicator</p>
+                    <p><strong>Solutions:</strong></p>
+                    <ol>
+                      <li>Check if API is running: <code>dotnet run --project src/TrueCommerce.Api</code></li>
+                      <li>Verify SQL Server connection is active</li>
+                      <li>Click "Operation Logs" to check for errors</li>
+                      <li>Restart API and refresh page</li>
+                    </ol>
+
+                    <h3>❌ No Events Showing</h3>
+                    <p><strong>Problem:</strong> Events queue is empty</p>
+                    <p><strong>Solutions:</strong></p>
+                    <ol>
+                      <li>Click "Generate Events" to create test data</li>
+                      <li>Verify database isn't cleared (check "Operation Logs")</li>
+                      <li>Try refreshing the page (Ctrl+R)</li>
+                      <li>Check API is running and responding</li>
+                    </ol>
+
+                    <h3>❌ Mark Resolved Button Missing</h3>
+                    <p><strong>Problem:</strong> Can't resolve an anomaly</p>
+                    <p><strong>Causes:</strong></p>
+                    <ul>
+                      <li>Anomaly is already "Resolved" (button only shows for "Open")</li>
+                      <li>UI hasn't loaded properly</li>
+                    </ul>
+                    <p><strong>Solution:</strong> Refresh page or click different anomaly</p>
+
+                    <h3>❌ AI Triage Not Working</h3>
+                    <p><strong>Problem:</strong> "Triage Event" button does nothing</p>
+                    <p><strong>Solutions:</strong></p>
+                    <ol>
+                      <li>Verify LLM/AI service is running</li>
+                      <li>Check event has valid JSON payload</li>
+                      <li>Refresh page and try again</li>
+                      <li>Open DevTools (F12) → Console tab for error messages</li>
+                    </ol>
+
+                    <h3>❌ Dashboard Not Updating</h3>
+                    <p><strong>Problem:</strong> Stats panel shows stale data</p>
+                    <p><strong>Causes:</strong></p>
+                    <ul>
+                      <li>Network connection lost</li>
+                      <li>API crashed</li>
+                      <li>Check "Last Refresh" timestamp</li>
+                    </ul>
+                    <p><strong>Solution:</strong> Click refresh button or restart API</p>
+
+                    <h3>🔍 Debug Tips</h3>
+                    <ul>
+                      <li><strong>View System Logs:</strong> Click "Operation Logs" in sidebar</li>
+                      <li><strong>View Resolution Details:</strong> Click anomaly → "View Trace"</li>
+                      <li><strong>Monitor Updates:</strong> Dashboard auto-refreshes every 30 seconds</li>
+                      <li><strong>Browser Console:</strong> Press F12 → Console tab for errors</li>
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
