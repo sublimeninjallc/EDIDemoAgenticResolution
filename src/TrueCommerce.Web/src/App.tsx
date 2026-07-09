@@ -241,6 +241,10 @@ export default function App() {
   const [agentIsProcessing, setAgentIsProcessing] = useState(false)
   void [currentProcessingAnomalyId, setCurrentProcessingAnomalyId, agentIterationCount, setAgentIterationCount, agentIsProcessing, setAgentIsProcessing]
 
+  // Auto-refresh countdown timers
+  const [dashboardCountdown, setDashboardCountdown] = useState(120)
+  const [logsCountdown, setLogsCountdown] = useState(5)
+
   function addLog(message: string, details?: Record<string, string>) {
     const timestamp = new Date().toLocaleTimeString()
     const logEntry = details
@@ -596,15 +600,27 @@ export default function App() {
     void loadSystemLogs()
     const dashboardInterval = window.setInterval(() => {
       void refreshDashboard()
+      setDashboardCountdown(120)
     }, 120000)
     const logsInterval = window.setInterval(() => {
       void loadSystemLogs()
+      setLogsCountdown(5)
     }, 5000)
 
     return () => {
       window.clearInterval(dashboardInterval)
       window.clearInterval(logsInterval)
     }
+  }, [])
+
+  // Countdown timer for auto-refresh displays
+  useEffect(() => {
+    const countdownInterval = window.setInterval(() => {
+      setDashboardCountdown((prev) => (prev > 0 ? prev - 1 : 120))
+      setLogsCountdown((prev) => (prev > 0 ? prev - 1 : 5))
+    }, 1000)
+
+    return () => window.clearInterval(countdownInterval)
   }, [])
 
 
@@ -674,17 +690,27 @@ export default function App() {
               <div className="header-metric">
                 <span>Partners</span>
                 <strong>{dashboard.Partners.length}</strong>
-                <small>Active profiles</small>
+                <small>Refresh in {dashboardCountdown}s</small>
+              </div>
+              <div className="header-metric">
+                <span>Events</span>
+                <strong>{dashboard.Events.length}</strong>
+                <small>Refresh in {dashboardCountdown}s</small>
               </div>
               <div className="header-metric">
                 <span>Anomalies</span>
                 <strong>{openCount}</strong>
-                <small>{criticalCount} critical</small>
+                <small>Refresh in {dashboardCountdown}s</small>
+              </div>
+              <div className="header-metric">
+                <span>Logs</span>
+                <strong>{systemLogs.length}</strong>
+                <small>Refresh in {logsCountdown}s</small>
               </div>
               <div className="header-metric">
                 <span>Refresh</span>
                 <strong>{lastRefreshUtc ? formatUtc(lastRefreshUtc) : 'Pending'}</strong>
-                <small>Live data</small>
+                <small>Last update</small>
               </div>
             </div>
 
