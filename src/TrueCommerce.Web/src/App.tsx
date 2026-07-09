@@ -487,6 +487,18 @@ export default function App() {
     }
   }
 
+  async function markAnomalyResolved(anomalyId: string, outcome: string = 'Manual-Resolved') {
+    try {
+      const toastId = showToast('Marking anomaly as resolved...', 'loading')
+      await apiPost(`/anomalies/${anomalyId}/mark-resolved`, { outcome })
+      removeToast(toastId)
+      showToast(`✓ Anomaly marked as ${outcome}`, 'success', 2000)
+      await refreshDashboard()
+    } catch (error) {
+      showToast('✗ Failed to mark resolved', 'error', 3000)
+    }
+  }
+
   useEffect(() => {
     localStorage.setItem('activeSection', activeSection)
   }, [activeSection])
@@ -657,6 +669,26 @@ export default function App() {
                           <span className={`status-badge ${anomaly.Status.toLowerCase()}`}>
                             {anomaly.Status}
                           </span>
+                          {anomaly.Status === 'Open' && isSelected && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                markAnomalyResolved(anomaly.Id, 'Manual-Resolved')
+                              }}
+                              style={{
+                                marginLeft: 'auto',
+                                padding: '0.375rem 0.75rem',
+                                fontSize: '0.75rem',
+                                background: '#10b981',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '0.25rem',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              ✓ Resolve
+                            </button>
+                          )}
                         </div>
                       </div>
                     )
@@ -965,6 +997,23 @@ export default function App() {
                         {anomaly.Status}
                       </span>
                       <span className="age-badge">{ageDisplay}</span>
+                      {anomaly.Status === 'Open' && (
+                        <button
+                          onClick={() => markAnomalyResolved(anomaly.Id, 'Manual-Resolved')}
+                          style={{
+                            padding: '0.375rem 0.75rem',
+                            fontSize: '0.75rem',
+                            background: '#10b981',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '0.25rem',
+                            cursor: 'pointer',
+                            marginTop: '0.5rem'
+                          }}
+                        >
+                          ✓ Mark Resolved
+                        </button>
+                      )}
                     </div>
 
                     <p className="business-impact">{anomaly.Summary}</p>
