@@ -508,4 +508,103 @@ public sealed class OperationalController(
             return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to triage events", details = ex.Message });
         }
     }
+
+    /// <summary>
+    /// Get dashboard statistics: success rate, escalation rate, event counts, anomaly counts.
+    /// </summary>
+    [HttpGet("operational/stats")]
+    [ProducesResponseType(typeof(DashboardStatsDto), StatusCodes.Status200OK)]
+    public ActionResult<DashboardStatsDto> GetDashboardStats()
+    {
+        logStream.Append("Information", "GET /operational/stats", "Dashboard stats requested.");
+
+        try
+        {
+            var totalEvents = dbContext.RawEvents.Count();
+            var pendingEvents = dbContext.RawEvents.Count(e => e.Status == "Pending");
+            var triagedEvents = dbContext.RawEvents.Count(e => e.Status == "Triaged");
+
+            var totalAnomalies = dbContext.Anomalies.Count();
+            var openAnomalies = dbContext.Anomalies.Count(a => a.ResolutionStatus == "Open");
+            var resolvedAnomalies = dbContext.Anomalies.Count(a => a.ResolutionStatus == "Resolved");
+            var escalatedAnomalies = dbContext.Anomalies.Count(a => a.ResolutionOutcome == "Escalated");
+
+            var successRate = totalAnomalies > 0 ? (decimal)resolvedAnomalies / totalAnomalies * 100 : 0;
+            var escalationRate = totalAnomalies > 0 ? (decimal)escalatedAnomalies / totalAnomalies * 100 : 0;
+
+            var resolvedWithTime = dbContext.Anomalies
+                .Where(a => a.ResolvedAtUtc.HasValue)
+                .AsEnumerable()
+                .Select(a => (int)(a.ResolvedAtUtc.Value - a.DetectedAtUtc).TotalMinutes)
+                .ToList();
+            var avgResolutionTime = resolvedWithTime.Any() ? (int)resolvedWithTime.Average() : 0;
+
+            var stats = new DashboardStatsDto
+            {
+                TotalEvents = totalEvents,
+                PendingEvents = pendingEvents,
+                TriagedEvents = triagedEvents,
+                TotalAnomalies = totalAnomalies,
+                OpenAnomalies = openAnomalies,
+                ResolvedAnomalies = resolvedAnomalies,
+                EscalatedAnomalies = escalatedAnomalies,
+                SuccessRatePercent = Math.Round(successRate, 2),
+                EscalationRatePercent = Math.Round(escalationRate, 2),
+                AverageResolutionTimeMinutes = avgResolutionTime,
+                LastRefreshUtc = DateTimeOffset.UtcNow
+            };
+
+            return Ok(stats);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "GET /operational/stats", $"Failed to get stats: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to get stats" });
+        }
+    }
+
+    /// <summary>
+    /// Mark an anomaly as resolved with optional outcome.
+    /// </summary>
+    [HttpPost("anomalies/{anomalyId:guid}/mark-resolved")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> MarkAnomalyResolved(
+        [FromRoute] Guid anomalyId,
+        [FromBody] MarkResolvedRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Information", "POST /anomalies/{id}/mark-resolved", $"Marking anomaly {anomalyId} as resolved.");
+
+        try
+        {
+            var anomaly = await dbContext.Anomalies.FirstOrDefaultAsync(a => a.Id == anomalyId, cancellationToken);
+            if (anomaly is null)
+            {
+                return NotFound(new { error = $"Anomaly '{anomalyId}' not found" });
+            }
+
+            anomaly.ResolutionStatus = "Resolved";
+            anomaly.ResolutionOutcome = request.Outcome ?? "Manual-Resolved";
+            anomaly.ResolvedAtUtc = DateTimeOffset.UtcNow;
+            anomaly.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            logStream.Append("Information", "POST /anomalies/{id}/mark-resolved",
+                $"Anomaly marked as resolved with outcome: {anomaly.ResolutionOutcome}");
+
+            return Ok(new { success = true, anomalyId, outcome = anomaly.ResolutionOutcome });
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "POST /anomalies/{id}/mark-resolved", $"Failed to mark resolved: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to mark resolved" });
+        }
+    }
+}
+
+public sealed class MarkResolvedRequest
+{
+    public string? Outcome { get; set; }
 }

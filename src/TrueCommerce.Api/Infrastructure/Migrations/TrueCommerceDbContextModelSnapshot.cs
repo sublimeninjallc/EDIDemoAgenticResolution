@@ -51,6 +51,16 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("ResolutionOutcome")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ResolutionStatus")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("ResolvedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<int>("Severity")
                         .HasColumnType("int");
 
@@ -86,6 +96,7 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                             DetectedAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             LastObservedAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 5, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             PartnerId = new Guid("6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01"),
+                            ResolutionStatus = "Open",
                             Severity = 4,
                             Status = "Open",
                             TargetDueAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 30, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -102,6 +113,7 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                             DetectedAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 2, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             LastObservedAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 6, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             PartnerId = new Guid("28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef"),
+                            ResolutionStatus = "Open",
                             Severity = 3,
                             Status = "Investigating",
                             TargetDueAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 15, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),

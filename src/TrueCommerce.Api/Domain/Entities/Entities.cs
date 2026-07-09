@@ -70,8 +70,11 @@ public sealed class Anomaly : AuditedEntity
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public int Severity { get; set; }
-    public string Status { get; set; } = string.Empty;
+    public string Status { get; set; } = "Open";
+    public string ResolutionStatus { get; set; } = "Open";
+    public string? ResolutionOutcome { get; set; }
     public DateTimeOffset DetectedAtUtc { get; set; }
+    public DateTimeOffset? ResolvedAtUtc { get; set; }
     public DateTimeOffset? LastObservedAtUtc { get; set; }
     public DateTimeOffset? TargetDueAtUtc { get; set; }
     public Guid? CurrentResolutionTraceId { get; set; }
