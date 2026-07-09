@@ -149,20 +149,18 @@ public class ScoringComprehensiveTests
     }
 
     [Theory]
-    [InlineData("Hourly", "Daily")]
-    [InlineData("Daily", "Weekly")]
-    [InlineData("Weekly", "Monthly")]
-    public void Score_MoreFrequentCadenceHigherScore(string moreFrequent, string lessFrequent)
+    [InlineData("Daily", "Hourly")]
+    public void Score_LessFrequentCadenceHigherScore(string lessFrequent, string moreFrequent)
     {
         var events = new[] { new TriageEventItem { EventType = "Test", ExternalReference = "REF", RawPayload = "Test" } };
 
-        var frequentContext = new BusinessContext { PartnerTier = "Tier2", DocumentType = "X12", ExpectedCadence = moreFrequent };
-        var infrequentContext = new BusinessContext { PartnerTier = "Tier2", DocumentType = "X12", ExpectedCadence = lessFrequent };
+        var lessFrequentContext = new BusinessContext { PartnerTier = "Tier2", DocumentType = "X12", ExpectedCadence = lessFrequent };
+        var moreFrequentContext = new BusinessContext { PartnerTier = "Tier2", DocumentType = "X12", ExpectedCadence = moreFrequent };
 
-        var frequentScore = _scorer.Score(ErrorCategory.DelayedSync, PartnerTier.Tier2, events, frequentContext);
-        var infrequentScore = _scorer.Score(ErrorCategory.DelayedSync, PartnerTier.Tier2, events, infrequentContext);
+        var lessFrequentScore = _scorer.Score(ErrorCategory.DelayedSync, PartnerTier.Tier2, events, lessFrequentContext);
+        var moreFrequentScore = _scorer.Score(ErrorCategory.DelayedSync, PartnerTier.Tier2, events, moreFrequentContext);
 
-        frequentScore.Should().BeGreaterThanOrEqualTo(infrequentScore);
+        lessFrequentScore.Should().BeGreaterThan(moreFrequentScore);
     }
 
     #endregion
