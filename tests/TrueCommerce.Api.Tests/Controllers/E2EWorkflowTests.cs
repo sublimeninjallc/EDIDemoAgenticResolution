@@ -12,7 +12,7 @@ namespace TrueCommerce.Api.Tests.Controllers;
 /// Tests: Generate → Triage → Resolve workflow with data consistency and error recovery.
 /// Requires running API at http://localhost:5097
 /// </summary>
-public class E2EWorkflowTests
+public class E2EWorkflowTests : IAsyncLifetime
 {
     private static readonly HttpClient Client = new();
     private const string BaseUrl = "http://localhost:5097";
@@ -23,15 +23,56 @@ public class E2EWorkflowTests
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
+    public async Task InitializeAsync()
+    {
+        // Reset data before each test for clean state
+        try
+        {
+            await Client.PostAsync($"{BaseUrl}/admin/reset-data", null);
+        }
+        catch
+        {
+            // API may not be ready yet
+        }
+    }
+
+    public async Task DisposeAsync()
+    {
+        // Reset data after each test to avoid interference
+        try
+        {
+            await Client.PostAsync($"{BaseUrl}/admin/reset-data", null);
+        }
+        catch
+        {
+            // Ignore cleanup errors
+        }
+    }
+
     #region Helper Methods
 
-    private async Task<List<AnomalySummary>> GetAnomaliesAsync()
+    private async Task<List<AnomalySummary>> GetAnomaliesAsync(int minimumCount = 0, int maxRetries = 5)
     {
-        var response = await Client.GetAsync($"{BaseUrl}/operational/anomalies");
-        if (!response.IsSuccessStatusCode) return [];
+        for (int i = 0; i < maxRetries; i++)
+        {
+            var response = await Client.GetAsync($"{BaseUrl}/operational/anomalies");
+            if (!response.IsSuccessStatusCode)
+            {
+                await Task.Delay(100);
+                continue;
+            }
 
-        var content = await response.Content.ReadAsStringAsync();
-        return JsonSerializer.Deserialize<List<AnomalySummary>>(content, _jsonOptions) ?? [];
+            var content = await response.Content.ReadAsStringAsync();
+            var anomalies = JsonSerializer.Deserialize<List<AnomalySummary>>(content, _jsonOptions) ?? [];
+
+            if (anomalies.Count >= minimumCount)
+                return anomalies;
+
+            if (i < maxRetries - 1)
+                await Task.Delay(100);
+        }
+
+        return [];
     }
 
     private async Task<List<OperationalEventRecord>> GetEventsAsync()
@@ -177,7 +218,7 @@ public class E2EWorkflowTests
         await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
         await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
 
-        var anomalies = await GetAnomaliesAsync();
+        var anomalies = await GetAnomaliesAsync(minimumCount: 3);
         if (anomalies.Count < 3) return;
 
         // Act - Send concurrent generate and triage requests
@@ -206,7 +247,7 @@ public class E2EWorkflowTests
         await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
         await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
 
-        var anomalies = await GetAnomaliesAsync();
+        var anomalies = await GetAnomaliesAsync(minimumCount: 3);
         if (anomalies.Count < 3) return;
 
         var anomalyIds = anomalies.Take(3).Select(a => a.Id).ToList();

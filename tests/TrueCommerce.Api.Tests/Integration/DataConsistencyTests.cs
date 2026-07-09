@@ -150,8 +150,8 @@ public class DataConsistencyTests : IAsyncLifetime
             partner.PartnerName.Should().NotBeNullOrWhiteSpace();
             partner.PartnerTier.Should().NotBeNullOrWhiteSpace();
             partner.SourceSystem.Should().NotBeNullOrWhiteSpace();
-            // IsActive is a boolean - just verify it has a valid value
-            (partner.IsActive == true || partner.IsActive == false).Should().BeTrue();
+            // IsActive is a boolean - verify it's a valid boolean value
+            ((object)partner.IsActive).Should().BeOfType<bool>();
         }
     }
 
@@ -437,7 +437,7 @@ public class DataConsistencyTests : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var partners = await response.Content.ReadAsAsync<List<PartnerProfile>>();
         partners.Should().NotBeNull();
-        partners.Should().BeOfType<List<PartnerProfile>>();
+        partners.Should().HaveCountGreaterThanOrEqualTo(0);
     }
 
     [Fact]

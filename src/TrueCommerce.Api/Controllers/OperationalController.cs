@@ -746,24 +746,33 @@ public sealed class OperationalController(
             var actions = toolCalls
                 .Select(t => {
                     Dictionary<string, object> result = new();
-                    if (!string.IsNullOrEmpty(t.ToolAction))
+                    if (t != null && !string.IsNullOrEmpty(t.ToolAction))
                     {
                         try
                         {
-                            result = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(t.ToolAction) ?? new();
+                            var deserializedResult = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(t.ToolAction);
+                            result = deserializedResult ?? new();
                         }
-                        catch (System.Text.Json.JsonException)
+                        catch (System.Text.Json.JsonException ex)
                         {
+                            logStream.Append("Warning", "GET /operational/anomalies/{anomalyId}/agent-actions",
+                                $"Failed to deserialize tool action: {ex.Message}");
                             result = new Dictionary<string, object> { { "action", t.ToolAction } };
+                        }
+                        catch (Exception ex)
+                        {
+                            logStream.Append("Warning", "GET /operational/anomalies/{anomalyId}/agent-actions",
+                                $"Unexpected error deserializing tool action: {ex.Message}");
+                            result = new Dictionary<string, object> { { "error", "Failed to parse action" } };
                         }
                     }
                     return new AgentActionDto
                     {
-                        Id = t.Id,
-                        ToolName = t.ToolName,
-                        Status = t.Succeeded ? "Completed" : "Failed",
-                        ExecutedAtUtc = t.StartedAtUtc,
-                        DurationMs = t.CompletedAtUtc.HasValue ? (int)(t.CompletedAtUtc.Value - t.StartedAtUtc).TotalMilliseconds : 0,
+                        Id = t?.Id ?? Guid.Empty,
+                        ToolName = t?.ToolName ?? string.Empty,
+                        Status = (t?.Succeeded ?? false) ? "Completed" : "Failed",
+                        ExecutedAtUtc = t?.StartedAtUtc ?? DateTimeOffset.UtcNow,
+                        DurationMs = (t?.CompletedAtUtc.HasValue ?? false) ? (int)(t.CompletedAtUtc.Value - t.StartedAtUtc).TotalMilliseconds : 0,
                         Result = result
                     };
                 })
@@ -789,25 +798,50 @@ public sealed class OperationalController(
 
         try
         {
+            if (dbContext.ToolCallRecords == null)
+            {
+                logStream.Append("Warning", "GET /operational/agent-actions", "ToolCallRecords is null");
+                return Ok(new List<AgentActionDto>());
+            }
+
             var toolCalls = await dbContext.ToolCallRecords
                 .OrderByDescending(t => t.StartedAtUtc)
                 .Take(limit)
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
 
-            var actions = toolCalls.Select(t => new AgentActionDto
-            {
-                Id = t.Id,
-                ToolName = t.ToolName,
-                Status = t.Succeeded ? "Completed" : "Failed",
-                ExecutedAtUtc = t.StartedAtUtc,
-                DurationMs = t.CompletedAtUtc.HasValue
-                    ? (int)(t.CompletedAtUtc.Value - t.StartedAtUtc).TotalMilliseconds
-                    : 0,
-                Result = !string.IsNullOrEmpty(t.ToolAction)
-                    ? System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(t.ToolAction) ?? new()
-                    : new()
-            }).ToList();
+            var actions = toolCalls?
+                .Where(t => t != null)
+                .Select(t => {
+                    Dictionary<string, object> result = new();
+                    if (!string.IsNullOrEmpty(t.ToolAction))
+                    {
+                        try
+                        {
+                            var deserialized = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(t.ToolAction);
+                            result = deserialized ?? new();
+                        }
+                        catch (System.Text.Json.JsonException)
+                        {
+                            result = new Dictionary<string, object> { { "action", t.ToolAction } };
+                        }
+                        catch
+                        {
+                            result = new Dictionary<string, object> { { "error", "Failed to parse action" } };
+                        }
+                    }
+                    return new AgentActionDto
+                    {
+                        Id = t.Id,
+                        ToolName = t.ToolName ?? string.Empty,
+                        Status = t.Succeeded ? "Completed" : "Failed",
+                        ExecutedAtUtc = t.StartedAtUtc,
+                        DurationMs = t.CompletedAtUtc.HasValue
+                            ? (int)(t.CompletedAtUtc.Value - t.StartedAtUtc).TotalMilliseconds
+                            : 0,
+                        Result = result
+                    };
+                }).ToList() ?? new();
 
             return Ok(actions);
         }
@@ -1005,49 +1039,83 @@ public sealed class OperationalController(
         {
             // Add pagination/limits to prevent memory exhaustion
             const int maxRecords = 10000;
+
+            if (dbContext.RawEvents == null || dbContext.Anomalies == null || dbContext.Partners == null)
+            {
+                logStream.Append("Error", "GET /operational/stats", "Database context is not properly initialized");
+                return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Database context error" });
+            }
+
             var events = dbContext.RawEvents.Take(maxRecords).ToList();
             var anomalies = dbContext.Anomalies.Take(maxRecords).ToList();
             var partners = dbContext.Partners.Take(maxRecords).ToList();
 
-            var totalEvents = events.Count;
-            var pendingEvents = events.Count(e => e.Status == "Pending");
-            var triagedEvents = events.Count(e => e.Status == "Triaged");
+            var totalEvents = events?.Count ?? 0;
+            var pendingEvents = events?.Count(e => e?.Status == "Pending") ?? 0;
+            var triagedEvents = events?.Count(e => e?.Status == "Triaged") ?? 0;
 
-            var totalAnomalies = anomalies.Count;
-            var openAnomalies = anomalies.Count(a => a.ResolutionStatus == "Open");
-            var resolvedAnomalies = anomalies.Count(a => a.ResolutionStatus == "Resolved");
-            var escalatedAnomalies = anomalies.Count(a => a.ResolutionOutcome == "Escalated");
+            var totalAnomalies = anomalies?.Count ?? 0;
+            var openAnomalies = anomalies?.Count(a => a?.ResolutionStatus == "Open") ?? 0;
+            var resolvedAnomalies = anomalies?.Count(a => a?.ResolutionStatus == "Resolved") ?? 0;
+            var escalatedAnomalies = anomalies?.Count(a => a?.ResolutionOutcome == "Escalated") ?? 0;
 
             var successRate = totalAnomalies > 0 ? (decimal)resolvedAnomalies / totalAnomalies * 100 : 0;
             var escalationRate = totalAnomalies > 0 ? (decimal)escalatedAnomalies / totalAnomalies * 100 : 0;
 
-            var resolvedAnomaliesList = anomalies
-                .Where(a => a.ResolvedAtUtc.HasValue)
-                .ToList();
-            var avgResolutionTime = resolvedAnomaliesList.Any()
-                ? (int)resolvedAnomaliesList.Average(a => (a.ResolvedAtUtc!.Value - a.DetectedAtUtc).TotalMinutes)
-                : 0;
+            var resolvedAnomaliesList = anomalies?
+                .Where(a => a != null && a.ResolvedAtUtc.HasValue)
+                .ToList() ?? new();
 
-            var partnerBreakdown = partners
+            int avgResolutionTime = 0;
+            if (resolvedAnomaliesList.Any())
+            {
+                try
+                {
+                    var totalMinutes = resolvedAnomaliesList
+                        .Where(a => a.ResolvedAtUtc.HasValue)
+                        .Sum(a => (a.ResolvedAtUtc.Value - a.DetectedAtUtc).TotalMinutes);
+                    avgResolutionTime = (int)(totalMinutes / resolvedAnomaliesList.Count);
+                }
+                catch
+                {
+                    avgResolutionTime = 0;
+                }
+            }
+
+            var partnerBreakdown = partners?
+                .Where(p => p != null)
                 .Select(p => {
-                    var partnerEvents = events.Where(e => e.PartnerId == p.Id).ToList();
-                    var partnerAnomalies = anomalies.Where(a => a.PartnerId == p.Id).ToList();
-                    var resolvedCount = partnerAnomalies.Count(a => a.ResolutionStatus == "Resolved");
+                    var partnerEvents = events?.Where(e => e != null && e.PartnerId == p.Id).ToList() ?? new();
+                    var partnerAnomalies = anomalies?.Where(a => a != null && a.PartnerId == p.Id).ToList() ?? new();
+                    var resolvedCount = partnerAnomalies.Count(a => a?.ResolutionStatus == "Resolved");
                     var anomalyCount = partnerAnomalies.Count;
                     var successRate = anomalyCount > 0 ? Math.Round((decimal)resolvedCount / anomalyCount * 100, 2) : 0m;
 
                     var partnerResolved = partnerAnomalies
-                        .Where(a => a.ResolvedAtUtc.HasValue)
+                        .Where(a => a != null && a.ResolvedAtUtc.HasValue)
                         .ToList();
-                    var avgTime = partnerResolved.Any()
-                        ? (int)partnerResolved.Average(a => (a.ResolvedAtUtc!.Value - a.DetectedAtUtc).TotalMinutes)
-                        : 0;
+
+                    int avgTime = 0;
+                    if (partnerResolved.Any())
+                    {
+                        try
+                        {
+                            var totalMinutes = partnerResolved
+                                .Where(a => a.ResolvedAtUtc.HasValue)
+                                .Sum(a => (a.ResolvedAtUtc.Value - a.DetectedAtUtc).TotalMinutes);
+                            avgTime = (int)(totalMinutes / partnerResolved.Count);
+                        }
+                        catch
+                        {
+                            avgTime = 0;
+                        }
+                    }
 
                     return new PartnerStatsDto
                     {
                         PartnerId = p.Id,
-                        PartnerName = p.PartnerName ?? "Unknown",
-                        EventsGenerated = partnerEvents.Count(),
+                        PartnerName = !string.IsNullOrEmpty(p.PartnerName) ? p.PartnerName : "Unknown",
+                        EventsGenerated = partnerEvents.Count,
                         AnomaliesCreated = anomalyCount,
                         AnomaliesResolved = resolvedCount,
                         SuccessRatePercent = successRate,
@@ -1055,7 +1123,7 @@ public sealed class OperationalController(
                     };
                 })
                 .OrderByDescending(x => x.SuccessRatePercent)
-                .ToList();
+                .ToList() ?? new();
 
             var stats = new DashboardStatsDto
             {

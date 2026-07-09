@@ -76,8 +76,32 @@ public class ResetDataService(
 
     public async Task<ResetDataResult> GenerateTestEventsAsync()
     {
+        if (dbContext?.RawEvents == null)
+        {
+            throw new InvalidOperationException("Database context is not properly initialized");
+        }
+
         var count = _random.Next(5, 15); // 5-15 random events
         var events = GenerateRandomEvents(count);
+
+        if (events == null || events.Count == 0)
+        {
+            return new ResetDataResult
+            {
+                EventsGenerated = 0,
+                Timestamp = DateTimeOffset.UtcNow,
+                MessageTypes = MessageTypes.ToList()
+            };
+        }
+
+        // Ensure all events have proper Status initialization
+        foreach (var evt in events)
+        {
+            if (evt != null && string.IsNullOrEmpty(evt.Status))
+            {
+                evt.Status = "Pending";
+            }
+        }
 
         dbContext.RawEvents.AddRange(events);
         await dbContext.SaveChangesAsync();
@@ -95,6 +119,12 @@ public class ResetDataService(
         // Get all RawEvents that haven't been triaged yet
         // Add pagination/limits to prevent memory exhaustion
         const int maxRecords = 10000;
+
+        if (dbContext?.RawEvents == null || dbContext?.Partners == null || agentProvider == null)
+        {
+            throw new InvalidOperationException("Database context or agent provider is not properly initialized");
+        }
+
         var rawEvents = await dbContext.RawEvents.Take(maxRecords).ToListAsync();
 
         if (!rawEvents.Any())
@@ -111,81 +141,101 @@ public class ResetDataService(
 
         foreach (var rawEvent in rawEvents)
         {
+            if (rawEvent == null)
+                continue;
+
             if (!partnerMap.TryGetValue(rawEvent.PartnerId, out var partner))
                 continue;
 
-            // Use LLM to intelligently triage the event (Option 1: Intelligent Event Monitoring & Triage)
-            var triageRequest = new EventsTriageRequest
+            if (partner == null)
+                continue;
+
+            try
             {
-                PartnerId = rawEvent.PartnerId,
-                CorrelationId = rawEvent.CorrelationId,
-                SourceSystem = rawEvent.SourceSystem,
-                SourceFormat = rawEvent.SourceFormat,
-                ObservedAtUtc = rawEvent.ObservedAtUtc,
-                Events = new List<TriageEventItem>
+                // Use LLM to intelligently triage the event (Option 1: Intelligent Event Monitoring & Triage)
+                var triageRequest = new EventsTriageRequest
                 {
-                    new()
+                    PartnerId = rawEvent.PartnerId,
+                    CorrelationId = rawEvent.CorrelationId ?? string.Empty,
+                    SourceSystem = rawEvent.SourceSystem ?? string.Empty,
+                    SourceFormat = rawEvent.SourceFormat ?? string.Empty,
+                    ObservedAtUtc = rawEvent.ObservedAtUtc,
+                    Events = new List<TriageEventItem>
                     {
-                        EventType = rawEvent.EventType,
-                        ExternalReference = rawEvent.ExternalReference,
-                        RawPayload = rawEvent.PayloadJson,
-                        Metadata = new Dictionary<string, string>
+                        new()
                         {
-                            { "SourceSystem", rawEvent.SourceSystem },
-                            { "SourceFormat", rawEvent.SourceFormat }
+                            EventType = rawEvent.EventType ?? string.Empty,
+                            ExternalReference = rawEvent.ExternalReference ?? string.Empty,
+                            RawPayload = rawEvent.PayloadJson ?? string.Empty,
+                            Metadata = new Dictionary<string, string>
+                            {
+                                { "SourceSystem", rawEvent.SourceSystem ?? string.Empty },
+                                { "SourceFormat", rawEvent.SourceFormat ?? string.Empty }
+                            }
                         }
                     }
+                };
+
+                // Call agent provider for intelligent classification
+                var triageResponse = await agentProvider.TriageAsync(triageRequest);
+
+                if (triageResponse == null)
+                {
+                    continue;
                 }
-            };
 
-            // Call agent provider for intelligent classification
-            var triageResponse = await agentProvider.TriageAsync(triageRequest);
+                // Create TriagedEvent with LLM-based classification
+                var triageId = Guid.NewGuid();
+                var triageResult = new TriagedEvent
+                {
+                    Id = triageId,
+                    CanonicalEventId = rawEvent.Id,
+                    PartnerId = rawEvent.PartnerId,
+                    CorrelationId = rawEvent.CorrelationId ?? string.Empty,
+                    ErrorCategory = triageResponse.Classification ?? "Unknown",
+                    Severity = triageResponse.Severity,
+                    RemediationHint = triageResponse.Remediation ?? string.Empty,
+                    FallbackUsed = triageResponse.AiStatus == "Fallback",
+                    ModelName = "AzureFoundryAgent",
+                    ModelVersion = "1.0",
+                    Confidence = 0.85m,
+                    Summary = $"{triageResponse.Classification ?? "Unknown"}: {rawEvent.CorrelationId}",
+                    EvidenceJson = rawEvent.PayloadJson ?? string.Empty,
+                    CreatedAtUtc = now,
+                    UpdatedAtUtc = now
+                };
+                dbContext.TriagedEvents.Add(triageResult);
 
-            // Create TriagedEvent with LLM-based classification
-            var triageId = Guid.NewGuid();
-            var triageResult = new TriagedEvent
+                // Create Anomaly from intelligently triaged event
+                var anomaly = new Anomaly
+                {
+                    Id = Guid.NewGuid(),
+                    PartnerId = rawEvent.PartnerId,
+                    TriagedEventId = triageId,
+                    AnomalyType = triageResponse.Classification ?? "Unknown",
+                    Title = $"{triageResponse.Classification ?? "Unknown"} - {partner.PartnerName ?? "Unknown Partner"}",
+                    Description = triageResponse.Remediation ?? string.Empty,
+                    Severity = triageResponse.Severity,
+                    ResolutionStatus = "Open",
+                    DetectedAtUtc = rawEvent.ReceivedAtUtc,
+                    CreatedAtUtc = now,
+                    UpdatedAtUtc = now
+                };
+                dbContext.Anomalies.Add(anomaly);
+
+                // Mark the raw event as triaged
+                rawEvent.Status = "Triaged";
+                rawEvent.UpdatedAtUtc = now;
+
+                triaged++;
+                anomaliesCreated++;
+            }
+            catch (Exception ex)
             {
-                Id = triageId,
-                CanonicalEventId = rawEvent.Id,
-                PartnerId = rawEvent.PartnerId,
-                CorrelationId = rawEvent.CorrelationId,
-                ErrorCategory = triageResponse.Classification,
-                Severity = triageResponse.Severity,
-                RemediationHint = triageResponse.Remediation,
-                FallbackUsed = triageResponse.AiStatus == "Fallback",
-                ModelName = "AzureFoundryAgent",
-                ModelVersion = "1.0",
-                Confidence = 0.85m,
-                Summary = $"{triageResponse.Classification}: {rawEvent.CorrelationId}",
-                EvidenceJson = rawEvent.PayloadJson,
-                CreatedAtUtc = now,
-                UpdatedAtUtc = now
-            };
-            dbContext.TriagedEvents.Add(triageResult);
-
-            // Create Anomaly from intelligently triaged event
-            var anomaly = new Anomaly
-            {
-                Id = Guid.NewGuid(),
-                PartnerId = rawEvent.PartnerId,
-                TriagedEventId = triageId,
-                AnomalyType = triageResponse.Classification,
-                Title = $"{triageResponse.Classification} - {partner.PartnerName}",
-                Description = triageResponse.Remediation,
-                Severity = triageResponse.Severity,
-                Status = "Open",
-                DetectedAtUtc = rawEvent.ReceivedAtUtc,
-                CreatedAtUtc = now,
-                UpdatedAtUtc = now
-            };
-            dbContext.Anomalies.Add(anomaly);
-
-            // Mark the raw event as triaged
-            rawEvent.Status = "Triaged";
-            rawEvent.UpdatedAtUtc = now;
-
-            triaged++;
-            anomaliesCreated++;
+                // Log error but continue processing other events
+                System.Diagnostics.Debug.WriteLine($"Error triaging event {rawEvent.Id}: {ex.Message}");
+                continue;
+            }
         }
 
         await dbContext.SaveChangesAsync();
@@ -215,50 +265,150 @@ public class ResetDataService(
     private async Task ClearTransactionalDataAsync()
     {
         // Clear in correct order (respect foreign key constraints)
-        // 1. Clear tool call records (references ResolutionTraces)
-        dbContext.ToolCallRecords.RemoveRange(dbContext.ToolCallRecords);
-
-        // 2. Clear resolution traces (referenced by Anomalies)
-        dbContext.ResolutionTraces.RemoveRange(dbContext.ResolutionTraces);
-
-        // 3. Clear anomalies (references TriagedEvents and ResolutionTraces)
-        // Also clear the CurrentResolutionTraceId reference
-        // Add pagination/limits to prevent memory exhaustion
-        const int maxRecords = 10000;
-        var anomalies = await dbContext.Anomalies.Take(maxRecords).ToListAsync();
-        foreach (var anomaly in anomalies)
+        if (dbContext == null)
         {
-            anomaly.CurrentResolutionTraceId = null;
+            throw new InvalidOperationException("Database context is not initialized");
         }
-        dbContext.Anomalies.RemoveRange(anomalies);
 
-        // 4. Clear remaining transactional data
-        dbContext.TriagedEvents.RemoveRange(dbContext.TriagedEvents);
-        dbContext.CanonicalEvents.RemoveRange(dbContext.CanonicalEvents);
-        dbContext.RawEvents.RemoveRange(dbContext.RawEvents);
-        dbContext.BroadcasterSettings.RemoveRange(dbContext.BroadcasterSettings);
+        try
+        {
+            // 1. Clear tool call records (references ResolutionTraces)
+            if (dbContext.ToolCallRecords != null)
+            {
+                var toolRecords = await dbContext.ToolCallRecords.ToListAsync();
+                if (toolRecords.Any())
+                {
+                    dbContext.ToolCallRecords.RemoveRange(toolRecords);
+                }
+            }
 
-        await dbContext.SaveChangesAsync();
+            // 2. Clear resolution traces (referenced by Anomalies)
+            if (dbContext.ResolutionTraces != null)
+            {
+                var traces = await dbContext.ResolutionTraces.ToListAsync();
+                if (traces.Any())
+                {
+                    dbContext.ResolutionTraces.RemoveRange(traces);
+                }
+            }
+
+            // 3. Clear anomalies (references TriagedEvents and ResolutionTraces)
+            // Also clear the CurrentResolutionTraceId reference
+            // Add pagination/limits to prevent memory exhaustion
+            const int maxRecords = 10000;
+            if (dbContext.Anomalies != null)
+            {
+                var anomalies = await dbContext.Anomalies.Take(maxRecords).ToListAsync();
+                foreach (var anomaly in anomalies)
+                {
+                    if (anomaly != null)
+                    {
+                        anomaly.CurrentResolutionTraceId = null;
+                    }
+                }
+                if (anomalies.Any())
+                {
+                    dbContext.Anomalies.RemoveRange(anomalies);
+                }
+            }
+
+            // 4. Clear remaining transactional data
+            if (dbContext.TriagedEvents != null)
+            {
+                var triaged = await dbContext.TriagedEvents.ToListAsync();
+                if (triaged.Any())
+                {
+                    dbContext.TriagedEvents.RemoveRange(triaged);
+                }
+            }
+
+            if (dbContext.CanonicalEvents != null)
+            {
+                var canonical = await dbContext.CanonicalEvents.ToListAsync();
+                if (canonical.Any())
+                {
+                    dbContext.CanonicalEvents.RemoveRange(canonical);
+                }
+            }
+
+            if (dbContext.RawEvents != null)
+            {
+                var raw = await dbContext.RawEvents.ToListAsync();
+                if (raw.Any())
+                {
+                    dbContext.RawEvents.RemoveRange(raw);
+                }
+            }
+
+            if (dbContext.BroadcasterSettings != null)
+            {
+                var settings = await dbContext.BroadcasterSettings.ToListAsync();
+                if (settings.Any())
+                {
+                    dbContext.BroadcasterSettings.RemoveRange(settings);
+                }
+            }
+
+            await dbContext.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error clearing transactional data: {ex.Message}");
+            throw;
+        }
     }
 
     private List<RawEvent> GenerateRandomEvents(int count)
     {
         // Get partners efficiently: use .Skip() with random offset instead of loading all into memory
+        if (dbContext?.Partners == null)
+        {
+            return new List<RawEvent>();
+        }
+
         var partnerCount = dbContext.Partners.Count();
         if (partnerCount == 0)
+        {
             return new List<RawEvent>();
+        }
 
         // Cache partners in a limited batch to avoid memory issues with large datasets
         var partners = dbContext.Partners.Take(1000).ToList();
+
+        if (partners == null || partners.Count == 0)
+        {
+            return new List<RawEvent>();
+        }
 
         var events = new List<RawEvent>();
         var now = DateTimeOffset.UtcNow;
 
         for (int i = 0; i < count; i++)
         {
-            var partner = partners[_random.Next(partners.Count)];
+            // Safely select a random partner
+            if (partners.Count == 0)
+            {
+                break;
+            }
+
+            var partnerIndex = _random.Next(partners.Count);
+            if (partnerIndex < 0 || partnerIndex >= partners.Count)
+            {
+                break;
+            }
+
+            var partner = partners[partnerIndex];
+            if (partner == null)
+            {
+                continue;
+            }
+
             var messageType = MessageTypes[_random.Next(MessageTypes.Length)];
-            var titles = EventTitles[messageType];
+            if (string.IsNullOrEmpty(messageType) || !EventTitles.TryGetValue(messageType, out var titles) || titles == null || titles.Length == 0)
+            {
+                continue;
+            }
+
             var title = titles[_random.Next(titles.Length)];
 
             var rawEvent = new RawEvent
@@ -266,14 +416,15 @@ public class ResetDataService(
                 Id = Guid.NewGuid(),
                 PartnerId = partner.Id,
                 CorrelationId = Guid.NewGuid().ToString("N").Substring(0, 16),
-                SourceSystem = partner.SourceSystem,
-                SourceFormat = partner.SourceSystem == "EDI" ? "X12" : "JSON",
+                SourceSystem = partner.SourceSystem ?? string.Empty,
+                SourceFormat = (partner.SourceSystem ?? string.Empty) == "EDI" ? "X12" : "JSON",
                 EventType = messageType,
                 ExternalReference = $"REF-{Guid.NewGuid().ToString().Substring(0, 8).ToUpper()}",
                 ObservedAtUtc = now.AddMinutes(-_random.Next(0, 120)),
                 ReceivedAtUtc = now.AddMinutes(-_random.Next(0, 60)),
-                PayloadJson = GenerateSamplePayload(messageType, partner.PartnerCode),
-                PayloadHash = "",
+                PayloadJson = GenerateSamplePayload(messageType, partner.PartnerCode ?? string.Empty),
+                PayloadHash = string.Empty,
+                Status = "Pending",
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now
             };

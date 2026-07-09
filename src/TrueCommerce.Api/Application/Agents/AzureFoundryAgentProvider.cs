@@ -72,14 +72,14 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
         IOptions<FoundryRuntimeOptions> options,
         IErrorClassifier classifier,
         ISeverityScorer scorer,
-        DeterministicResolutionAgentProvider fallbackProvider,
+        IResolutionAgentProvider fallbackProvider,
         ToolCallOrchestrator toolOrchestrator,
         ILogger<AzureFoundryAgentProvider> logger)
     {
         _options = options.Value;
         _classifier = classifier;
         _scorer = scorer;
-        _fallbackProvider = fallbackProvider;
+        _fallbackProvider = fallbackProvider ?? throw new ArgumentNullException(nameof(fallbackProvider));
         _toolOrchestrator = toolOrchestrator ?? throw new ArgumentNullException(nameof(toolOrchestrator));
         _logger = logger;
         _tokenExpiry = DateTime.MinValue;

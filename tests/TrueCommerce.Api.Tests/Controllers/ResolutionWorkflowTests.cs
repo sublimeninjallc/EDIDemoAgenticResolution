@@ -16,24 +16,54 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     private static readonly HttpClient Client = new();
     private const string BaseUrl = "http://localhost:5097";
 
-    public Task InitializeAsync()
+    public async Task InitializeAsync()
     {
-        // Ensure API is running
-        return Task.CompletedTask;
+        // Reset data before each test for clean state
+        try
+        {
+            await Client.PostAsync($"{BaseUrl}/admin/reset-data", null);
+        }
+        catch
+        {
+            // API may not be ready yet
+        }
     }
 
-    public Task DisposeAsync()
+    public async Task DisposeAsync()
     {
-        return Task.CompletedTask;
+        // Reset data after each test to avoid interference
+        try
+        {
+            await Client.PostAsync($"{BaseUrl}/admin/reset-data", null);
+        }
+        catch
+        {
+            // Ignore cleanup errors
+        }
     }
 
-    private async Task<List<AnomalySummary>> GetAnomaliesAsync()
+    private async Task<List<AnomalySummary>> GetAnomaliesAsync(int minimumCount = 0, int maxRetries = 5)
     {
-        var response = await Client.GetAsync($"{BaseUrl}/operational/anomalies");
-        if (!response.IsSuccessStatusCode) return [];
+        for (int i = 0; i < maxRetries; i++)
+        {
+            var response = await Client.GetAsync($"{BaseUrl}/operational/anomalies");
+            if (!response.IsSuccessStatusCode)
+            {
+                await Task.Delay(100);
+                continue;
+            }
 
-        var content = await response.Content.ReadAsStringAsync();
-        return JsonSerializer.Deserialize<List<AnomalySummary>>(content) ?? [];
+            var content = await response.Content.ReadAsStringAsync();
+            var anomalies = JsonSerializer.Deserialize<List<AnomalySummary>>(content) ?? [];
+
+            if (anomalies.Count >= minimumCount)
+                return anomalies;
+
+            if (i < maxRetries - 1)
+                await Task.Delay(100);
+        }
+
+        return [];
     }
 
     #region Mark Resolved - Basic Functionality
@@ -220,7 +250,7 @@ public class ResolutionWorkflowTests : IAsyncLifetime
         // Arrange
         await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
         await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
-        var anomalies = await GetAnomaliesAsync();
+        var anomalies = await GetAnomaliesAsync(minimumCount: 3);
 
         if (anomalies.Count < 3) return;
 

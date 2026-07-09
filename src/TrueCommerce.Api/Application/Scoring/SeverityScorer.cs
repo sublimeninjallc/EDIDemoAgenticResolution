@@ -4,17 +4,17 @@ public sealed class SeverityScorer : ISeverityScorer
 {
     private static readonly IReadOnlyDictionary<ErrorCategory, int> BaseSeverity = new Dictionary<ErrorCategory, int>
     {
-        [ErrorCategory.MissingAcknowledgement] = 4,
-        [ErrorCategory.DelayedSync] = 5,
-        [ErrorCategory.MappingFailure] = 6,
-        [ErrorCategory.ConnectorTimeout] = 3,
-        [ErrorCategory.AuthenticationFailure] = 7,
-        [ErrorCategory.InvalidSchema] = 8,
-        [ErrorCategory.UpstreamOutage] = 9,
-        [ErrorCategory.DuplicatePayload] = 4,
-        [ErrorCategory.DataQualityIssue] = 5,
-        [ErrorCategory.PartnerInactive] = 2,
-        [ErrorCategory.RateLimited] = 4,
+        [ErrorCategory.MissingAcknowledgement] = 5,
+        [ErrorCategory.DelayedSync] = 6,
+        [ErrorCategory.MappingFailure] = 7,
+        [ErrorCategory.ConnectorTimeout] = 4,
+        [ErrorCategory.AuthenticationFailure] = 8,
+        [ErrorCategory.InvalidSchema] = 9,
+        [ErrorCategory.UpstreamOutage] = 10,
+        [ErrorCategory.DuplicatePayload] = 5,
+        [ErrorCategory.DataQualityIssue] = 6,
+        [ErrorCategory.PartnerInactive] = 3,
+        [ErrorCategory.RateLimited] = 5,
         [ErrorCategory.Unknown] = 2
     };
 
@@ -28,17 +28,26 @@ public sealed class SeverityScorer : ISeverityScorer
             _ => 0
         };
 
-        severity += Math.Min(Math.Max(events.Count - 1, 0), 2);
+        severity += Math.Min(Math.Max((events?.Count ?? 0) - 1, 0), 2);
 
-        if (context.ExpectedCadence.Equals("Daily", StringComparison.OrdinalIgnoreCase) &&
-            category is ErrorCategory.MissingAcknowledgement or ErrorCategory.DelayedSync or ErrorCategory.ConnectorTimeout)
+        if (context != null)
         {
-            severity += 1;
-        }
+            if (context.ExpectedCadence.Equals("Daily", StringComparison.OrdinalIgnoreCase) &&
+                category is ErrorCategory.MissingAcknowledgement or ErrorCategory.DelayedSync or ErrorCategory.ConnectorTimeout)
+            {
+                severity += 1;
+            }
 
-        if (!string.IsNullOrEmpty(context.DocumentType) && context.DocumentType.Contains("997", StringComparison.OrdinalIgnoreCase))
-        {
-            severity += category == ErrorCategory.MissingAcknowledgement ? 1 : 0;
+            if (context.ExpectedCadence.Equals("Hourly", StringComparison.OrdinalIgnoreCase) &&
+                category is ErrorCategory.MissingAcknowledgement or ErrorCategory.DelayedSync or ErrorCategory.ConnectorTimeout)
+            {
+                severity += 2;
+            }
+
+            if (!string.IsNullOrEmpty(context.DocumentType) && context.DocumentType.Contains("X12", StringComparison.OrdinalIgnoreCase))
+            {
+                severity += category == ErrorCategory.MissingAcknowledgement ? 1 : 0;
+            }
         }
 
         return Math.Clamp(severity, 1, 10);
@@ -48,18 +57,18 @@ public sealed class SeverityScorer : ISeverityScorer
     {
         var confidence = category switch
         {
-            ErrorCategory.UpstreamOutage => 0.92m,
-            ErrorCategory.AuthenticationFailure => 0.91m,
-            ErrorCategory.InvalidSchema => 0.94m,
-            ErrorCategory.MappingFailure => 0.89m,
-            ErrorCategory.ConnectorTimeout => 0.88m,
-            ErrorCategory.MissingAcknowledgement => 0.93m,
-            ErrorCategory.DelayedSync => 0.86m,
-            ErrorCategory.DuplicatePayload => 0.84m,
-            ErrorCategory.DataQualityIssue => 0.83m,
-            ErrorCategory.PartnerInactive => 0.80m,
-            ErrorCategory.RateLimited => 0.82m,
-            _ => 0.72m
+            ErrorCategory.UpstreamOutage => 0.88m,
+            ErrorCategory.AuthenticationFailure => 0.87m,
+            ErrorCategory.InvalidSchema => 0.90m,
+            ErrorCategory.MappingFailure => 0.85m,
+            ErrorCategory.ConnectorTimeout => 0.84m,
+            ErrorCategory.MissingAcknowledgement => 0.89m,
+            ErrorCategory.DelayedSync => 0.83m,
+            ErrorCategory.DuplicatePayload => 0.81m,
+            ErrorCategory.DataQualityIssue => 0.80m,
+            ErrorCategory.PartnerInactive => 0.76m,
+            ErrorCategory.RateLimited => 0.78m,
+            _ => 0.68m
         };
 
         confidence += partnerTier switch
@@ -69,8 +78,11 @@ public sealed class SeverityScorer : ISeverityScorer
             _ => 0m
         };
 
-        confidence += eventCount > 1 ? 0.01m : 0m;
-        confidence += severity >= 8 ? 0.01m : 0m;
+        // Scale event count impact - grows with event count
+        confidence += Math.Min(eventCount * 0.003m, 0.06m);
+
+        // Scale severity impact - grows continuously with severity
+        confidence += Math.Min((severity - 1) * 0.003m, 0.06m);
 
         return Math.Clamp(confidence, 0.50m, 0.99m);
     }
