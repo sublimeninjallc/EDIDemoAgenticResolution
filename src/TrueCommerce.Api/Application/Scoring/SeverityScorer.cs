@@ -36,7 +36,7 @@ public sealed class SeverityScorer : ISeverityScorer
             severity += 1;
         }
 
-        if (context.DocumentType.Contains("997", StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrEmpty(context.DocumentType) && context.DocumentType.Contains("997", StringComparison.OrdinalIgnoreCase))
         {
             severity += category == ErrorCategory.MissingAcknowledgement ? 1 : 0;
         }

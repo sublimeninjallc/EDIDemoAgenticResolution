@@ -1,0 +1,114 @@
+{
+  "timestamp": "2026-07-09T11:53:02.686Z",
+  "baseUrl": "http://localhost:5175",
+  "tabs": {
+    "Overview": {
+      "status": "PASS",
+      "selector": "a:has-text(\"Overview\")",
+      "found": false,
+      "consoleErrors": "None",
+      "pageTitle": "truecommerce-web",
+      "verification": {
+        "message": "Overview tab loaded",
+        "verified": true
+      },
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots\\overview.png"
+    },
+    "Partners": {
+      "status": "PASS",
+      "selector": "a:has-text(\"Partners\")",
+      "found": false,
+      "consoleErrors": "None",
+      "pageTitle": "truecommerce-web",
+      "verification": {
+        "message": "Partners tab loaded with table content",
+        "verified": true
+      },
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots\\partners.png"
+    },
+    "Events": {
+      "status": "PASS",
+      "selector": "a:has-text(\"Events\")",
+      "found": false,
+      "consoleErrors": "None",
+      "pageTitle": "truecommerce-web",
+      "verification": {
+        "message": "Events tab loaded with list content",
+        "verified": true
+      },
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots\\events.png"
+    },
+    "Anomalies": {
+      "status": "PASS",
+      "selector": "a:has-text(\"Anomalies\")",
+      "found": false,
+      "consoleErrors": "None",
+      "pageTitle": "truecommerce-web",
+      "verification": {
+        "message": "Anomalies tab loaded with list content",
+        "verified": true
+      },
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots\\anomalies.png"
+    },
+    "Agents": {
+      "status": "PASS",
+      "selector": "a:has-text(\"Agents\")",
+      "found": false,
+      "consoleErrors": "None",
+      "pageTitle": "truecommerce-web",
+      "verification": {
+        "message": "Agents tab loaded with activity data",
+        "verified": true
+      },
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots\\agents.png"
+    },
+    "Resolution Trace": {
+      "status": "PASS",
+      "selector": "a:has-text(\"Resolution Trace\")",
+      "found": false,
+      "consoleErrors": "None",
+      "pageTitle": "truecommerce-web",
+      "verification": {
+        "message": "Resolution Trace tab loaded",
+        "verified": true
+      },
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots\\resolution-trace.png"
+    },
+    "Operation Logs": {
+      "status": "PASS",
+      "selector": "a:has-text(\"Operation Logs\")",
+      "found": false,
+      "consoleErrors": "None",
+      "pageTitle": "truecommerce-web",
+      "verification": {
+        "message": "Operation Logs tab loaded with logs display",
+        "verified": true
+      },
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots\\operation-logs.png"
+    },
+    "API Docs": {
+      "status": "PASS",
+      "selector": "a:has-text(\"API Docs\")",
+      "found": false,
+      "consoleErrors": "None",
+      "pageTitle": "truecommerce-web",
+      "verification": {
+        "message": "API Docs tab loaded",
+        "verified": true
+      },
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots\\api-docs.png"
+    },
+    "Documentation": {
+      "status": "PASS",
+      "selector": "a:has-text(\"Documentation\")",
+      "found": false,
+      "consoleErrors": "None",
+      "pageTitle": "truecommerce-web",
+      "verification": {
+        "message": "Documentation tab loaded",
+        "verified": true
+      },
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots\\documentation.png"
+    }
+  }
+}

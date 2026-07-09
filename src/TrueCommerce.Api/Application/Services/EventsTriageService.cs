@@ -41,7 +41,7 @@ public sealed class EventsTriageService(
         var triagedEvent = new TriagedEvent
         {
             Id = triageId,
-            CanonicalEventId = canonicalEvent?.Id ?? Guid.NewGuid(),
+            CanonicalEventId = canonicalEvent?.Id ?? Guid.Empty,
             PartnerId = partner.Id,
             CorrelationId = request.CorrelationId,
             ErrorCategory = response.Classification,

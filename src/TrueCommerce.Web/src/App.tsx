@@ -325,6 +325,15 @@ export default function App() {
     }
   }
 
+  async function loadAgentActions() {
+    try {
+      const actions = await apiGet<AgentAction[]>('/operational/agent-actions?limit=200')
+      setAgentActions(actions)
+    } catch (error) {
+      console.error('Failed to load agent actions:', error)
+    }
+  }
+
   async function refreshDashboard() {
     setLoadState('loading')
     setErrorMessage(null)
@@ -347,8 +356,8 @@ export default function App() {
       setLoadState('ready')
       setLastRefreshUtc(new Date().toISOString())
 
-      // Load dashboard stats
-      await loadDashboardStats()
+      // Load dashboard stats and agent actions
+      await Promise.all([loadDashboardStats(), loadAgentActions()])
 
       addLog(`✓ Data loaded successfully`, {
         events: events.length.toString(),

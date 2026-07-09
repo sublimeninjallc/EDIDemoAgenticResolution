@@ -38,13 +38,29 @@ public sealed class CheckPartnerHealthTool : IOperationalTool
                 var responseText = await response.Content.ReadAsStringAsync(cancellationToken);
                 var result = JsonSerializer.Deserialize<JsonElement>(responseText);
 
-                var status = result.GetProperty("status").GetString() switch
+                // Validate that result is an object before accessing properties
+                if (result.ValueKind != JsonValueKind.Object)
+                {
+                    return new OperationalToolResult
+                    {
+                        ToolName = Name,
+                        Status = ToolStatus.Failed,
+                        Summary = "Invalid response format from tool endpoint",
+                        CompletedAtUtc = DateTimeOffset.UtcNow
+                    };
+                }
+
+                var status = (result.TryGetProperty("status", out var statusElement) && statusElement.ValueKind == JsonValueKind.String
+                    ? statusElement.GetString()
+                    : null) switch
                 {
                     "escalate" => ToolStatus.Failed,
                     _ => ToolStatus.Succeeded
                 };
 
-                var message = result.GetProperty("message").GetString() ?? "Tool executed";
+                var message = (result.TryGetProperty("message", out var messageElement) && messageElement.ValueKind == JsonValueKind.String
+                    ? messageElement.GetString()
+                    : null) ?? "Tool executed";
 
                 return new OperationalToolResult
                 {

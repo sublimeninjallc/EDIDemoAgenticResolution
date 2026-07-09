@@ -83,7 +83,7 @@ public class AzureFoundryAgentProviderTests : IDisposable
                 ToolNames = new List<string> { "check_partner_health" },
                 ProviderMetadata = new ProviderMetadata
                 {
-                    ProviderName = "Deterministic",
+                    ProviderName = "DeterministicRules",
                     ModelName = "rules-engine",
                     FallbackReason = "None"
                 }
@@ -466,7 +466,7 @@ public class AzureFoundryAgentProviderTests : IDisposable
 
         var plan = await _provider.CreatePlanAsync(context);
 
-        plan.ProviderMetadata.ProviderName.Should().Be("Deterministic");
+        plan.ProviderMetadata.ProviderName.Should().Be("DeterministicRules");
     }
 
     [Fact]
@@ -598,7 +598,7 @@ public class AzureFoundryAgentProviderTests : IDisposable
 
         var plan = await _provider.CreatePlanAsync(context);
 
-        plan.ProviderMetadata.ProviderName.Should().Be("Deterministic");
+        plan.ProviderMetadata.ProviderName.Should().Be("DeterministicRules");
     }
 
     #endregion

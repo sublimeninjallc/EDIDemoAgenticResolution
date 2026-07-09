@@ -36,7 +36,6 @@ public sealed class AnomalyResolutionService(
                 UpdatedAtUtc = DateTimeOffset.UtcNow
             };
             dbContext.Anomalies.Add(anomaly);
-            await dbContext.SaveChangesAsync(cancellationToken);
         }
 
         // Load partner from database
@@ -122,13 +121,10 @@ public sealed class AnomalyResolutionService(
             });
         }
 
-        var anomalyRecord = dbContext.Anomalies.FirstOrDefault(item => item.Id == anomaly.Id);
-        if (anomalyRecord is not null)
-        {
-            anomalyRecord.CurrentResolutionTraceId = traceId;
-            anomalyRecord.Status = plan.Escalate ? "Escalated" : "Resolved";
-            anomalyRecord.UpdatedAtUtc = completedAtUtc;
-        }
+        // Reuse tracked instance from dbContext instead of re-fetching
+        anomaly.CurrentResolutionTraceId = traceId;
+        anomaly.Status = plan.Escalate ? "Escalated" : "Resolved";
+        anomaly.UpdatedAtUtc = completedAtUtc;
 
         // Attempt to persist resolution data with retry logic and graceful failure handling
         await persistenceHandler.TryExecuteAsync(

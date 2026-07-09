@@ -1,0 +1,440 @@
+{
+  "project": "TrueCommerce Anomaly Resolution API",
+  "verification_date": "2026-07-09",
+  "framework": ".NET 10 / ASP.NET Core",
+  "test_framework": "xUnit with Moq and FluentAssertions",
+  "checklist_items": [
+    {
+      "id": 1,
+      "category": "API Response Status Codes",
+      "item": "All endpoints return correct status codes",
+      "description": "Verify all HTTP endpoints return appropriate status codes (200, 201, 400, 401, 403, 404, 500, etc.)",
+      "verification_methods": [
+        "Run integration tests for each controller endpoint",
+        "Use xUnit integration tests with TestWebApplicationFactory",
+        "Verify with Postman/ThunderClient HTTP client",
+        "Check response.IsSuccessStatusCode property",
+        "Validate status codes match API contract specification"
+      ],
+      "test_commands": [
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Controllers/OperationalControllerIntegrationTests.cs -v detailed",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Controllers/ComprehensiveEndpointIntegrationTests.cs -v detailed",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Controllers/AdvancedEndpointTests.cs -v detailed"
+      ],
+      "evidence_needed": [
+        "Test execution log showing all status code assertions passed",
+        "HTTP response logs from each endpoint test",
+        "Documentation of expected status codes per endpoint",
+        "Test results file from dotnet test with all endpoint checks"
+      ],
+      "pass_criteria": "All endpoint tests pass with correct status code assertions",
+      "status": "Pending",
+      "notes": "Controllers: OperationalController, ToolsController, BroadcasterController"
+    },
+    {
+      "id": 2,
+      "category": "Response Structure",
+      "item": "All responses have valid JSON structure",
+      "description": "Verify all API responses contain well-formed JSON with correct schema and data types",
+      "verification_methods": [
+        "Deserialize JSON responses in tests using JsonSerializer",
+        "Validate against JSON schema definitions",
+        "Use FluentAssertions to check object structure",
+        "Verify no truncated or malformed JSON responses",
+        "Check Content-Type headers are application/json"
+      ],
+      "test_commands": [
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Controllers/ -v detailed --filter 'Integration'",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/E2E/ -v detailed",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Acceptance/ -v detailed"
+      ],
+      "evidence_needed": [
+        "Test results showing JSON deserialization success",
+        "Schema validation reports for all DTO types",
+        "Logs showing Content-Type headers for all responses",
+        "FluentAssertions reports for object structure validation"
+      ],
+      "pass_criteria": "All 100+ response objects successfully deserialize with correct schema",
+      "status": "Pending",
+      "notes": "DTOs: HealthCheckResponse, TriagedEventDto, ResolutionTraceDto, ErrorClassificationDto, etc."
+    },
+    {
+      "id": 3,
+      "category": "Exception Handling",
+      "item": "No null reference exceptions",
+      "description": "Verify no NullReferenceException or null dereference issues in runtime",
+      "verification_methods": [
+        "Static analysis with nullable reference types enabled (.csproj Nullable=enable)",
+        "Run tests with null checking enabled",
+        "Use nullability analysis in IDE (Roslyn analyzers)",
+        "Review exception logs from test and E2E runs",
+        "Validate null-coalescing and null-conditional operators used correctly"
+      ],
+      "test_commands": [
+        "dotnet build --no-restore /p:TreatWarningsAsErrors=true",
+        "dotnet test --no-build -v detailed 2>&1 | grep -i 'nullreferenceexception'",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/E2E/AnomalyResolutionE2ETests.cs -v detailed"
+      ],
+      "evidence_needed": [
+        "Build output showing zero nullable-related compilation warnings",
+        "Test execution log showing no NullReferenceException thrown",
+        "Code review evidence of null checks and null-coalescing operators",
+        "Static analysis report from Roslyn",
+        "Exception filter log from test runs"
+      ],
+      "pass_criteria": "Zero NullReferenceException in build warnings and zero at runtime",
+      "status": "Pending",
+      "notes": "C# 10+ nullable reference types enabled in project file"
+    },
+    {
+      "id": 4,
+      "category": "Exception Handling",
+      "item": "No unhandled exceptions",
+      "description": "Verify all exceptions are caught and handled gracefully in all code paths",
+      "verification_methods": [
+        "Review try-catch blocks and exception handlers",
+        "Run stress tests and E2E tests to trigger error conditions",
+        "Monitor application logs for unhandled exceptions",
+        "Test error boundary scenarios (invalid input, missing resources, timeout)",
+        "Verify exception middleware is in place (ExceptionHandlingMiddleware)"
+      ],
+      "test_commands": [
+        "dotnet test ./tests/TrueCommerce.Api.Tests/ -v detailed --filter 'Exception or Error'",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Controllers/E2EWorkflowTests.cs -v detailed",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Infrastructure/Resilience/ -v detailed"
+      ],
+      "evidence_needed": [
+        "Test results showing exception handling tests passed",
+        "Application error logs showing proper error messages, no raw exceptions",
+        "Stack traces in logs showing graceful exception handling",
+        "Verification of exception middleware processing",
+        "Log file from test runs with no FATAL level errors"
+      ],
+      "pass_criteria": "All exception handling tests pass; zero unhandled exceptions in logs",
+      "status": "Pending",
+      "notes": "Program.cs includes Serilog exception enrichers and exception middleware"
+    },
+    {
+      "id": 5,
+      "category": "Error Handling",
+      "item": "All error cases handled properly",
+      "description": "Verify all error conditions return appropriate error responses with helpful messages",
+      "verification_methods": [
+        "Test invalid input (null, empty, out of range values)",
+        "Test missing resources (404 scenarios)",
+        "Test authorization failures (401, 403 scenarios)",
+        "Test business logic errors (validation failures)",
+        "Verify error responses include problem details (RFC 7807)"
+      ],
+      "test_commands": [
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Controllers/ComprehensiveEndpointIntegrationTests.cs -v detailed",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/ -v detailed --filter 'Error or Failed or Invalid'",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Classification/ -v detailed"
+      ],
+      "evidence_needed": [
+        "Test coverage report for error handling paths (>90% coverage)",
+        "Test results showing all error scenario tests passed",
+        "Sample error responses showing ProblemDetails with title, detail, status",
+        "Log entries showing error cases handled gracefully",
+        "Validation error response samples"
+      ],
+      "pass_criteria": "100% of error scenarios tested and returning proper error responses",
+      "status": "Pending",
+      "notes": "Error handling in services, middleware, and controllers"
+    },
+    {
+      "id": 6,
+      "category": "Concurrency & Threading",
+      "item": "Concurrent requests don't cause issues",
+      "description": "Verify the API safely handles multiple simultaneous requests without race conditions or deadlocks",
+      "verification_methods": [
+        "Run load tests with multiple concurrent requests",
+        "Use xUnit's async test capabilities with Task.WhenAll",
+        "Test database transaction isolation levels",
+        "Monitor for deadlocks in logs",
+        "Verify lock-free or thread-safe code patterns"
+      ],
+      "test_commands": [
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Broadcasting/SyntheticEventPipelineE2ETests.cs -v detailed",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/ -v detailed --filter 'Concurrent or Parallel'",
+        "dotnet load test script: Run 100 concurrent requests to each endpoint"
+      ],
+      "evidence_needed": [
+        "Test results showing concurrent request tests passed",
+        "Load test report with concurrent user metrics",
+        "No deadlock detected messages in SQL Server logs",
+        "No 'lock timeout' or 'deadlock victim' errors in application logs",
+        "Thread-safe code review for shared state and collections"
+      ],
+      "pass_criteria": "Concurrent request tests pass; zero deadlock/race condition errors",
+      "status": "Pending",
+      "notes": "Use async/await patterns; Entity Framework Core thread-safe; Connection pooling enabled"
+    },
+    {
+      "id": 7,
+      "category": "Data Integrity",
+      "item": "Data consistency maintained",
+      "description": "Verify that data remains consistent across operations, transactions are atomic, and no orphaned records",
+      "verification_methods": [
+        "Test transaction rollback scenarios",
+        "Verify ACID properties with multi-step operations",
+        "Check database constraints are enforced (FK, PK, UNIQUE)",
+        "Test cascade delete behavior",
+        "Validate audit trails and data version history"
+      ],
+      "test_commands": [
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Infrastructure/Repositories/ -v detailed",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Controllers/ResolutionWorkflowTests.cs -v detailed",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/E2E/AnomalyResolutionE2ETests.cs -v detailed"
+      ],
+      "evidence_needed": [
+        "Test results showing all repository and transaction tests passed",
+        "Database schema validation report (constraints, relationships)",
+        "Before/after data state verification in test logs",
+        "Transaction audit trail samples",
+        "Orphaned record scan showing zero orphans"
+      ],
+      "pass_criteria": "All transaction and consistency tests pass; zero orphaned records",
+      "status": "Pending",
+      "notes": "EF Core DbContext with change tracking; SQL Server transaction logs"
+    },
+    {
+      "id": 8,
+      "category": "Performance",
+      "item": "Performance requirements met",
+      "description": "Verify API response times meet requirements (<500ms for standard queries, <2s for complex operations)",
+      "verification_methods": [
+        "Run performance tests with response time assertions",
+        "Monitor database query execution times",
+        "Check for N+1 query problems",
+        "Verify caching is working if implemented",
+        "Run load tests and measure throughput"
+      ],
+      "test_commands": [
+        "dotnet test ./tests/TrueCommerce.Api.Tests/ -v detailed --filter 'Performance'",
+        "Run load test: wrk -t4 -c100 -d30s http://localhost:5000/health",
+        "Add timing assertions: stopwatch.Elapsed.TotalMilliseconds < 500"
+      ],
+      "evidence_needed": [
+        "Performance test results showing response times within SLA",
+        "Database query execution plan analysis",
+        "Load test report with response time percentiles (p50, p95, p99)",
+        "Memory usage profile during load test",
+        "Slow query logs showing none detected"
+      ],
+      "pass_criteria": "95% of requests complete within 500ms; p95 < 2s for complex operations",
+      "status": "Pending",
+      "notes": "Async/await patterns used; DbContext connection pooling; SQL Server indexes validated"
+    },
+    {
+      "id": 9,
+      "category": "Test Coverage",
+      "item": "All unit tests passing",
+      "description": "Verify all unit tests pass for business logic, services, and repositories",
+      "verification_methods": [
+        "Run all unit test projects: dotnet test",
+        "Verify test count matches expected",
+        "Check for skipped or ignored tests",
+        "Validate assertion messages are clear",
+        "Review test naming conventions"
+      ],
+      "test_commands": [
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Classification/ErrorClassifierTests.cs -v detailed",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Classification/SeverityScorerTests.cs -v detailed",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Infrastructure/Repositories/ -v detailed",
+        "dotnet test --no-build 2>&1 | tail -20"
+      ],
+      "evidence_needed": [
+        "Test execution summary showing all tests passed",
+        "Test count verification (expected: 50+ unit tests)",
+        "List of any skipped tests with justification",
+        "Test result XML file with detailed results",
+        "Code coverage report for unit tests (>85% target)"
+      ],
+      "pass_criteria": "100% of unit tests pass; zero skipped tests without justification",
+      "status": "Pending",
+      "notes": "xUnit framework; Moq for mocking dependencies; FluentAssertions for assertions"
+    },
+    {
+      "id": 10,
+      "category": "Test Coverage",
+      "item": "All integration tests passing",
+      "description": "Verify all integration tests pass for controller endpoints, services with real dependencies",
+      "verification_methods": [
+        "Run integration test suite with real database (in-memory)",
+        "Verify TestWebApplicationFactory works correctly",
+        "Check all endpoint routes are tested",
+        "Validate database seeding works",
+        "Test end-to-end workflows"
+      ],
+      "test_commands": [
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Controllers/ -v detailed",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/E2E/ -v detailed",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/Agents/ -v detailed",
+        "dotnet test --no-build 2>&1 | grep -E 'passed|failed'"
+      ],
+      "evidence_needed": [
+        "Integration test execution summary",
+        "Test count for integration tests (expected: 40+ tests)",
+        "Test results showing all endpoints tested",
+        "E2E workflow test results",
+        "Test result XML file with detailed results",
+        "Screenshot/log of test output showing all passed"
+      ],
+      "pass_criteria": "100% of integration tests pass; all endpoints covered; all workflows tested",
+      "status": "Pending",
+      "notes": "TestWebApplicationFactory with in-memory database; Moq for external service mocking"
+    },
+    {
+      "id": 11,
+      "category": "Logging & Observability",
+      "item": "No warnings in logs",
+      "description": "Verify application logs contain no warning-level messages that indicate potential issues",
+      "verification_methods": [
+        "Monitor application logs during test runs",
+        "Filter logs for WARNING level entries",
+        "Review Serilog output (console and file)",
+        "Check structured log events",
+        "Verify all warnings are actually non-critical"
+      ],
+      "test_commands": [
+        "dotnet run 2>&1 | grep -i 'WARNING'",
+        "tail -f ./src/TrueCommerce.Api/logs/api.log | grep -i 'WARNING'",
+        "dotnet test --no-build 2>&1 | grep -i 'WARNING'"
+      ],
+      "evidence_needed": [
+        "Log analysis showing zero WARNING level entries",
+        "Serilog output file from full test run",
+        "Report of any warnings found and explanations",
+        "Structured log analysis (JSON format)",
+        "Application startup logs showing no warnings"
+      ],
+      "pass_criteria": "Zero WARNING level log entries during normal operation and tests",
+      "status": "Pending",
+      "notes": "Serilog configured for console and file output; rolling daily logs; structured logging"
+    },
+    {
+      "id": 12,
+      "category": "Logging & Observability",
+      "item": "No errors in logs",
+      "description": "Verify application logs contain no error-level messages during normal operation (only in error test scenarios)",
+      "verification_methods": [
+        "Monitor application logs during normal test runs",
+        "Filter logs for ERROR level entries",
+        "Distinguish between expected errors (in error tests) and unexpected errors",
+        "Review exception details in logs",
+        "Verify error recovery and graceful degradation"
+      ],
+      "test_commands": [
+        "dotnet test --no-build 2>&1 | grep -i 'ERROR' | grep -v 'Testing error'",
+        "cat ./src/TrueCommerce.Api/logs/*.log | grep -i 'ERROR' | wc -l",
+        "dotnet test ./tests/TrueCommerce.Api.Tests/ -v detailed 2>&1 | tail -50"
+      ],
+      "evidence_needed": [
+        "Full application log from complete test run",
+        "Error analysis showing only expected errors (from error handling tests)",
+        "Count of ERROR level entries (target: 0 outside error tests)",
+        "Stack traces if any errors found",
+        "Structured log JSON showing error context",
+        "Serilog output file verification"
+      ],
+      "pass_criteria": "Zero ERROR level entries outside error handling tests; all errors logged with full context",
+      "status": "Pending",
+      "notes": "Serilog with rolling daily file sink; Console sink for real-time monitoring; Exception enrichers"
+    }
+  ],
+  "test_execution_summary": {
+    "total_items": 12,
+    "required_test_suites": [
+      "OperationalControllerIntegrationTests",
+      "ComprehensiveEndpointIntegrationTests",
+      "AdvancedEndpointTests",
+      "E2EWorkflowTests",
+      "ResolutionWorkflowTests",
+      "AnomalyResolutionE2ETests",
+      "ErrorClassifierTests",
+      "SeverityScorerTests",
+      "ResolutionTraceRepositoryTests",
+      "TriagedEventRepositoryTests",
+      "RetryPolicyTests",
+      "SyntheticEventPipelineE2ETests",
+      "ClassificationAccuracyTests",
+      "AgenticOrchestrationIntegrationTests",
+      "AzureFoundryAgentProviderTests"
+    ],
+    "minimum_test_count": 90,
+    "minimum_code_coverage": "85%"
+  },
+  "verification_workflow": {
+    "step_1_build": {
+      "description": "Build solution with strict compilation settings",
+      "command": "dotnet build --no-restore /p:TreatWarningsAsErrors=true",
+      "expected_result": "Build succeeded with 0 warnings, 0 errors"
+    },
+    "step_2_unit_tests": {
+      "description": "Run all unit tests",
+      "command": "dotnet test ./tests/TrueCommerce.Api.Tests/ -v detailed --filter 'Category=Unit'",
+      "expected_result": "All unit tests passed (50+ tests)"
+    },
+    "step_3_integration_tests": {
+      "description": "Run all integration tests",
+      "command": "dotnet test ./tests/TrueCommerce.Api.Tests/ -v detailed --filter 'Category=Integration'",
+      "expected_result": "All integration tests passed (40+ tests)"
+    },
+    "step_4_e2e_tests": {
+      "description": "Run end-to-end tests",
+      "command": "dotnet test ./tests/TrueCommerce.Api.Tests/E2E/ -v detailed",
+      "expected_result": "All E2E tests passed"
+    },
+    "step_5_log_analysis": {
+      "description": "Analyze logs for errors and warnings",
+      "command": "cat ./src/TrueCommerce.Api/logs/*.log | grep -E 'ERROR|WARNING' | wc -l",
+      "expected_result": "Zero or only expected errors in error handling tests"
+    },
+    "step_6_coverage_report": {
+      "description": "Generate code coverage report",
+      "command": "dotnet test ./tests/TrueCommerce.Api.Tests/ --collect:\"XPlat Code Coverage\" --results-directory coverage",
+      "expected_result": "Code coverage >= 85%"
+    },
+    "step_7_performance_baseline": {
+      "description": "Run performance tests with timing assertions",
+      "command": "dotnet test ./tests/TrueCommerce.Api.Tests/ -v detailed --filter 'Performance'",
+      "expected_result": "All performance tests passed (response times within SLA)"
+    },
+    "step_8_load_test": {
+      "description": "Run load test against running API",
+      "command": "wrk -t4 -c100 -d30s http://localhost:5000/health",
+      "expected_result": "No errors; p95 response time < 500ms"
+    },
+    "step_9_security_check": {
+      "description": "Verify no sensitive data in logs or responses",
+      "command": "grep -r 'password\\|token\\|secret\\|api.key' ./src/TrueCommerce.Api/logs/",
+      "expected_result": "No sensitive data found in logs"
+    },
+    "step_10_final_verification": {
+      "description": "Run full test suite with XML report",
+      "command": "dotnet test --no-build -v detailed --logger 'trx;LogFileName=test-results.trx'",
+      "expected_result": "All tests passed; test-results.trx shows 100% pass rate"
+    }
+  },
+  "evidence_collection": {
+    "required_artifacts": [
+      "Build output log",
+      "Test results XML (TRX file)",
+      "Code coverage report (LCOV or Cobertura format)",
+      "Application logs (from logs/ directory)",
+      "Performance test results",
+      "Load test results",
+      "Security scan results",
+      "Database schema validation report"
+    ],
+    "storage_location": "./docs/verification-evidence/",
+    "retention_period": "30 days minimum"
+  },
+  "sign_off": {
+    "qa_engineer": "Pending",
+    "code_reviewer": "Pending",
+    "team_lead": "Pending",
+    "verification_complete_date": "Pending"
+  }
+}

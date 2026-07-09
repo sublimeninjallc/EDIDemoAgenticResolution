@@ -1,0 +1,305 @@
+{
+  "timestamp": "2026-07-09T00:00:00Z",
+  "analysis_scope": "TrueCommerce API Logs (2026-07-08)",
+  "log_files_analyzed": [
+    "src/TrueCommerce.Api/bin/Debug/net10.0/logs/truecommerce-20260708.log",
+    "src/TrueCommerce.Api/bin/Debug/net10.0/logs/truecommerce-20260708_001.log",
+    "src/TrueCommerce.Api/bin/Debug/net10.0/logs/truecommerce-20260708_002.log"
+  ],
+  "summary": {
+    "total_issues_found": 7,
+    "critical": 4,
+    "high": 2,
+    "medium": 1,
+    "is_production_ready": false
+  },
+  "issues_by_severity": {
+    "critical": [
+      {
+        "id": "ERR-001",
+        "severity": "CRITICAL",
+        "category": "External Service Integration",
+        "title": "Azure OpenAI API 404 Resource Not Found",
+        "timestamp": "2026-07-08 08:16:58.395 -04:00",
+        "log_entry_verbatim": "[ERR] TrueCommerce.Api.Application.Classification.ErrorClassifierLLM: LLM classification failed, falling back to rule-based classification\nSystem.Net.Http.HttpRequestException: Response status code does not indicate success: 404 (Resource Not Found).",
+        "exception_type": "System.Net.Http.HttpRequestException",
+        "error_message": "Response status code does not indicate success: 404 (Resource Not Found)",
+        "affected_component": "TrueCommerce.Api.Application.Classification.ErrorClassifierLLM",
+        "affected_file": "ErrorClassifierLLM.cs:line 177",
+        "affected_method": "CallLlmAsync(String eventSummary)",
+        "root_cause_analysis": "The Azure OpenAI endpoint (https://AgenticEnvironment.services.ai.azure.com/openai/v1) is not responding or does not exist. Possible causes:\n1. Invalid or misconfigured Azure OpenAI endpoint URL\n2. Azure OpenAI service is not deployed or accessible\n3. Incorrect deployment name or region\n4. Network connectivity issue with Azure service",
+        "impact": "CRITICAL - Error classification cannot use LLM-based approach, forcing fallback to rule-based classification which may be less accurate. This affects anomaly detection quality and reliability.",
+        "affected_endpoint": "POST /events/triage",
+        "fallback_behavior": "System falls back to rule-based classification (may be less accurate)",
+        "http_status": "N/A (External service call failed before return)",
+        "duration_ms": "10000+ (timeout during LLM call)",
+        "recommendation": "1. Verify Azure OpenAI deployment exists and is accessible\n2. Check API endpoint configuration in settings\n3. Ensure network/firewall allows outbound connections to Azure OpenAI\n4. Test Azure OpenAI API connectivity independently\n5. Consider adding retry logic with exponential backoff\n6. Implement circuit breaker pattern for external service calls"
+      },
+      {
+        "id": "ERR-002",
+        "severity": "CRITICAL",
+        "category": "Database Connection",
+        "title": "SQL Server Connection Failed - Server Not Found/Accessible",
+        "timestamp": "2026-07-08 16:20:45.211 -04:00 (Multiple occurrences)",
+        "log_entry_verbatim": "[WRN] TrueCommerce.Api: Database migration could not be applied at startup.\nMicrosoft.Data.SqlClient.SqlException (0x80131904): A network-related or instance-specific error occurred while establishing a connection to SQL Server. The server was not found or was not accessible.",
+        "exception_type": "Microsoft.Data.SqlClient.SqlException",
+        "error_code": "0x80131904",
+        "sql_error_number": "-1",
+        "sql_error_state": "0",
+        "sql_error_class": "20",
+        "error_message": "A network-related or instance-specific error occurred while establishing a connection to SQL Server. The server was not found or was not accessible. Verify that the instance name is correct and that SQL Server is configured to allow remote connections. (provider: SQL Network Interfaces, error: 26 - Error Locating Server/Instance Specified)",
+        "affected_component": "Microsoft.EntityFrameworkCore.Infrastructure",
+        "affected_operation": "Database migration at application startup",
+        "affected_method": "Program.<Main>$(String[] args):line 375",
+        "root_cause_analysis": "The SQL Server instance specified in the connection string either:\n1. Does not exist or is not running\n2. Is not accessible due to network/firewall issues\n3. Has incorrect connection string parameters\n4. Service not listening on expected port/protocol\n5. SQL Server may be running in Docker but connection from host is not properly configured",
+        "impact": "CRITICAL - Application startup fails or continues without database access. Migrations cannot be applied. All database operations will fail.",
+        "occurrence_count": "Multiple - appears at 16:20:45, 16:29:56, 16:38:26, 16:42:49 UTC and 16:12:22, 16:17:27",
+        "http_status": "Application fails to start",
+        "recommendation": "1. Verify SQL Server is running and accessible\n2. Check connection string in appsettings.json/appsettings.{Environment}.json\n3. Verify server name, instance name, and credentials\n4. Ensure firewall allows connections to SQL Server port\n5. If using Docker: ensure container networking is properly configured\n6. Test connection using SQL Server Management Studio or sqlcmd\n7. Verify SQL Server is configured to allow remote connections\n8. Check SQL Server error logs for additional details"
+      },
+      {
+        "id": "ERR-003",
+        "severity": "CRITICAL",
+        "category": "Application State & Data Integrity",
+        "title": "Database Schema Mismatch - Invalid Object Name 'Anomalies'",
+        "timestamp": "2026-07-08 16:58:41.182 -04:00 (Multiple occurrences)",
+        "log_entry_verbatim": "[WRN] TrueCommerce.Api: Database migration could not be applied at startup.\nMicrosoft.Data.SqlClient.SqlException (0x80131904): Invalid object name 'Anomalies'.",
+        "exception_type": "Microsoft.Data.SqlClient.SqlException",
+        "error_code": "0x80131904",
+        "sql_error_number": "208",
+        "sql_error_state": "1",
+        "sql_error_class": "16",
+        "error_message": "Invalid object name 'Anomalies'",
+        "affected_component": "TrueCommerce.Api.Infrastructure.TrueCommerceDbContext",
+        "affected_operation": "Query execution during DbContext initialization",
+        "affected_method": "SeedData.Initialize(TrueCommerceDbContext dbContext):line 13",
+        "root_cause_analysis": "The 'Anomalies' database table does not exist. Causes:\n1. Database migrations have not been applied\n2. Migration scripts failed silently before creating 'Anomalies' table\n3. Invalid GUID data in seed data (System.FormatException: Guid string should only contain hexadecimal characters) is preventing migrations from completing\n4. Database schema is out of sync with EF Core model",
+        "impact": "CRITICAL - Application cannot initialize database context. All features depending on Anomalies table will fail at runtime. Seed data initialization fails.",
+        "occurrence_count": "Multiple - appears at 16:58:41.182, 16:59:34.143 UTC",
+        "related_issue": "ERR-004 (GUID parsing errors in seed data)",
+        "http_status": "Application fails to start",
+        "recommendation": "1. Apply missing database migrations: dotnet ef database update\n2. Review and fix seed data for invalid GUID format (ERR-004)\n3. Verify all migration files exist and are valid\n4. Check EF Core DbContext configuration\n5. Ensure database schema matches model definitions\n6. Review migration history in __EFMigrationsHistory table"
+      },
+      {
+        "id": "ERR-004",
+        "severity": "CRITICAL",
+        "category": "Data Integrity & Serialization",
+        "title": "GUID String Parsing Error in Seed Data",
+        "timestamp": "2026-07-08 16:58:08.559 -04:00 (Multiple occurrences)",
+        "log_entry_verbatim": "[WRN] TrueCommerce.Api: Database migration could not be applied at startup.\nSystem.FormatException: Guid string should only contain hexadecimal characters.",
+        "exception_type": "System.FormatException",
+        "error_message": "Guid string should only contain hexadecimal characters",
+        "affected_component": "TrueCommerce.Api.Infrastructure.SeedData",
+        "affected_operation": "Seed data initialization during migration",
+        "affected_method": "System.Guid.GuidResult.SetFailure(ParseFailure failureKind)",
+        "root_cause_analysis": "Seed data contains invalid GUID values that do not conform to hexadecimal format. Likely causes:\n1. Invalid GUID format in seed data JSON/SQL\n2. GUID values with invalid characters or structure\n3. Incorrect GUID parsing in data migration\n4. Seed data file contains corrupted or malformed GUID strings",
+        "impact": "CRITICAL - Database migrations fail completely. Application cannot initialize. Seed data cannot be loaded. Production data integrity at risk.",
+        "occurrence_count": "Multiple - appears at 16:58:08.559, 17:00:16.606, 17:00:50.051, 17:06:09.972 UTC",
+        "related_issues": ["ERR-003"],
+        "example_affected_data": "Seed data in TriagedEvents table with GUIDs like 'd3b9e97f-0df5-4c08-8a83-6cb42e3ae201'",
+        "http_status": "Application fails to start",
+        "recommendation": "1. Review SeedData.cs and identify all GUID fields\n2. Validate all GUID strings match format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\n3. Ensure GUIDs contain only hex characters (0-9, a-f, A-F)\n4. Use Guid.NewGuid() or Guid.Parse() with proper validation\n5. Run migrations step-by-step to identify exact failing GUID\n6. Consider removing problematic seed data entries\n7. Add GUID validation in migration code"
+      }
+    ],
+    "high": [
+      {
+        "id": "ERR-005",
+        "severity": "HIGH",
+        "category": "Request Handling & Error Management",
+        "title": "Unhandled Exception - Anomaly Not Found in Database",
+        "timestamp": "2026-07-08 08:17:08.488 -04:00",
+        "log_entry_verbatim": "[ERR] Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddleware: An unhandled exception has occurred while executing the request.\nSystem.InvalidOperationException: Anomaly 'dd5d2b73-3463-4537-a610-fb2a81653d3a' was not found in the database.",
+        "exception_type": "System.InvalidOperationException",
+        "error_message": "Anomaly 'dd5d2b73-3463-4537-a610-fb2a81653d3a' was not found in the database",
+        "affected_endpoint": "POST /anomalies/resolve",
+        "affected_controller": "OperationalController",
+        "affected_method": "ResolveAnomaly(AnomalyResolutionRequest request)",
+        "affected_service": "AnomalyResolutionService.ResolveAsync()",
+        "affected_file": "AnomalyResolutionService.cs:line 21",
+        "http_status": "500 Internal Server Error",
+        "request_details": {
+          "method": "POST",
+          "endpoint": "http://localhost:5097/anomalies/resolve",
+          "content_type": "application/json",
+          "content_length": "371 bytes"
+        },
+        "response_time_ms": "164.3722",
+        "root_cause_analysis": "Client attempted to resolve an anomaly with ID 'dd5d2b73-3463-4537-a610-fb2a81653d3a' that does not exist in the Anomalies table. This indicates:\n1. Race condition: anomaly was deleted between query and resolution\n2. Incorrect anomaly ID provided by client\n3. Anomaly belongs to different partner/context\n4. Database query returned null but code didn't check for null",
+        "impact": "HIGH - API endpoint returns 500 error instead of proper 404 Not Found response. Users receive error page instead of structured error response. Poor error handling and user experience.",
+        "stack_trace_summary": "Exception thrown in AnomalyResolutionService.ResolveAsync() at line 21, propagated through controller action without try-catch",
+        "recommendation": "1. Add null check after database query in AnomalyResolutionService\n2. Return proper 404 Not Found status code when anomaly not found\n3. Add input validation for anomaly ID format\n4. Implement global exception handling middleware to catch InvalidOperationException\n5. Return structured error response with error code and message\n6. Add logging for 404 scenarios to track anomaly resolution failures\n7. Consider transaction handling for race conditions"
+      },
+      {
+        "id": "ERR-006",
+        "severity": "HIGH",
+        "category": "Infrastructure & Port Binding",
+        "title": "Port Already in Use - Address Binding Failed",
+        "timestamp": "2026-07-08 16:20:45.313 -04:00",
+        "log_entry_verbatim": "[ERR] Microsoft.Extensions.Hosting.Internal.Host: Hosting failed to start\nSystem.IO.IOException: Failed to bind to address http://127.0.0.1:5000: address already in use. ---> Microsoft.AspNetCore.Connections.AddressInUseException: Only one usage of each socket address (protocol/network address/port) is normally permitted. ---> System.Net.Sockets.SocketException (10048): Only one usage of each socket address (protocol/network address/port) is normally permitted.",
+        "exception_type": "System.IO.IOException (nested with AddressInUseException and SocketException)",
+        "socket_error_code": "10048",
+        "error_message": "Only one usage of each socket address (protocol/network address/port) is normally permitted",
+        "affected_component": "Kestrel Server",
+        "affected_operation": "HTTP server startup and port binding",
+        "attempted_binding": "http://127.0.0.1:5000",
+        "root_cause_analysis": "Another application or process is already listening on port 5000. Causes:\n1. Previous instance of API still running\n2. Different service bound to same port\n3. Port in TIME_WAIT state from previous connection\n4. Multiple API instances started simultaneously",
+        "impact": "HIGH - Application fails to start. Service unavailable. Requires manual intervention to free port or change configuration.",
+        "occurrence_context": "Occurred during multiple startup attempts within minutes (several consecutive failures)",
+        "resolution_attempts": "Application falls back to port 5097 after failure",
+        "recommendation": "1. Identify process using port 5000: netstat -ano | findstr :5000 (Windows) or lsof -i :5000 (Linux)\n2. Kill/stop the conflicting process\n3. Wait 60+ seconds for TIME_WAIT state to clear\n4. Configure alternative port in launchSettings.json or environment\n5. Implement startup port retry logic with exponential backoff\n6. Consider using port 0 (dynamic port assignment) for development\n7. Add health check to verify port is ready before starting service"
+      }
+    ],
+    "medium": [
+      {
+        "id": "ERR-007",
+        "severity": "MEDIUM",
+        "category": "External Service Resilience",
+        "title": "LLM Classification Service Fallback Activated",
+        "timestamp": "2026-07-08 08:16:58.395 -04:00",
+        "log_entry_verbatim": "[ERR] TrueCommerce.Api.Application.Classification.ErrorClassifierLLM: LLM classification failed, falling back to rule-based classification",
+        "classification_service": "ErrorClassifierLLM",
+        "primary_method": "LLM-based (Azure OpenAI)",
+        "fallback_method": "Rule-based classification",
+        "root_cause": "Azure OpenAI API 404 error (see ERR-001)",
+        "impact": "MEDIUM - Error classification quality may be reduced. Rule-based approach is less sophisticated than LLM-based classification. Anomaly severity and category accuracy may suffer.",
+        "business_impact": "Reduced accuracy in automated error categorization and severity assessment. May lead to incorrect routing or prioritization of issues.",
+        "context": "Triggered during POST /events/triage request processing",
+        "processing_time": "~10 seconds (LLM timeout before fallback)",
+        "recommendation": "1. Fix Azure OpenAI connectivity (see ERR-001)\n2. Implement caching for frequent classification patterns\n3. Add circuit breaker to fail faster on repeated Azure OpenAI failures\n4. Monitor LLM fallback rate - alert if >5% requests use fallback\n5. Consider using multiple LLM providers for redundancy\n6. Improve rule-based classification algorithm as interim measure"
+      }
+    ]
+  },
+  "error_patterns": {
+    "database_connectivity": {
+      "count": 6,
+      "error_code": "-1",
+      "sql_error_number": "-1",
+      "description": "Repeated SQL Server connection failures across multiple startup attempts",
+      "first_occurrence": "2026-07-08 16:20:45.211 -04:00",
+      "last_occurrence": "2026-07-08 17:06:09.972 -04:00",
+      "impact": "Application startup completely blocked when database unavailable"
+    },
+    "invalid_guid_format": {
+      "count": 4,
+      "error_type": "System.FormatException",
+      "description": "Seed data contains improperly formatted GUID strings",
+      "occurrence_times": ["16:58:08.559", "17:00:16.606", "17:00:50.051", "17:06:09.972"],
+      "impact": "Database migrations fail, preventing application initialization"
+    },
+    "missing_database_objects": {
+      "count": 8,
+      "error_number": "208",
+      "description": "Invalid object name 'Anomalies' - table referenced but does not exist",
+      "likely_cause": "Incomplete migration or failed schema creation"
+    }
+  },
+  "performance_observations": {
+    "slow_operations": [
+      {
+        "operation": "LLM classification via Azure OpenAI",
+        "duration_ms": "~10000",
+        "status": "TIMEOUT",
+        "impact": "Blocks triage operation, forces rule-based fallback"
+      },
+      {
+        "operation": "GET /operational/partners",
+        "duration_ms": "23.33",
+        "status": "OK",
+        "assessment": "Acceptable"
+      },
+      {
+        "operation": "POST /events/triage",
+        "duration_ms": "10395.42",
+        "status": "OK",
+        "note": "Dominated by LLM call timeout"
+      },
+      {
+        "operation": "POST /anomalies/resolve",
+        "duration_ms": "164.37",
+        "status": "ERROR (500)",
+        "assessment": "Failed with exception"
+      }
+    ]
+  },
+  "configuration_issues": [
+    {
+      "issue": "Azure OpenAI Endpoint Configuration",
+      "current_value": "https://AgenticEnvironment.services.ai.azure.com/openai/v1",
+      "status": "INVALID/UNREACHABLE",
+      "severity": "CRITICAL",
+      "recommendation": "Verify endpoint URL matches deployed Azure OpenAI service"
+    },
+    {
+      "issue": "Database Connection String",
+      "status": "UNRESOLVABLE",
+      "severity": "CRITICAL",
+      "recommendation": "Verify SQL Server instance is running and accessible"
+    },
+    {
+      "issue": "Seed Data GUID Format",
+      "status": "INVALID",
+      "severity": "CRITICAL",
+      "recommendation": "Fix GUID format in SeedData.cs"
+    }
+  ],
+  "recommendations_by_priority": {
+    "immediate": [
+      "1. Fix Azure OpenAI endpoint configuration or deployment",
+      "2. Verify SQL Server is running and accessible",
+      "3. Fix invalid GUID format in seed data",
+      "4. Apply missing database migrations"
+    ],
+    "short_term": [
+      "1. Implement proper error handling with specific HTTP status codes (404 vs 500)",
+      "2. Add null checks in AnomalyResolutionService",
+      "3. Implement global exception handling middleware",
+      "4. Add circuit breaker for Azure OpenAI calls",
+      "5. Implement retry logic for transient failures"
+    ],
+    "long_term": [
+      "1. Add comprehensive error logging and monitoring",
+      "2. Implement health checks for external services",
+      "3. Add integration tests for database operations",
+      "4. Implement request/response logging for debugging",
+      "5. Set up alerts for specific error patterns",
+      "6. Review and improve exception handling across all services"
+    ]
+  },
+  "affected_endpoints": [
+    {
+      "endpoint": "POST /events/triage",
+      "status": "DEGRADED",
+      "issues": ["Azure OpenAI 404 (fallback active)"],
+      "http_status": "200 OK (but with fallback)"
+    },
+    {
+      "endpoint": "POST /anomalies/resolve",
+      "status": "BROKEN",
+      "issues": ["Unhandled exception -> 500 error"],
+      "http_status": "500 Internal Server Error"
+    },
+    {
+      "endpoint": "Any requiring database access",
+      "status": "UNAVAILABLE",
+      "issues": ["Database connection failures", "Missing schema objects"],
+      "http_status": "Application startup blocked"
+    }
+  ],
+  "risk_assessment": {
+    "data_loss_risk": "HIGH - Incomplete migrations and GUID errors risk data corruption",
+    "availability_risk": "CRITICAL - Multiple startup failures prevent service availability",
+    "security_risk": "MEDIUM - Unhandled exceptions expose stack traces (development mode)",
+    "performance_risk": "HIGH - External service timeouts block requests for 10+ seconds",
+    "data_integrity_risk": "CRITICAL - Invalid seed data and missing schema validation"
+  },
+  "production_readiness": "NOT READY",
+  "reasons_not_production_ready": [
+    "Critical database connectivity issues prevent application startup",
+    "Unhandled exceptions return 500 errors instead of proper error responses",
+    "External service dependency (Azure OpenAI) is not accessible",
+    "Data integrity issues in seed data prevent proper initialization",
+    "Missing error handling middleware",
+    "No circuit breaker or retry logic for external services",
+    "Port binding failures without automatic recovery"
+  ]
+}

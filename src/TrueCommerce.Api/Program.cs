@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Microsoft.OpenApi.Models;
 using Serilog;
 using Serilog.Formatting.Compact;
+using Swashbuckle.AspNetCore.SwaggerGen;
 using TrueCommerce.Api.Application;
 using TrueCommerce.Api.Application.Agents;
 using TrueCommerce.Api.Application.Broadcasting;
@@ -25,6 +27,28 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.PropertyNamingPolicy = null;
     options.JsonSerializerOptions.DictionaryKeyPolicy = null;
+});
+
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "TrueCommerce Agentic Resolution API",
+        Version = "1.0.0",
+        Description = "Event triage, agentic resolution, and operational orchestration platform for B2B integration anomalies",
+        Contact = new OpenApiContact
+        {
+            Name = "TrueCommerce Development",
+            Email = "gustavo.quintero.contact@gmail.com"
+        }
+    });
+
+    var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = System.IO.Path.Combine(AppContext.BaseDirectory, xmlFile);
+    if (System.IO.File.Exists(xmlPath))
+    {
+        options.IncludeXmlComments(xmlPath);
+    }
 });
 builder.Services.AddCors(options =>
 {
@@ -336,34 +360,22 @@ if (app.Environment.IsDevelopment())
         return Results.Content(spec, "application/json");
     }).ExcludeFromDescription();
 
-    app.MapGet("/swagger", () => Results.Content("""
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>TrueCommerce.Api Swagger</title>
-    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
-    <style>
-      body { margin: 0; background: #f4f6f8; }
-      #swagger-ui { max-width: 1400px; margin: 0 auto; }
-    </style>
-  </head>
-  <body>
-    <div id="swagger-ui"></div>
-    <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
-    <script>
-      window.ui = SwaggerUIBundle({
-        url: '/openapi/v1.json',
-        dom_id: '#swagger-ui',
-        deepLinking: true,
-        presets: [SwaggerUIBundle.presets.apis],
-        layout: 'BaseLayout'
-      });
-    </script>
-  </body>
-</html>
-""", "text/html")).ExcludeFromDescription();
+}
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger(options =>
+    {
+        options.RouteTemplate = "swagger/{documentName}/swagger.json";
+    });
+
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "TrueCommerce API v1.0");
+        options.RoutePrefix = "swagger";
+        options.DocExpansion(Swashbuckle.AspNetCore.SwaggerUI.DocExpansion.List);
+        options.DefaultModelsExpandDepth(2);
+    });
 }
 
 app.UseCors("Web");

@@ -48,7 +48,7 @@ public sealed class CanonicalEvent : AuditedEntity
 
 public sealed class TriagedEvent : AuditedEntity
 {
-    public Guid CanonicalEventId { get; set; }
+    public Guid? CanonicalEventId { get; set; }
     public Guid PartnerId { get; set; }
     public string CorrelationId { get; set; } = string.Empty;
     public string ErrorCategory { get; set; } = string.Empty;

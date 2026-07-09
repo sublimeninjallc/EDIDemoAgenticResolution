@@ -1,0 +1,3529 @@
+[
+  {
+    "Name": "Health Check",
+    "Endpoint": "/health",
+    "Method": "GET",
+    "Description": "API health status",
+    "StatusCode": 200,
+    "Status": "PASS",
+    "ResponseTime": 147,
+    "ResponseSize": 49,
+    "ErrorMessage": null,
+    "Response": {
+      "Status": "Healthy",
+      "Service": "TrueCommerce.Api"
+    },
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Get Partners",
+    "Endpoint": "/operational/partners",
+    "Method": "GET",
+    "Description": "List all partners",
+    "StatusCode": 200,
+    "Status": "PASS",
+    "ResponseTime": 29,
+    "ResponseSize": 455,
+    "ErrorMessage": null,
+    "Response": [
+      {
+        "Id": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "PartnerCode": "WMT",
+        "PartnerName": "Walmart",
+        "PartnerTier": "Tier1",
+        "SourceSystem": "EDI",
+        "IsActive": true,
+        "ExpectedCadence": "Daily",
+        "LastSuccessfulSyncUtc": "2026-07-06T09:00:00-04:00"
+      },
+      {
+        "Id": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "PartnerCode": "AMZ",
+        "PartnerName": "Amazon",
+        "PartnerTier": "Tier2",
+        "SourceSystem": "API",
+        "IsActive": true,
+        "ExpectedCadence": "Hourly",
+        "LastSuccessfulSyncUtc": "2026-07-07T09:30:00-04:00"
+      }
+    ],
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Get Anomalies",
+    "Endpoint": "/operational/anomalies",
+    "Method": "GET",
+    "Description": "List all anomalies",
+    "StatusCode": 200,
+    "Status": "PASS",
+    "ResponseTime": 27,
+    "ResponseSize": 3406,
+    "ErrorMessage": null,
+    "Response": [
+      {
+        "Id": "9a9ec21d-335d-4840-a16c-006f41803d9d",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "Title": "MissingAcknowledgement - Walmart",
+        "Status": "Open",
+        "Severity": 5,
+        "DetectedAtUtc": "2026-07-09T06:08:03.4456066-04:00",
+        "Summary": "LLM recommends: Verify partner acknowledgement timing and retry sync."
+      },
+      {
+        "Id": "b03d4b99-c771-4843-baf5-035ecefd9882",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "Title": "Unknown - Amazon",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:06:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "815d0f04-c52f-4546-a746-3043087bda5b",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "Title": "MissingAcknowledgement - Amazon",
+        "Status": "Open",
+        "Severity": 5,
+        "DetectedAtUtc": "2026-07-09T06:15:03.4456066-04:00",
+        "Summary": "LLM recommends: Verify partner acknowledgement timing and retry sync."
+      },
+      {
+        "Id": "a06652ef-c4d8-4f19-9b9f-365e327dc5d1",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "Title": "MissingAcknowledgement - Walmart",
+        "Status": "Open",
+        "Severity": 5,
+        "DetectedAtUtc": "2026-07-09T05:46:03.4456066-04:00",
+        "Summary": "LLM recommends: Verify partner acknowledgement timing and retry sync."
+      },
+      {
+        "Id": "0a51d806-f224-4dd7-b79f-3d21d4293eff",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "Title": "Unknown - Amazon",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:28:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "6f925cf9-a378-414a-bfaf-512bda4576ed",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "Title": "Unknown - Walmart",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:11:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "51b3ca92-ba94-4009-b4f3-6149f830e7ca",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "Title": "Unknown - Amazon",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:31:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "2e3b4fbc-e6b4-429b-b949-df3514db27a7",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "Title": "Unknown - Amazon",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:37:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "7a8e6756-4e8c-429f-8c4a-e9693417584c",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "Title": "Unknown - Amazon",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:20:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "1ea9d118-aac8-4d08-ab4e-eda7ca3b2550",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "Title": "Unknown - Walmart",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T05:46:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "b54604f5-fb75-4340-986a-f34988a863be",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "Title": "Unknown - Walmart",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:24:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "a185072d-1144-4b4e-91a8-f7583cbaaec3",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "Title": "Unknown - Walmart",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:23:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      }
+    ],
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Get Anomalies (Filtered)",
+    "Endpoint": "/operational/anomalies?status=open",
+    "Method": "GET",
+    "Description": "List anomalies with status filter",
+    "StatusCode": 200,
+    "Status": "PASS",
+    "ResponseTime": 27,
+    "ResponseSize": 3406,
+    "ErrorMessage": null,
+    "Response": [
+      {
+        "Id": "9a9ec21d-335d-4840-a16c-006f41803d9d",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "Title": "MissingAcknowledgement - Walmart",
+        "Status": "Open",
+        "Severity": 5,
+        "DetectedAtUtc": "2026-07-09T06:08:03.4456066-04:00",
+        "Summary": "LLM recommends: Verify partner acknowledgement timing and retry sync."
+      },
+      {
+        "Id": "b03d4b99-c771-4843-baf5-035ecefd9882",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "Title": "Unknown - Amazon",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:06:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "815d0f04-c52f-4546-a746-3043087bda5b",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "Title": "MissingAcknowledgement - Amazon",
+        "Status": "Open",
+        "Severity": 5,
+        "DetectedAtUtc": "2026-07-09T06:15:03.4456066-04:00",
+        "Summary": "LLM recommends: Verify partner acknowledgement timing and retry sync."
+      },
+      {
+        "Id": "a06652ef-c4d8-4f19-9b9f-365e327dc5d1",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "Title": "MissingAcknowledgement - Walmart",
+        "Status": "Open",
+        "Severity": 5,
+        "DetectedAtUtc": "2026-07-09T05:46:03.4456066-04:00",
+        "Summary": "LLM recommends: Verify partner acknowledgement timing and retry sync."
+      },
+      {
+        "Id": "0a51d806-f224-4dd7-b79f-3d21d4293eff",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "Title": "Unknown - Amazon",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:28:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "6f925cf9-a378-414a-bfaf-512bda4576ed",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "Title": "Unknown - Walmart",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:11:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "51b3ca92-ba94-4009-b4f3-6149f830e7ca",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "Title": "Unknown - Amazon",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:31:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "2e3b4fbc-e6b4-429b-b949-df3514db27a7",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "Title": "Unknown - Amazon",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:37:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "7a8e6756-4e8c-429f-8c4a-e9693417584c",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "Title": "Unknown - Amazon",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:20:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "1ea9d118-aac8-4d08-ab4e-eda7ca3b2550",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "Title": "Unknown - Walmart",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T05:46:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "b54604f5-fb75-4340-986a-f34988a863be",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "Title": "Unknown - Walmart",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:24:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      },
+      {
+        "Id": "a185072d-1144-4b4e-91a8-f7583cbaaec3",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "Title": "Unknown - Walmart",
+        "Status": "Open",
+        "Severity": 3,
+        "DetectedAtUtc": "2026-07-09T06:23:03.4456066-04:00",
+        "Summary": "LLM recommends: Standard operational review and monitoring."
+      }
+    ],
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Get Events",
+    "Endpoint": "/operational/events",
+    "Method": "GET",
+    "Description": "List all events",
+    "StatusCode": 200,
+    "Status": "PASS",
+    "ResponseTime": 34,
+    "ResponseSize": 7261,
+    "ErrorMessage": null,
+    "Response": [
+      {
+        "Id": "24c5768b-af53-43bc-909a-06721cdec68d",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "d2d184259ed24e01",
+        "SourceSystem": "EDI Gateway",
+        "SourceFormat": "JSON",
+        "EventType": "InventorySync",
+        "ExternalReference": "REF-07EF8932",
+        "ObservedAtUtc": "2026-07-09T06:01:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:24:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP1001\",\r\n  \"inventory\": [\r\n    {\"sku\": \"SKU123\", \"quantity\": 972}\r\n  ],\r\n  \"timestamp\": \"2026-07-09T10:43:03.4456686+00:00\"\r\n}",
+        "NormalizedSummary": "InventorySync",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "5a6fafdd-bfcf-4f0a-8916-0f9acb1732cb",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "e9f7aea4ebe8495d",
+        "SourceSystem": "EDI Gateway",
+        "SourceFormat": "JSON",
+        "EventType": "EDIAcknowledgement",
+        "ExternalReference": "REF-6892B440",
+        "ObservedAtUtc": "2026-07-09T04:56:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T05:46:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP1001\",\r\n  \"controlNumber\": \"1519723\",\r\n  \"functionalGroup\": \"SH\",\r\n  \"status\": \"Accepted\"\r\n}",
+        "NormalizedSummary": "EDIAcknowledgement",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "549ff917-1e68-4206-954c-3729dff0e789",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "46587a4f7ae94567",
+        "SourceSystem": "ERP Connector",
+        "SourceFormat": "JSON",
+        "EventType": "InvoicePayment",
+        "ExternalReference": "REF-028FFAEF",
+        "ObservedAtUtc": "2026-07-09T05:55:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:28:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP2002\",\r\n  \"invoiceNumber\": \"INV-59301\",\r\n  \"amount\": 85510,\r\n  \"dueDate\": \"2026-08-08T10:43:03.4456640+00:00\"\r\n}",
+        "NormalizedSummary": "InvoicePayment",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "14be8e91-f45d-47ed-aa51-3b535202cf74",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "4f68d0c5837d4379",
+        "SourceSystem": "ERP Connector",
+        "SourceFormat": "JSON",
+        "EventType": "EDIAcknowledgement",
+        "ExternalReference": "REF-FFCD99C2",
+        "ObservedAtUtc": "2026-07-09T05:36:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:15:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP2002\",\r\n  \"controlNumber\": \"3163975\",\r\n  \"functionalGroup\": \"PO\",\r\n  \"status\": \"Accepted\"\r\n}",
+        "NormalizedSummary": "EDIAcknowledgement",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "ddc80931-e45c-46c8-aedf-3d8303dbaa57",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "7435ef6f6fe2472b",
+        "SourceSystem": "ERP Connector",
+        "SourceFormat": "JSON",
+        "EventType": "InventorySync",
+        "ExternalReference": "REF-C4942224",
+        "ObservedAtUtc": "2026-07-09T04:50:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:20:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP2002\",\r\n  \"inventory\": [\r\n    {\"sku\": \"SKU123\", \"quantity\": 359}\r\n  ],\r\n  \"timestamp\": \"2026-07-09T10:43:03.4456402+00:00\"\r\n}",
+        "NormalizedSummary": "InventorySync",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "f0252e9e-096c-4b92-b1f3-888e069a1706",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "4f9edbdf6abf49dc",
+        "SourceSystem": "EDI Gateway",
+        "SourceFormat": "JSON",
+        "EventType": "PurchaseOrder",
+        "ExternalReference": "REF-7D36A68B",
+        "ObservedAtUtc": "2026-07-09T04:49:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:23:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP1001\",\r\n  \"poNumber\": \"PO-81852\",\r\n  \"orderDate\": \"2026-07-09T10:43:03.4456431+00:00\",\r\n  \"items\": 3\r\n}",
+        "NormalizedSummary": "PurchaseOrder",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "85c39362-e0df-4b63-a973-9fc03a619c20",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "9c640a8fcdbf4a58",
+        "SourceSystem": "ERP Connector",
+        "SourceFormat": "JSON",
+        "EventType": "InvoicePayment",
+        "ExternalReference": "REF-465497C8",
+        "ObservedAtUtc": "2026-07-09T04:58:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:06:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP2002\",\r\n  \"invoiceNumber\": \"INV-94434\",\r\n  \"amount\": 75049,\r\n  \"dueDate\": \"2026-08-08T10:43:03.4456461+00:00\"\r\n}",
+        "NormalizedSummary": "InvoicePayment",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "c26c13c3-35a6-4f10-8cde-a65f157190d1",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "77b8a3cc63a4415e",
+        "SourceSystem": "EDI Gateway",
+        "SourceFormat": "JSON",
+        "EventType": "ShipmentNotification",
+        "ExternalReference": "REF-38C2475B",
+        "ObservedAtUtc": "2026-07-09T05:28:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:11:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP1001\",\r\n  \"shipmentId\": \"SHIP-27985\",\r\n  \"carrier\": \"DHL\",\r\n  \"estimatedDelivery\": \"2026-07-15T10:43:03.4456342+00:00\"\r\n}",
+        "NormalizedSummary": "ShipmentNotification",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "6a01b062-edba-43bc-b6b4-cf52b1f5699e",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "d8f0241662124b9b",
+        "SourceSystem": "ERP Connector",
+        "SourceFormat": "JSON",
+        "EventType": "InvoicePayment",
+        "ExternalReference": "REF-23F2B093",
+        "ObservedAtUtc": "2026-07-09T05:05:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:31:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP2002\",\r\n  \"invoiceNumber\": \"INV-55496\",\r\n  \"amount\": 96710,\r\n  \"dueDate\": \"2026-08-08T10:43:03.4456535+00:00\"\r\n}",
+        "NormalizedSummary": "InvoicePayment",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "176d795f-f707-48fd-8fa2-d61cc7e87fc0",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "3f02b062de154788",
+        "SourceSystem": "EDI Gateway",
+        "SourceFormat": "JSON",
+        "EventType": "EDIAcknowledgement",
+        "ExternalReference": "REF-C85D9675",
+        "ObservedAtUtc": "2026-07-09T04:46:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:08:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP1001\",\r\n  \"controlNumber\": \"2386981\",\r\n  \"functionalGroup\": \"PO\",\r\n  \"status\": \"Accepted\"\r\n}",
+        "NormalizedSummary": "EDIAcknowledgement",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "1532cf6b-df76-4639-aa72-e65ccfb10b5d",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "1b3f9827103242aa",
+        "SourceSystem": "ERP Connector",
+        "SourceFormat": "JSON",
+        "EventType": "ShipmentNotification",
+        "ExternalReference": "REF-A3490C9B",
+        "ObservedAtUtc": "2026-07-09T05:25:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:37:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP2002\",\r\n  \"shipmentId\": \"SHIP-40646\",\r\n  \"carrier\": \"FedEx\",\r\n  \"estimatedDelivery\": \"2026-07-11T10:43:03.4456586+00:00\"\r\n}",
+        "NormalizedSummary": "ShipmentNotification",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "67a5f0f3-7041-46a6-9056-ee70bd162bea",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "a6be160b63b04ccd",
+        "SourceSystem": "EDI Gateway",
+        "SourceFormat": "JSON",
+        "EventType": "ShipmentNotification",
+        "ExternalReference": "REF-222D21AA",
+        "ObservedAtUtc": "2026-07-09T05:16:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T05:46:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP1001\",\r\n  \"shipmentId\": \"SHIP-27969\",\r\n  \"carrier\": \"UPS\",\r\n  \"estimatedDelivery\": \"2026-07-14T10:43:03.4456615+00:00\"\r\n}",
+        "NormalizedSummary": "ShipmentNotification",
+        "Severity": 0,
+        "Classification": "Triaged"
+      }
+    ],
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Get Events (Paginated)",
+    "Endpoint": "/operational/events?skip=0&take=10",
+    "Method": "GET",
+    "Description": "List events with pagination",
+    "StatusCode": 200,
+    "Status": "PASS",
+    "ResponseTime": 33,
+    "ResponseSize": 7261,
+    "ErrorMessage": null,
+    "Response": [
+      {
+        "Id": "24c5768b-af53-43bc-909a-06721cdec68d",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "d2d184259ed24e01",
+        "SourceSystem": "EDI Gateway",
+        "SourceFormat": "JSON",
+        "EventType": "InventorySync",
+        "ExternalReference": "REF-07EF8932",
+        "ObservedAtUtc": "2026-07-09T06:01:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:24:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP1001\",\r\n  \"inventory\": [\r\n    {\"sku\": \"SKU123\", \"quantity\": 972}\r\n  ],\r\n  \"timestamp\": \"2026-07-09T10:43:03.4456686+00:00\"\r\n}",
+        "NormalizedSummary": "InventorySync",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "5a6fafdd-bfcf-4f0a-8916-0f9acb1732cb",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "e9f7aea4ebe8495d",
+        "SourceSystem": "EDI Gateway",
+        "SourceFormat": "JSON",
+        "EventType": "EDIAcknowledgement",
+        "ExternalReference": "REF-6892B440",
+        "ObservedAtUtc": "2026-07-09T04:56:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T05:46:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP1001\",\r\n  \"controlNumber\": \"1519723\",\r\n  \"functionalGroup\": \"SH\",\r\n  \"status\": \"Accepted\"\r\n}",
+        "NormalizedSummary": "EDIAcknowledgement",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "549ff917-1e68-4206-954c-3729dff0e789",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "46587a4f7ae94567",
+        "SourceSystem": "ERP Connector",
+        "SourceFormat": "JSON",
+        "EventType": "InvoicePayment",
+        "ExternalReference": "REF-028FFAEF",
+        "ObservedAtUtc": "2026-07-09T05:55:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:28:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP2002\",\r\n  \"invoiceNumber\": \"INV-59301\",\r\n  \"amount\": 85510,\r\n  \"dueDate\": \"2026-08-08T10:43:03.4456640+00:00\"\r\n}",
+        "NormalizedSummary": "InvoicePayment",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "14be8e91-f45d-47ed-aa51-3b535202cf74",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "4f68d0c5837d4379",
+        "SourceSystem": "ERP Connector",
+        "SourceFormat": "JSON",
+        "EventType": "EDIAcknowledgement",
+        "ExternalReference": "REF-FFCD99C2",
+        "ObservedAtUtc": "2026-07-09T05:36:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:15:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP2002\",\r\n  \"controlNumber\": \"3163975\",\r\n  \"functionalGroup\": \"PO\",\r\n  \"status\": \"Accepted\"\r\n}",
+        "NormalizedSummary": "EDIAcknowledgement",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "ddc80931-e45c-46c8-aedf-3d8303dbaa57",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "7435ef6f6fe2472b",
+        "SourceSystem": "ERP Connector",
+        "SourceFormat": "JSON",
+        "EventType": "InventorySync",
+        "ExternalReference": "REF-C4942224",
+        "ObservedAtUtc": "2026-07-09T04:50:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:20:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP2002\",\r\n  \"inventory\": [\r\n    {\"sku\": \"SKU123\", \"quantity\": 359}\r\n  ],\r\n  \"timestamp\": \"2026-07-09T10:43:03.4456402+00:00\"\r\n}",
+        "NormalizedSummary": "InventorySync",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "f0252e9e-096c-4b92-b1f3-888e069a1706",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "4f9edbdf6abf49dc",
+        "SourceSystem": "EDI Gateway",
+        "SourceFormat": "JSON",
+        "EventType": "PurchaseOrder",
+        "ExternalReference": "REF-7D36A68B",
+        "ObservedAtUtc": "2026-07-09T04:49:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:23:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP1001\",\r\n  \"poNumber\": \"PO-81852\",\r\n  \"orderDate\": \"2026-07-09T10:43:03.4456431+00:00\",\r\n  \"items\": 3\r\n}",
+        "NormalizedSummary": "PurchaseOrder",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "85c39362-e0df-4b63-a973-9fc03a619c20",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "9c640a8fcdbf4a58",
+        "SourceSystem": "ERP Connector",
+        "SourceFormat": "JSON",
+        "EventType": "InvoicePayment",
+        "ExternalReference": "REF-465497C8",
+        "ObservedAtUtc": "2026-07-09T04:58:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:06:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP2002\",\r\n  \"invoiceNumber\": \"INV-94434\",\r\n  \"amount\": 75049,\r\n  \"dueDate\": \"2026-08-08T10:43:03.4456461+00:00\"\r\n}",
+        "NormalizedSummary": "InvoicePayment",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "c26c13c3-35a6-4f10-8cde-a65f157190d1",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "77b8a3cc63a4415e",
+        "SourceSystem": "EDI Gateway",
+        "SourceFormat": "JSON",
+        "EventType": "ShipmentNotification",
+        "ExternalReference": "REF-38C2475B",
+        "ObservedAtUtc": "2026-07-09T05:28:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:11:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP1001\",\r\n  \"shipmentId\": \"SHIP-27985\",\r\n  \"carrier\": \"DHL\",\r\n  \"estimatedDelivery\": \"2026-07-15T10:43:03.4456342+00:00\"\r\n}",
+        "NormalizedSummary": "ShipmentNotification",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "6a01b062-edba-43bc-b6b4-cf52b1f5699e",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "d8f0241662124b9b",
+        "SourceSystem": "ERP Connector",
+        "SourceFormat": "JSON",
+        "EventType": "InvoicePayment",
+        "ExternalReference": "REF-23F2B093",
+        "ObservedAtUtc": "2026-07-09T05:05:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:31:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP2002\",\r\n  \"invoiceNumber\": \"INV-55496\",\r\n  \"amount\": 96710,\r\n  \"dueDate\": \"2026-08-08T10:43:03.4456535+00:00\"\r\n}",
+        "NormalizedSummary": "InvoicePayment",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "176d795f-f707-48fd-8fa2-d61cc7e87fc0",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "3f02b062de154788",
+        "SourceSystem": "EDI Gateway",
+        "SourceFormat": "JSON",
+        "EventType": "EDIAcknowledgement",
+        "ExternalReference": "REF-C85D9675",
+        "ObservedAtUtc": "2026-07-09T04:46:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:08:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP1001\",\r\n  \"controlNumber\": \"2386981\",\r\n  \"functionalGroup\": \"PO\",\r\n  \"status\": \"Accepted\"\r\n}",
+        "NormalizedSummary": "EDIAcknowledgement",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "1532cf6b-df76-4639-aa72-e65ccfb10b5d",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "1b3f9827103242aa",
+        "SourceSystem": "ERP Connector",
+        "SourceFormat": "JSON",
+        "EventType": "ShipmentNotification",
+        "ExternalReference": "REF-A3490C9B",
+        "ObservedAtUtc": "2026-07-09T05:25:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T06:37:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP2002\",\r\n  \"shipmentId\": \"SHIP-40646\",\r\n  \"carrier\": \"FedEx\",\r\n  \"estimatedDelivery\": \"2026-07-11T10:43:03.4456586+00:00\"\r\n}",
+        "NormalizedSummary": "ShipmentNotification",
+        "Severity": 0,
+        "Classification": "Triaged"
+      },
+      {
+        "Id": "67a5f0f3-7041-46a6-9056-ee70bd162bea",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "a6be160b63b04ccd",
+        "SourceSystem": "EDI Gateway",
+        "SourceFormat": "JSON",
+        "EventType": "ShipmentNotification",
+        "ExternalReference": "REF-222D21AA",
+        "ObservedAtUtc": "2026-07-09T05:16:03.4456066-04:00",
+        "ReceivedAtUtc": "2026-07-09T05:46:03.4456066-04:00",
+        "RawPayload": "{\r\n  \"partner\": \"TP1001\",\r\n  \"shipmentId\": \"SHIP-27969\",\r\n  \"carrier\": \"UPS\",\r\n  \"estimatedDelivery\": \"2026-07-14T10:43:03.4456615+00:00\"\r\n}",
+        "NormalizedSummary": "ShipmentNotification",
+        "Severity": 0,
+        "Classification": "Triaged"
+      }
+    ],
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Get Dashboard Stats",
+    "Endpoint": "/operational/stats",
+    "Method": "GET",
+    "Description": "Dashboard statistics",
+    "StatusCode": 200,
+    "Status": "PASS",
+    "ResponseTime": 46,
+    "ResponseSize": 685,
+    "ErrorMessage": null,
+    "Response": {
+      "TotalEvents": 12,
+      "PendingEvents": 0,
+      "TriagedEvents": 12,
+      "TotalAnomalies": 12,
+      "OpenAnomalies": 12,
+      "ResolvedAnomalies": 0,
+      "EscalatedAnomalies": 0,
+      "SuccessRatePercent": 0,
+      "EscalationRatePercent": 0,
+      "AverageResolutionTimeMinutes": 0,
+      "LastRefreshUtc": "2026-07-09T07:45:20.276652-04:00",
+      "PartnerBreakdown": [
+        {
+          "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+          "PartnerName": "Walmart",
+          "EventsGenerated": 6,
+          "AnomaliesCreated": 6,
+          "AnomaliesResolved": 0,
+          "SuccessRatePercent": 0,
+          "AverageResolutionTimeMinutes": 0
+        },
+        {
+          "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+          "PartnerName": "Amazon",
+          "EventsGenerated": 6,
+          "AnomaliesCreated": 6,
+          "AnomaliesResolved": 0,
+          "SuccessRatePercent": 0,
+          "AverageResolutionTimeMinutes": 0
+        }
+      ]
+    },
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Get Triage History",
+    "Endpoint": "/operational/triage-history",
+    "Method": "GET",
+    "Description": "Historical triage actions",
+    "StatusCode": 200,
+    "Status": "PASS",
+    "ResponseTime": 156,
+    "ResponseSize": 6125,
+    "ErrorMessage": null,
+    "Response": [
+      {
+        "Id": "89a395f6-aef3-4249-9a35-5e572426cbea",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "test-2124101524",
+        "ErrorCategory": "Unknown",
+        "Severity": 3,
+        "RemediationHint": "LLM recommends: Standard operational review and monitoring.",
+        "FallbackUsed": false,
+        "ModelName": "gpt54mini",
+        "Confidence": 0.85,
+        "Summary": "Unknown",
+        "CreatedAtUtc": "2026-07-09T06:43:05.374815-04:00",
+        "UpdatedAtUtc": "2026-07-09T06:43:05.3748153-04:00"
+      },
+      {
+        "Id": "b37d2e6e-db21-48bf-b4f5-dbceaafa2b59",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "4f9edbdf6abf49dc",
+        "ErrorCategory": "Unknown",
+        "Severity": 3,
+        "RemediationHint": "LLM recommends: Standard operational review and monitoring.",
+        "FallbackUsed": false,
+        "ModelName": "AzureFoundryAgent",
+        "Confidence": 0.85,
+        "Summary": "Unknown: 4f9edbdf6abf49dc",
+        "CreatedAtUtc": "2026-07-09T06:43:03.7076579-04:00",
+        "UpdatedAtUtc": "2026-07-09T06:43:03.7076579-04:00"
+      },
+      {
+        "Id": "bde26d5c-61c9-4e42-8bf9-d7ea3d64b470",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "1b3f9827103242aa",
+        "ErrorCategory": "Unknown",
+        "Severity": 3,
+        "RemediationHint": "LLM recommends: Standard operational review and monitoring.",
+        "FallbackUsed": false,
+        "ModelName": "AzureFoundryAgent",
+        "Confidence": 0.85,
+        "Summary": "Unknown: 1b3f9827103242aa",
+        "CreatedAtUtc": "2026-07-09T06:43:03.7076579-04:00",
+        "UpdatedAtUtc": "2026-07-09T06:43:03.7076579-04:00"
+      },
+      {
+        "Id": "43d36d32-6e29-4f47-b390-bfc8949c3ea3",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "d8f0241662124b9b",
+        "ErrorCategory": "Unknown",
+        "Severity": 3,
+        "RemediationHint": "LLM recommends: Standard operational review and monitoring.",
+        "FallbackUsed": false,
+        "ModelName": "AzureFoundryAgent",
+        "Confidence": 0.85,
+        "Summary": "Unknown: d8f0241662124b9b",
+        "CreatedAtUtc": "2026-07-09T06:43:03.7076579-04:00",
+        "UpdatedAtUtc": "2026-07-09T06:43:03.7076579-04:00"
+      },
+      {
+        "Id": "52710bcb-8574-42ec-b861-b1eae9db0c79",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "e9f7aea4ebe8495d",
+        "ErrorCategory": "MissingAcknowledgement",
+        "Severity": 5,
+        "RemediationHint": "LLM recommends: Verify partner acknowledgement timing and retry sync.",
+        "FallbackUsed": false,
+        "ModelName": "AzureFoundryAgent",
+        "Confidence": 0.85,
+        "Summary": "MissingAcknowledgement: e9f7aea4ebe8495d",
+        "CreatedAtUtc": "2026-07-09T06:43:03.7076579-04:00",
+        "UpdatedAtUtc": "2026-07-09T06:43:03.7076579-04:00"
+      },
+      {
+        "Id": "fd2cb461-f9c6-451e-88bd-afc891a45640",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "77b8a3cc63a4415e",
+        "ErrorCategory": "Unknown",
+        "Severity": 3,
+        "RemediationHint": "LLM recommends: Standard operational review and monitoring.",
+        "FallbackUsed": false,
+        "ModelName": "AzureFoundryAgent",
+        "Confidence": 0.85,
+        "Summary": "Unknown: 77b8a3cc63a4415e",
+        "CreatedAtUtc": "2026-07-09T06:43:03.7076579-04:00",
+        "UpdatedAtUtc": "2026-07-09T06:43:03.7076579-04:00"
+      },
+      {
+        "Id": "36515ab9-65b8-4229-a351-9ae96745497b",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "46587a4f7ae94567",
+        "ErrorCategory": "Unknown",
+        "Severity": 3,
+        "RemediationHint": "LLM recommends: Standard operational review and monitoring.",
+        "FallbackUsed": false,
+        "ModelName": "AzureFoundryAgent",
+        "Confidence": 0.85,
+        "Summary": "Unknown: 46587a4f7ae94567",
+        "CreatedAtUtc": "2026-07-09T06:43:03.7076579-04:00",
+        "UpdatedAtUtc": "2026-07-09T06:43:03.7076579-04:00"
+      },
+      {
+        "Id": "16e0f089-711f-492b-a6cd-84ca99479571",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "3f02b062de154788",
+        "ErrorCategory": "MissingAcknowledgement",
+        "Severity": 5,
+        "RemediationHint": "LLM recommends: Verify partner acknowledgement timing and retry sync.",
+        "FallbackUsed": false,
+        "ModelName": "AzureFoundryAgent",
+        "Confidence": 0.85,
+        "Summary": "MissingAcknowledgement: 3f02b062de154788",
+        "CreatedAtUtc": "2026-07-09T06:43:03.7076579-04:00",
+        "UpdatedAtUtc": "2026-07-09T06:43:03.7076579-04:00"
+      },
+      {
+        "Id": "9c4ad1ca-1e30-442c-8069-61e1c548d72d",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "a6be160b63b04ccd",
+        "ErrorCategory": "Unknown",
+        "Severity": 3,
+        "RemediationHint": "LLM recommends: Standard operational review and monitoring.",
+        "FallbackUsed": false,
+        "ModelName": "AzureFoundryAgent",
+        "Confidence": 0.85,
+        "Summary": "Unknown: a6be160b63b04ccd",
+        "CreatedAtUtc": "2026-07-09T06:43:03.7076579-04:00",
+        "UpdatedAtUtc": "2026-07-09T06:43:03.7076579-04:00"
+      },
+      {
+        "Id": "1b395c82-31d1-4cd6-9176-5d763680ef94",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "7435ef6f6fe2472b",
+        "ErrorCategory": "Unknown",
+        "Severity": 3,
+        "RemediationHint": "LLM recommends: Standard operational review and monitoring.",
+        "FallbackUsed": false,
+        "ModelName": "AzureFoundryAgent",
+        "Confidence": 0.85,
+        "Summary": "Unknown: 7435ef6f6fe2472b",
+        "CreatedAtUtc": "2026-07-09T06:43:03.7076579-04:00",
+        "UpdatedAtUtc": "2026-07-09T06:43:03.7076579-04:00"
+      },
+      {
+        "Id": "ae7080c3-b87d-4fb0-b3a3-25e53a06262f",
+        "PartnerId": "6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01",
+        "CorrelationId": "d2d184259ed24e01",
+        "ErrorCategory": "Unknown",
+        "Severity": 3,
+        "RemediationHint": "LLM recommends: Standard operational review and monitoring.",
+        "FallbackUsed": false,
+        "ModelName": "AzureFoundryAgent",
+        "Confidence": 0.85,
+        "Summary": "Unknown: d2d184259ed24e01",
+        "CreatedAtUtc": "2026-07-09T06:43:03.7076579-04:00",
+        "UpdatedAtUtc": "2026-07-09T06:43:03.7076579-04:00"
+      },
+      {
+        "Id": "95cc159f-970d-478e-9c8a-21f2105db765",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "9c640a8fcdbf4a58",
+        "ErrorCategory": "Unknown",
+        "Severity": 3,
+        "RemediationHint": "LLM recommends: Standard operational review and monitoring.",
+        "FallbackUsed": false,
+        "ModelName": "AzureFoundryAgent",
+        "Confidence": 0.85,
+        "Summary": "Unknown: 9c640a8fcdbf4a58",
+        "CreatedAtUtc": "2026-07-09T06:43:03.7076579-04:00",
+        "UpdatedAtUtc": "2026-07-09T06:43:03.7076579-04:00"
+      },
+      {
+        "Id": "298bce7e-fa25-4bf5-bc07-0ab811e63ccf",
+        "PartnerId": "28c14b9b-3c5e-4b6d-8d91-6a9a9f90b8ef",
+        "CorrelationId": "4f68d0c5837d4379",
+        "ErrorCategory": "MissingAcknowledgement",
+        "Severity": 5,
+        "RemediationHint": "LLM recommends: Verify partner acknowledgement timing and retry sync.",
+        "FallbackUsed": false,
+        "ModelName": "AzureFoundryAgent",
+        "Confidence": 0.85,
+        "Summary": "MissingAcknowledgement: 4f68d0c5837d4379",
+        "CreatedAtUtc": "2026-07-09T06:43:03.7076579-04:00",
+        "UpdatedAtUtc": "2026-07-09T06:43:03.7076579-04:00"
+      }
+    ],
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Get Resolution History",
+    "Endpoint": "/operational/resolution-history",
+    "Method": "GET",
+    "Description": "Historical resolution actions",
+    "StatusCode": 200,
+    "Status": "PASS",
+    "ResponseTime": 77,
+    "ResponseSize": 2,
+    "ErrorMessage": null,
+    "Response": null,
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Triage Event",
+    "Endpoint": "/events/triage",
+    "Method": "POST",
+    "Description": "Acknowledge event",
+    "StatusCode": 400,
+    "Status": "FAIL",
+    "ResponseTime": 0,
+    "ResponseSize": 0,
+    "ErrorMessage": "Response status code does not indicate success: 400 (Bad Request).",
+    "Response": null,
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Triage Event (Invalid Action)",
+    "Endpoint": "/events/triage",
+    "Method": "POST",
+    "Description": "Attempt with invalid action",
+    "StatusCode": 400,
+    "Status": "FAIL",
+    "ResponseTime": 0,
+    "ResponseSize": 0,
+    "ErrorMessage": "Response status code does not indicate success: 400 (Bad Request).",
+    "Response": null,
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Resolve Anomaly",
+    "Endpoint": "/anomalies/resolve",
+    "Method": "POST",
+    "Description": "Acknowledge anomaly",
+    "StatusCode": 400,
+    "Status": "FAIL",
+    "ResponseTime": 0,
+    "ResponseSize": 0,
+    "ErrorMessage": "Response status code does not indicate success: 400 (Bad Request).",
+    "Response": null,
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Resolve Anomaly (Invalid Resolution)",
+    "Endpoint": "/anomalies/resolve",
+    "Method": "POST",
+    "Description": "Attempt with invalid resolution",
+    "StatusCode": 400,
+    "Status": "FAIL",
+    "ResponseTime": 0,
+    "ResponseSize": 0,
+    "ErrorMessage": "Response status code does not indicate success: 400 (Bad Request).",
+    "Response": null,
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Get Logs",
+    "Endpoint": "/system/logs",
+    "Method": "GET",
+    "Description": "System logs",
+    "StatusCode": 200,
+    "Status": "PASS",
+    "ResponseTime": 51,
+    "ResponseSize": 59998,
+    "ErrorMessage": null,
+    "Response": [
+      {
+        "TimestampUtc": "2026-07-09T07:42:54.8379344-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\" in 826.4484ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:54.8409886-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:54.8532176-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/anomalies\"\"\" - 200 null \"application/json; charset=utf-8\" 852.2225ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:54.8583509-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/system/logs\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:54.8617079-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:54.8648091-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Setting HTTP status code 200."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:54.869475-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Writing value of type '\"SystemLogEntry[]\"' as Json."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:54.8768637-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:54.8848948-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/system/logs\"\"\" - 200 null \"application/json; charset=utf-8\" 30.031ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:55.9283328-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/system/logs\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:55.9339104-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:55.937148-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:55.9398577-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Setting HTTP status code 200."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:55.9420766-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Writing value of type '\"SystemLogEntry[]\"' as Json."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:55.9468962-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:55.9536394-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/system/logs\"\"\" - 200 null \"application/json; charset=utf-8\" 24.5848ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:03.4749525-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/swagger\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:03.4851838-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/swagger\"\"\" - 301 0 null 7.9734ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:03.4894839-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/swagger/index.html\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:03.5365794-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/swagger/index.html\"\"\" - 200 null \"text/html;charset=utf-8\" 42.9286ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:55.9265861-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/system/logs\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:55.9281699-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:55.9304286-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:55.9320709-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Setting HTTP status code 200."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:55.9338901-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Writing value of type '\"SystemLogEntry[]\"' as Json."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:55.9366442-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:55.9419887-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/system/logs\"\"\" - 200 null \"application/json; charset=utf-8\" 16.9924ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9207374-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/health\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.924152-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/partners\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9303348-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/anomalies\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9355059-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/events\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9370869-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9391588-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9406707-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.942746-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9451343-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /health\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9477749-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetPartners (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.95003-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9523141-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9545005-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Setting HTTP status code 200."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9597653-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetPartners\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.PartnerProfile]] GetPartners()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9650617-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetAnomalies\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.AnomalySummary]] GetAnomalies()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9676079-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Writing value of type '\"<>f__AnonymousType41`2\"' as Json."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9683666-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/partners",
+        "Message": "Partner catalog requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9683815-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/anomalies",
+        "Message": "Anomaly catalog requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9732252-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetEvents\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.OperationalEventRecord]] GetEvents()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.975649-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/events",
+        "Message": "Operational events requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9768858-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"HTTP: GET /health\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9833545-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.PartnerProfile, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9929524-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/health\"\"\" - 200 null \"application/json; charset=utf-8\" 62.1809ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.996389-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetPartners (TrueCommerce.Api)\" in 23.878ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9988997-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetPartners (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.0085721-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/partners\"\"\" - 200 null \"application/json; charset=utf-8\" 80.7764ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1351032-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"6\"ms) [Parameters=[\"\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT [a].[Id], [a].[PartnerId], [a].[Title], [a].[ResolutionStatus], [a].[Severity], [a].[DetectedAtUtc], CASE\r\n    WHEN [a].[Description] NOT LIKE N'' THEN CAST(1 AS bit)\r\n    ELSE CAST(0 AS bit)\r\nEND, [a].[Description]\r\nFROM [Anomalies] AS [a]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.140464-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.AnomalySummary, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1482687-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"6\"ms) [Parameters=[\"\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT [r].[Id], [r].[PartnerId], [r].[CorrelationId], [r].[SourceSystem], [r].[SourceFormat], [r].[EventType], [r].[ExternalReference], [r].[ObservedAtUtc], [r].[ReceivedAtUtc], [r].[PayloadJson] AS [RawPayload], 0 AS [Severity], [r].[Status] AS [Classification]\r\nFROM [RawEvents] AS [r]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1522605-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\" in 175.7155ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.156875-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.OperationalEventRecord, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1602363-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1705446-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/anomalies\"\"\" - 200 null \"application/json; charset=utf-8\" 241.5457ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1745822-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\" in 188.9056ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1786038-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1894644-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/events\"\"\" - 200 null \"application/json; charset=utf-8\" 259.4101ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1988903-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/stats\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.2022107-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.2061149-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetDashboardStats (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.2162532-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetDashboardStats\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[TrueCommerce.Api.Application.DTOs.DashboardStatsDto] GetDashboardStats()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.2205217-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/stats",
+        "Message": "Dashboard stats requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.2366608-04:00",
+        "Level": "Warning",
+        "Source": "Microsoft.EntityFrameworkCore.Query",
+        "Message": "The query uses a row limiting operator ('Skip'/'Take') without an 'OrderBy' operator. This may lead to unpredictable results. If the 'Distinct' operator is used after 'OrderBy', then make sure to use the 'OrderBy' operator after 'Distinct' as the ordering would otherwise get erased."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.3471142-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"19\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [r].[Id], [r].[CanonicalEventId], [r].[CorrelationId], [r].[CreatedAtUtc], [r].[EventType], [r].[ExternalReference], [r].[ObservedAtUtc], [r].[PartnerId], [r].[PayloadHash], [r].[PayloadJson], [r].[ReceivedAtUtc], [r].[SourceFormat], [r].[SourceSystem], [r].[Status], [r].[UpdatedAtUtc]\r\nFROM [RawEvents] AS [r]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.4447522-04:00",
+        "Level": "Warning",
+        "Source": "Microsoft.EntityFrameworkCore.Query",
+        "Message": "The query uses a row limiting operator ('Skip'/'Take') without an 'OrderBy' operator. This may lead to unpredictable results. If the 'Distinct' operator is used after 'OrderBy', then make sure to use the 'OrderBy' operator after 'Distinct' as the ordering would otherwise get erased."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.4698315-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"4\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [a].[Id], [a].[AnomalyType], [a].[CreatedAtUtc], [a].[CurrentResolutionTraceId], [a].[Description], [a].[DetectedAtUtc], [a].[LastObservedAtUtc], [a].[PartnerId], [a].[ResolutionOutcome], [a].[ResolutionStatus], [a].[ResolvedAtUtc], [a].[Severity], [a].[Status], [a].[TargetDueAtUtc], [a].[Title], [a].[TriagedEventId], [a].[UpdatedAtUtc]\r\nFROM [Anomalies] AS [a]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.5327112-04:00",
+        "Level": "Warning",
+        "Source": "Microsoft.EntityFrameworkCore.Query",
+        "Message": "The query uses a row limiting operator ('Skip'/'Take') without an 'OrderBy' operator. This may lead to unpredictable results. If the 'Distinct' operator is used after 'OrderBy', then make sure to use the 'OrderBy' operator after 'Distinct' as the ordering would otherwise get erased."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.5565351-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"6\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [p].[Id], [p].[CreatedAtUtc], [p].[IsActive], [p].[PartnerCode], [p].[PartnerName], [p].[PartnerTier], [p].[SourceSystem], [p].[UpdatedAtUtc]\r\nFROM [Partners] AS [p]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.5943602-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"TrueCommerce.Api.Application.DTOs.DashboardStatsDto\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.612367-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetDashboardStats (TrueCommerce.Api)\" in 391.907ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.6159679-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetDashboardStats (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.6232693-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/stats\"\"\" - 200 null \"application/json; charset=utf-8\" 426.4828ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:25.3548712-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/health\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:25.358792-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /health\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:25.3623877-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Setting HTTP status code 200."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:25.365687-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Writing value of type '\"<>f__AnonymousType41`2\"' as Json."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:25.3692044-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"HTTP: GET /health\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:25.3783776-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/health\"\"\" - 200 null \"application/json; charset=utf-8\" 22.303ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:55.9278728-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/system/logs\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:55.9300209-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:55.9321584-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:55.9342584-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Setting HTTP status code 200."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:55.9366091-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Writing value of type '\"SystemLogEntry[]\"' as Json."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:55.9387194-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:55.9460194-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/system/logs\"\"\" - 200 null \"application/json; charset=utf-8\" 17.4616ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0170956-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/health\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0195523-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /health\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0219974-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Setting HTTP status code 200."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0246796-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Writing value of type '\"<>f__AnonymousType41`2\"' as Json."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0271442-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"HTTP: GET /health\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0337736-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/health\"\"\" - 200 null \"application/json; charset=utf-8\" 15.8236ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0838192-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/partners\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0865321-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetPartners (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0906813-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetPartners\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.PartnerProfile]] GetPartners()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0911311-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/partners",
+        "Message": "Partner catalog requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0940146-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.PartnerProfile, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0975111-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetPartners (TrueCommerce.Api)\" in 3.7358ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0995677-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetPartners (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1066068-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/partners\"\"\" - 200 null \"application/json; charset=utf-8\" 21.1784ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.11595-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/anomalies\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.117696-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1209905-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetAnomalies\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.AnomalySummary]] GetAnomalies()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1212414-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/anomalies",
+        "Message": "Anomaly catalog requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.12706-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"1\"ms) [Parameters=[\"\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT [a].[Id], [a].[PartnerId], [a].[Title], [a].[ResolutionStatus], [a].[Severity], [a].[DetectedAtUtc], CASE\r\n    WHEN [a].[Description] NOT LIKE N'' THEN CAST(1 AS bit)\r\n    ELSE CAST(0 AS bit)\r\nEND, [a].[Description]\r\nFROM [Anomalies] AS [a]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1301829-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.AnomalySummary, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1335145-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\" in 9.4246ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1353917-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1410588-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/anomalies\"\"\" - 200 null \"application/json; charset=utf-8\" 24.3454ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1453463-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/anomalies\"\"?status=open\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1478254-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1510955-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetAnomalies\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.AnomalySummary]] GetAnomalies()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1514363-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/anomalies",
+        "Message": "Anomaly catalog requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1578578-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"1\"ms) [Parameters=[\"\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT [a].[Id], [a].[PartnerId], [a].[Title], [a].[ResolutionStatus], [a].[Severity], [a].[DetectedAtUtc], CASE\r\n    WHEN [a].[Description] NOT LIKE N'' THEN CAST(1 AS bit)\r\n    ELSE CAST(0 AS bit)\r\nEND, [a].[Description]\r\nFROM [Anomalies] AS [a]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1605507-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.AnomalySummary, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1636866-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\" in 9.682ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1656714-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1718214-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/anomalies\"\"?status=open\" - 200 null \"application/json; charset=utf-8\" 25.0859ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1756348-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/events\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1782825-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1835021-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetEvents\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.OperationalEventRecord]] GetEvents()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1839957-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/events",
+        "Message": "Operational events requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1914264-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"1\"ms) [Parameters=[\"\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT [r].[Id], [r].[PartnerId], [r].[CorrelationId], [r].[SourceSystem], [r].[SourceFormat], [r].[EventType], [r].[ExternalReference], [r].[ObservedAtUtc], [r].[ReceivedAtUtc], [r].[PayloadJson] AS [RawPayload], 0 AS [Severity], [r].[Status] AS [Classification]\r\nFROM [RawEvents] AS [r]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.195253-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.OperationalEventRecord, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1983692-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\" in 12.0459ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.200461-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.207296-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/events\"\"\" - 200 null \"application/json; charset=utf-8\" 31.208ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2131804-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/events\"\"?skip=0&take=10\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2154148-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2194137-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetEvents\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.OperationalEventRecord]] GetEvents()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2197763-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/events",
+        "Message": "Operational events requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2277669-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"1\"ms) [Parameters=[\"\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT [r].[Id], [r].[PartnerId], [r].[CorrelationId], [r].[SourceSystem], [r].[SourceFormat], [r].[EventType], [r].[ExternalReference], [r].[ObservedAtUtc], [r].[ReceivedAtUtc], [r].[PayloadJson] AS [RawPayload], 0 AS [Severity], [r].[Status] AS [Classification]\r\nFROM [RawEvents] AS [r]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2310216-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.OperationalEventRecord, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2341716-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\" in 11.9265ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2363426-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2434698-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/events\"\"?skip=0&take=10\" - 200 null \"application/json; charset=utf-8\" 30.0897ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2475006-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/stats\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.249839-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetDashboardStats (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2531492-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetDashboardStats\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[TrueCommerce.Api.Application.DTOs.DashboardStatsDto] GetDashboardStats()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2535009-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/stats",
+        "Message": "Dashboard stats requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2617967-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"2\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [r].[Id], [r].[CanonicalEventId], [r].[CorrelationId], [r].[CreatedAtUtc], [r].[EventType], [r].[ExternalReference], [r].[ObservedAtUtc], [r].[PartnerId], [r].[PayloadHash], [r].[PayloadJson], [r].[ReceivedAtUtc], [r].[SourceFormat], [r].[SourceSystem], [r].[Status], [r].[UpdatedAtUtc]\r\nFROM [RawEvents] AS [r]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2695232-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"1\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [a].[Id], [a].[AnomalyType], [a].[CreatedAtUtc], [a].[CurrentResolutionTraceId], [a].[Description], [a].[DetectedAtUtc], [a].[LastObservedAtUtc], [a].[PartnerId], [a].[ResolutionOutcome], [a].[ResolutionStatus], [a].[ResolvedAtUtc], [a].[Severity], [a].[Status], [a].[TargetDueAtUtc], [a].[Title], [a].[TriagedEventId], [a].[UpdatedAtUtc]\r\nFROM [Anomalies] AS [a]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2762548-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"1\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [p].[Id], [p].[CreatedAtUtc], [p].[IsActive], [p].[PartnerCode], [p].[PartnerName], [p].[PartnerTier], [p].[SourceSystem], [p].[UpdatedAtUtc]\r\nFROM [Partners] AS [p]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.278801-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"TrueCommerce.Api.Application.DTOs.DashboardStatsDto\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2815362-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetDashboardStats (TrueCommerce.Api)\" in 25.8137ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2838054-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetDashboardStats (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2902817-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/stats\"\"\" - 200 null \"application/json; charset=utf-8\" 43.0207ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2941908-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/triage-history\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2967606-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetTriageHistory (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.3174575-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetTriageHistory\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.List`1[TrueCommerce.Api.Application.DTOs.TriageHistoryDto]]] GetTriageHistory(System.Nullable`1[System.Guid], Int32, System.Threading.CancellationToken)\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.3274827-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/triage-history",
+        "Message": "Triage history requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.3985734-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"25\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [t].[Id], [t].[CanonicalEventId], [t].[Confidence], [t].[CorrelationId], [t].[CreatedAtUtc], [t].[ErrorCategory], [t].[EvidenceJson], [t].[FallbackUsed], [t].[ModelName], [t].[ModelVersion], [t].[PartnerId], [t].[RemediationHint], [t].[Severity], [t].[Summary], [t].[UpdatedAtUtc]\r\nFROM [TriagedEvents] AS [t]\r\nORDER BY [t].[CreatedAtUtc] DESC\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4280266-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.DTOs.TriageHistoryDto, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4353205-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetTriageHistory (TrueCommerce.Api)\" in 114.2415ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4380758-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetTriageHistory (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4492141-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/triage-history\"\"\" - 200 null \"application/json; charset=utf-8\" 153.4247ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4540565-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/resolution-history\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4567848-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetResolutionHistory (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4728748-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetResolutionHistory\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.List`1[TrueCommerce.Api.Application.DTOs.ResolutionHistoryDto]]] GetResolutionHistory(System.Nullable`1[System.Guid], System.Nullable`1[System.Guid], Int32, System.Threading.CancellationToken)\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4765508-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/resolution-history",
+        "Message": "Resolution history requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.502629-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"13\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [r].[Id], [r].[AnomalyId], [r].[CompletedAtUtc], [r].[Confidence], [r].[CreatedAtUtc], [r].[EscalationDecision], [r].[ModelName], [r].[ModelVersion], [r].[PartnerId], [r].[RecommendedAction], [r].[ResolutionState], [r].[StartedAtUtc], [r].[TraceSummary], [r].[UpdatedAtUtc]\r\nFROM [ResolutionTraces] AS [r]\r\nORDER BY [r].[CreatedAtUtc] DESC\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.50672-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.DTOs.ResolutionHistoryDto, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.5200981-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetResolutionHistory (TrueCommerce.Api)\" in 43.2501ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.5223323-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetResolutionHistory (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.5310006-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/resolution-history\"\"\" - 200 null \"application/json; charset=utf-8\" 74.0095ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.5710317-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/events/triage\"\"\" - \"application/json\" 125"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.5730368-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.TriageEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.5866296-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"TriageEvents\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[TrueCommerce.Api.Application.EventsTriageResponse]] TriageEvents(TrueCommerce.Api.Application.EventsTriageRequest)\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.612869-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"BadRequestObjectResult\", writing value of type '\"<>f__AnonymousType5`1[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.6176709-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.TriageEvents (TrueCommerce.Api)\" in 27.931ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.6196595-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.TriageEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.6263249-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/events/triage\"\"\" - 400 null \"application/json; charset=utf-8\" 53.8763ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7043659-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/events/triage\"\"\" - \"application/json\" 121"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7070138-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.TriageEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7109438-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"TriageEvents\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[TrueCommerce.Api.Application.EventsTriageResponse]] TriageEvents(TrueCommerce.Api.Application.EventsTriageRequest)\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.716195-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"BadRequestObjectResult\", writing value of type '\"<>f__AnonymousType5`1[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7192702-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.TriageEvents (TrueCommerce.Api)\" in 5.4384ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.72174-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.TriageEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7284776-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/events/triage\"\"\" - 400 null \"application/json; charset=utf-8\" 22.7663ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7562515-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/anomalies/resolve\"\"\" - \"application/json\" 136"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7596909-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.ResolveAnomaly (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7906461-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"ResolveAnomaly\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[TrueCommerce.Api.Application.AnomalyResolutionResponse]] ResolveAnomaly(TrueCommerce.Api.Application.AnomalyResolutionRequest)\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.8508939-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"BadRequestObjectResult\", writing value of type '\"<>f__AnonymousType5`1[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.8632329-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.ResolveAnomaly (TrueCommerce.Api)\" in 61.3937ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.8673105-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.ResolveAnomaly (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.8930493-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/anomalies/resolve\"\"\" - 400 null \"application/json; charset=utf-8\" 141.1367ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9030915-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/anomalies/resolve\"\"\" - \"application/json\" 131"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9078616-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.ResolveAnomaly (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.916823-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"ResolveAnomaly\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[TrueCommerce.Api.Application.AnomalyResolutionResponse]] ResolveAnomaly(TrueCommerce.Api.Application.AnomalyResolutionRequest)\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9248684-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"BadRequestObjectResult\", writing value of type '\"<>f__AnonymousType5`1[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9307693-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.ResolveAnomaly (TrueCommerce.Api)\" in 8.2796ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9349046-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.ResolveAnomaly (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9543507-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/anomalies/resolve\"\"\" - 400 null \"application/json; charset=utf-8\" 52.872ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9639523-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/system/logs\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9676139-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /system/logs\"'"
+      }
+    ],
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Get Logs (Paginated)",
+    "Endpoint": "/system/logs?skip=0&take=50",
+    "Method": "GET",
+    "Description": "System logs with pagination",
+    "StatusCode": 200,
+    "Status": "PASS",
+    "ResponseTime": 48,
+    "ResponseSize": 59875,
+    "ErrorMessage": null,
+    "Response": [
+      {
+        "TimestampUtc": "2026-07-09T07:42:54.869475-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Writing value of type '\"SystemLogEntry[]\"' as Json."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:54.8768637-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:54.8848948-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/system/logs\"\"\" - 200 null \"application/json; charset=utf-8\" 30.031ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:55.9283328-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/system/logs\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:55.9339104-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:55.937148-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:55.9398577-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Setting HTTP status code 200."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:55.9420766-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Writing value of type '\"SystemLogEntry[]\"' as Json."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:55.9468962-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:42:55.9536394-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/system/logs\"\"\" - 200 null \"application/json; charset=utf-8\" 24.5848ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:03.4749525-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/swagger\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:03.4851838-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/swagger\"\"\" - 301 0 null 7.9734ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:03.4894839-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/swagger/index.html\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:03.5365794-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/swagger/index.html\"\"\" - 200 null \"text/html;charset=utf-8\" 42.9286ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:55.9265861-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/system/logs\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:55.9281699-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:55.9304286-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:55.9320709-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Setting HTTP status code 200."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:55.9338901-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Writing value of type '\"SystemLogEntry[]\"' as Json."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:55.9366442-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:43:55.9419887-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/system/logs\"\"\" - 200 null \"application/json; charset=utf-8\" 16.9924ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9207374-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/health\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.924152-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/partners\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9303348-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/anomalies\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9355059-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/events\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9370869-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9391588-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9406707-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.942746-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9451343-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /health\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9477749-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetPartners (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.95003-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9523141-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9545005-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Setting HTTP status code 200."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9597653-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetPartners\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.PartnerProfile]] GetPartners()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9650617-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetAnomalies\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.AnomalySummary]] GetAnomalies()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9676079-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Writing value of type '\"<>f__AnonymousType41`2\"' as Json."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9683666-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/partners",
+        "Message": "Partner catalog requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9683815-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/anomalies",
+        "Message": "Anomaly catalog requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9732252-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetEvents\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.OperationalEventRecord]] GetEvents()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.975649-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/events",
+        "Message": "Operational events requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9768858-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"HTTP: GET /health\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9833545-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.PartnerProfile, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9929524-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/health\"\"\" - 200 null \"application/json; charset=utf-8\" 62.1809ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.996389-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetPartners (TrueCommerce.Api)\" in 23.878ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:01.9988997-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetPartners (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.0085721-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/partners\"\"\" - 200 null \"application/json; charset=utf-8\" 80.7764ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1351032-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"6\"ms) [Parameters=[\"\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT [a].[Id], [a].[PartnerId], [a].[Title], [a].[ResolutionStatus], [a].[Severity], [a].[DetectedAtUtc], CASE\r\n    WHEN [a].[Description] NOT LIKE N'' THEN CAST(1 AS bit)\r\n    ELSE CAST(0 AS bit)\r\nEND, [a].[Description]\r\nFROM [Anomalies] AS [a]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.140464-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.AnomalySummary, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1482687-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"6\"ms) [Parameters=[\"\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT [r].[Id], [r].[PartnerId], [r].[CorrelationId], [r].[SourceSystem], [r].[SourceFormat], [r].[EventType], [r].[ExternalReference], [r].[ObservedAtUtc], [r].[ReceivedAtUtc], [r].[PayloadJson] AS [RawPayload], 0 AS [Severity], [r].[Status] AS [Classification]\r\nFROM [RawEvents] AS [r]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1522605-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\" in 175.7155ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.156875-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.OperationalEventRecord, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1602363-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1705446-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/anomalies\"\"\" - 200 null \"application/json; charset=utf-8\" 241.5457ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1745822-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\" in 188.9056ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1786038-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1894644-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/events\"\"\" - 200 null \"application/json; charset=utf-8\" 259.4101ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.1988903-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/stats\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.2022107-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.2061149-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetDashboardStats (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.2162532-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetDashboardStats\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[TrueCommerce.Api.Application.DTOs.DashboardStatsDto] GetDashboardStats()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.2205217-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/stats",
+        "Message": "Dashboard stats requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.2366608-04:00",
+        "Level": "Warning",
+        "Source": "Microsoft.EntityFrameworkCore.Query",
+        "Message": "The query uses a row limiting operator ('Skip'/'Take') without an 'OrderBy' operator. This may lead to unpredictable results. If the 'Distinct' operator is used after 'OrderBy', then make sure to use the 'OrderBy' operator after 'Distinct' as the ordering would otherwise get erased."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.3471142-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"19\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [r].[Id], [r].[CanonicalEventId], [r].[CorrelationId], [r].[CreatedAtUtc], [r].[EventType], [r].[ExternalReference], [r].[ObservedAtUtc], [r].[PartnerId], [r].[PayloadHash], [r].[PayloadJson], [r].[ReceivedAtUtc], [r].[SourceFormat], [r].[SourceSystem], [r].[Status], [r].[UpdatedAtUtc]\r\nFROM [RawEvents] AS [r]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.4447522-04:00",
+        "Level": "Warning",
+        "Source": "Microsoft.EntityFrameworkCore.Query",
+        "Message": "The query uses a row limiting operator ('Skip'/'Take') without an 'OrderBy' operator. This may lead to unpredictable results. If the 'Distinct' operator is used after 'OrderBy', then make sure to use the 'OrderBy' operator after 'Distinct' as the ordering would otherwise get erased."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.4698315-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"4\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [a].[Id], [a].[AnomalyType], [a].[CreatedAtUtc], [a].[CurrentResolutionTraceId], [a].[Description], [a].[DetectedAtUtc], [a].[LastObservedAtUtc], [a].[PartnerId], [a].[ResolutionOutcome], [a].[ResolutionStatus], [a].[ResolvedAtUtc], [a].[Severity], [a].[Status], [a].[TargetDueAtUtc], [a].[Title], [a].[TriagedEventId], [a].[UpdatedAtUtc]\r\nFROM [Anomalies] AS [a]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.5327112-04:00",
+        "Level": "Warning",
+        "Source": "Microsoft.EntityFrameworkCore.Query",
+        "Message": "The query uses a row limiting operator ('Skip'/'Take') without an 'OrderBy' operator. This may lead to unpredictable results. If the 'Distinct' operator is used after 'OrderBy', then make sure to use the 'OrderBy' operator after 'Distinct' as the ordering would otherwise get erased."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.5565351-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"6\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [p].[Id], [p].[CreatedAtUtc], [p].[IsActive], [p].[PartnerCode], [p].[PartnerName], [p].[PartnerTier], [p].[SourceSystem], [p].[UpdatedAtUtc]\r\nFROM [Partners] AS [p]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.5943602-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"TrueCommerce.Api.Application.DTOs.DashboardStatsDto\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.612367-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetDashboardStats (TrueCommerce.Api)\" in 391.907ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.6159679-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetDashboardStats (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:02.6232693-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/operational/stats\"\"\" - 200 null \"application/json; charset=utf-8\" 426.4828ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:25.3548712-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/health\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:25.358792-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /health\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:25.3623877-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Setting HTTP status code 200."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:25.365687-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Writing value of type '\"<>f__AnonymousType41`2\"' as Json."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:25.3692044-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"HTTP: GET /health\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:25.3783776-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/health\"\"\" - 200 null \"application/json; charset=utf-8\" 22.303ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:55.9278728-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/system/logs\"\"\" - null null"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:55.9300209-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Cors.Infrastructure.CorsService",
+        "Message": "CORS policy execution successful."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:55.9321584-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:55.9342584-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Setting HTTP status code 200."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:55.9366091-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Writing value of type '\"SystemLogEntry[]\"' as Json."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:55.9387194-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:44:55.9460194-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"localhost:5097\"\"\"\"/system/logs\"\"\" - 200 null \"application/json; charset=utf-8\" 17.4616ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0170956-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/health\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0195523-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /health\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0219974-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Setting HTTP status code 200."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0246796-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Writing value of type '\"<>f__AnonymousType41`2\"' as Json."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0271442-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"HTTP: GET /health\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0337736-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/health\"\"\" - 200 null \"application/json; charset=utf-8\" 15.8236ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0838192-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/partners\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0865321-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetPartners (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0906813-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetPartners\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.PartnerProfile]] GetPartners()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0911311-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/partners",
+        "Message": "Partner catalog requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0940146-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.PartnerProfile, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0975111-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetPartners (TrueCommerce.Api)\" in 3.7358ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.0995677-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetPartners (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1066068-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/partners\"\"\" - 200 null \"application/json; charset=utf-8\" 21.1784ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.11595-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/anomalies\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.117696-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1209905-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetAnomalies\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.AnomalySummary]] GetAnomalies()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1212414-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/anomalies",
+        "Message": "Anomaly catalog requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.12706-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"1\"ms) [Parameters=[\"\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT [a].[Id], [a].[PartnerId], [a].[Title], [a].[ResolutionStatus], [a].[Severity], [a].[DetectedAtUtc], CASE\r\n    WHEN [a].[Description] NOT LIKE N'' THEN CAST(1 AS bit)\r\n    ELSE CAST(0 AS bit)\r\nEND, [a].[Description]\r\nFROM [Anomalies] AS [a]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1301829-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.AnomalySummary, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1335145-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\" in 9.4246ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1353917-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1410588-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/anomalies\"\"\" - 200 null \"application/json; charset=utf-8\" 24.3454ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1453463-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/anomalies\"\"?status=open\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1478254-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1510955-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetAnomalies\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.AnomalySummary]] GetAnomalies()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1514363-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/anomalies",
+        "Message": "Anomaly catalog requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1578578-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"1\"ms) [Parameters=[\"\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT [a].[Id], [a].[PartnerId], [a].[Title], [a].[ResolutionStatus], [a].[Severity], [a].[DetectedAtUtc], CASE\r\n    WHEN [a].[Description] NOT LIKE N'' THEN CAST(1 AS bit)\r\n    ELSE CAST(0 AS bit)\r\nEND, [a].[Description]\r\nFROM [Anomalies] AS [a]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1605507-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.AnomalySummary, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1636866-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\" in 9.682ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1656714-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetAnomalies (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1718214-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/anomalies\"\"?status=open\" - 200 null \"application/json; charset=utf-8\" 25.0859ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1756348-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/events\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1782825-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1835021-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetEvents\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.OperationalEventRecord]] GetEvents()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1839957-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/events",
+        "Message": "Operational events requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1914264-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"1\"ms) [Parameters=[\"\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT [r].[Id], [r].[PartnerId], [r].[CorrelationId], [r].[SourceSystem], [r].[SourceFormat], [r].[EventType], [r].[ExternalReference], [r].[ObservedAtUtc], [r].[ReceivedAtUtc], [r].[PayloadJson] AS [RawPayload], 0 AS [Severity], [r].[Status] AS [Classification]\r\nFROM [RawEvents] AS [r]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.195253-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.OperationalEventRecord, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.1983692-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\" in 12.0459ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.200461-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.207296-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/events\"\"\" - 200 null \"application/json; charset=utf-8\" 31.208ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2131804-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/events\"\"?skip=0&take=10\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2154148-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2194137-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetEvents\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IReadOnlyList`1[TrueCommerce.Api.Application.OperationalEventRecord]] GetEvents()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2197763-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/events",
+        "Message": "Operational events requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2277669-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"1\"ms) [Parameters=[\"\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT [r].[Id], [r].[PartnerId], [r].[CorrelationId], [r].[SourceSystem], [r].[SourceFormat], [r].[EventType], [r].[ExternalReference], [r].[ObservedAtUtc], [r].[ReceivedAtUtc], [r].[PayloadJson] AS [RawPayload], 0 AS [Severity], [r].[Status] AS [Classification]\r\nFROM [RawEvents] AS [r]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2310216-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.OperationalEventRecord, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2341716-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\" in 11.9265ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2363426-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2434698-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/events\"\"?skip=0&take=10\" - 200 null \"application/json; charset=utf-8\" 30.0897ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2475006-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/stats\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.249839-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetDashboardStats (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2531492-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetDashboardStats\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"Microsoft.AspNetCore.Mvc.ActionResult`1[TrueCommerce.Api.Application.DTOs.DashboardStatsDto] GetDashboardStats()\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2535009-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/stats",
+        "Message": "Dashboard stats requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2617967-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"2\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [r].[Id], [r].[CanonicalEventId], [r].[CorrelationId], [r].[CreatedAtUtc], [r].[EventType], [r].[ExternalReference], [r].[ObservedAtUtc], [r].[PartnerId], [r].[PayloadHash], [r].[PayloadJson], [r].[ReceivedAtUtc], [r].[SourceFormat], [r].[SourceSystem], [r].[Status], [r].[UpdatedAtUtc]\r\nFROM [RawEvents] AS [r]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2695232-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"1\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [a].[Id], [a].[AnomalyType], [a].[CreatedAtUtc], [a].[CurrentResolutionTraceId], [a].[Description], [a].[DetectedAtUtc], [a].[LastObservedAtUtc], [a].[PartnerId], [a].[ResolutionOutcome], [a].[ResolutionStatus], [a].[ResolvedAtUtc], [a].[Severity], [a].[Status], [a].[TargetDueAtUtc], [a].[Title], [a].[TriagedEventId], [a].[UpdatedAtUtc]\r\nFROM [Anomalies] AS [a]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2762548-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"1\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [p].[Id], [p].[CreatedAtUtc], [p].[IsActive], [p].[PartnerCode], [p].[PartnerName], [p].[PartnerTier], [p].[SourceSystem], [p].[UpdatedAtUtc]\r\nFROM [Partners] AS [p]\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.278801-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"TrueCommerce.Api.Application.DTOs.DashboardStatsDto\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2815362-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetDashboardStats (TrueCommerce.Api)\" in 25.8137ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2838054-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetDashboardStats (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2902817-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/stats\"\"\" - 200 null \"application/json; charset=utf-8\" 43.0207ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2941908-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/triage-history\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.2967606-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetTriageHistory (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.3174575-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetTriageHistory\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.List`1[TrueCommerce.Api.Application.DTOs.TriageHistoryDto]]] GetTriageHistory(System.Nullable`1[System.Guid], Int32, System.Threading.CancellationToken)\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.3274827-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/triage-history",
+        "Message": "Triage history requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.3985734-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"25\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [t].[Id], [t].[CanonicalEventId], [t].[Confidence], [t].[CorrelationId], [t].[CreatedAtUtc], [t].[ErrorCategory], [t].[EvidenceJson], [t].[FallbackUsed], [t].[ModelName], [t].[ModelVersion], [t].[PartnerId], [t].[RemediationHint], [t].[Severity], [t].[Summary], [t].[UpdatedAtUtc]\r\nFROM [TriagedEvents] AS [t]\r\nORDER BY [t].[CreatedAtUtc] DESC\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4280266-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.DTOs.TriageHistoryDto, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4353205-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetTriageHistory (TrueCommerce.Api)\" in 114.2415ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4380758-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetTriageHistory (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4492141-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/triage-history\"\"\" - 200 null \"application/json; charset=utf-8\" 153.4247ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4540565-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/resolution-history\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4567848-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetResolutionHistory (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4728748-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"GetResolutionHistory\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.List`1[TrueCommerce.Api.Application.DTOs.ResolutionHistoryDto]]] GetResolutionHistory(System.Nullable`1[System.Guid], System.Nullable`1[System.Guid], Int32, System.Threading.CancellationToken)\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.4765508-04:00",
+        "Level": "Information",
+        "Source": "GET /operational/resolution-history",
+        "Message": "Resolution history requested."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.502629-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.EntityFrameworkCore.Database.Command",
+        "Message": "Executed DbCommand (\"13\"ms) [Parameters=[\"@__p_0='?' (DbType = Int32)\"], CommandType='Text', CommandTimeout='30']\"\r\n\"\"SELECT TOP(@__p_0) [r].[Id], [r].[AnomalyId], [r].[CompletedAtUtc], [r].[Confidence], [r].[CreatedAtUtc], [r].[EscalationDecision], [r].[ModelName], [r].[ModelVersion], [r].[PartnerId], [r].[RecommendedAction], [r].[ResolutionState], [r].[StartedAtUtc], [r].[TraceSummary], [r].[UpdatedAtUtc]\r\nFROM [ResolutionTraces] AS [r]\r\nORDER BY [r].[CreatedAtUtc] DESC\""
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.50672-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"OkObjectResult\", writing value of type '\"System.Collections.Generic.List`1[[TrueCommerce.Api.Application.DTOs.ResolutionHistoryDto, TrueCommerce.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.5200981-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.GetResolutionHistory (TrueCommerce.Api)\" in 43.2501ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.5223323-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.GetResolutionHistory (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.5310006-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/operational/resolution-history\"\"\" - 200 null \"application/json; charset=utf-8\" 74.0095ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.5710317-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/events/triage\"\"\" - \"application/json\" 125"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.5730368-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.TriageEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.5866296-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"TriageEvents\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[TrueCommerce.Api.Application.EventsTriageResponse]] TriageEvents(TrueCommerce.Api.Application.EventsTriageRequest)\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.612869-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"BadRequestObjectResult\", writing value of type '\"<>f__AnonymousType5`1[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.6176709-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.TriageEvents (TrueCommerce.Api)\" in 27.931ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.6196595-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.TriageEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.6263249-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/events/triage\"\"\" - 400 null \"application/json; charset=utf-8\" 53.8763ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7043659-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/events/triage\"\"\" - \"application/json\" 121"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7070138-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.TriageEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7109438-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"TriageEvents\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[TrueCommerce.Api.Application.EventsTriageResponse]] TriageEvents(TrueCommerce.Api.Application.EventsTriageRequest)\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.716195-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"BadRequestObjectResult\", writing value of type '\"<>f__AnonymousType5`1[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7192702-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.TriageEvents (TrueCommerce.Api)\" in 5.4384ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.72174-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.TriageEvents (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7284776-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/events/triage\"\"\" - 400 null \"application/json; charset=utf-8\" 22.7663ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7562515-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/anomalies/resolve\"\"\" - \"application/json\" 136"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7596909-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.ResolveAnomaly (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.7906461-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"ResolveAnomaly\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[TrueCommerce.Api.Application.AnomalyResolutionResponse]] ResolveAnomaly(TrueCommerce.Api.Application.AnomalyResolutionRequest)\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.8508939-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"BadRequestObjectResult\", writing value of type '\"<>f__AnonymousType5`1[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.8632329-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.ResolveAnomaly (TrueCommerce.Api)\" in 61.3937ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.8673105-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.ResolveAnomaly (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.8930493-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/anomalies/resolve\"\"\" - 400 null \"application/json; charset=utf-8\" 141.1367ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9030915-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/anomalies/resolve\"\"\" - \"application/json\" 131"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9078616-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"TrueCommerce.Api.Controllers.OperationalController.ResolveAnomaly (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.916823-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Route matched with \"{action = \\\"ResolveAnomaly\\\", controller = \\\"Operational\\\"}\". Executing controller action with signature \"System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[TrueCommerce.Api.Application.AnomalyResolutionResponse]] ResolveAnomaly(TrueCommerce.Api.Application.AnomalyResolutionRequest)\" on controller \"TrueCommerce.Api.Controllers.OperationalController\" (\"TrueCommerce.Api\")."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9248684-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ObjectResultExecutor",
+        "Message": "Executing \"BadRequestObjectResult\", writing value of type '\"<>f__AnonymousType5`1[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]\"'."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9307693-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Message": "Executed action \"TrueCommerce.Api.Controllers.OperationalController.ResolveAnomaly (TrueCommerce.Api)\" in 8.2796ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9349046-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"TrueCommerce.Api.Controllers.OperationalController.ResolveAnomaly (TrueCommerce.Api)\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9543507-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"POST\" \"http\"://\"127.0.0.1:5097\"\"\"\"/anomalies/resolve\"\"\" - 400 null \"application/json; charset=utf-8\" 52.872ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9639523-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/system/logs\"\"\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9676139-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9717953-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Setting HTTP status code 200."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9800254-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Http.Result.OkObjectResult",
+        "Message": "Writing value of type '\"SystemLogEntry[]\"' as Json."
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:20.9898795-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executed endpoint '\"HTTP: GET /system/logs\"'"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:21.006765-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request finished \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/system/logs\"\"\" - 200 null \"application/json; charset=utf-8\" 42.3561ms"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:21.0270875-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Hosting.Diagnostics",
+        "Message": "Request starting \"HTTP/1.1\" \"GET\" \"http\"://\"127.0.0.1:5097\"\"\"\"/system/logs\"\"?skip=0&take=50\" - \"application/json\" 0"
+      },
+      {
+        "TimestampUtc": "2026-07-09T07:45:21.0343083-04:00",
+        "Level": "Information",
+        "Source": "Microsoft.AspNetCore.Routing.EndpointMiddleware",
+        "Message": "Executing endpoint '\"HTTP: GET /system/logs\"'"
+      }
+    ],
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Generate Events",
+    "Endpoint": "/admin/generate-events",
+    "Method": "POST",
+    "Description": "Generate test events",
+    "StatusCode": 200,
+    "Status": "PASS",
+    "ResponseTime": 452,
+    "ResponseSize": 179,
+    "ErrorMessage": null,
+    "Response": {
+      "EventsGenerated": 9,
+      "Timestamp": "2026-07-09T07:45:21.5053513-04:00",
+      "MessageTypes": [
+        "InventorySync",
+        "PurchaseOrder",
+        "ShipmentNotification",
+        "InvoicePayment",
+        "EDIAcknowledgement"
+      ]
+    },
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Generate Events (Invalid Count)",
+    "Endpoint": "/admin/generate-events",
+    "Method": "POST",
+    "Description": "Attempt with invalid count",
+    "StatusCode": 200,
+    "Status": "PASS",
+    "ResponseTime": 88,
+    "ResponseSize": 180,
+    "ErrorMessage": null,
+    "Response": {
+      "EventsGenerated": 11,
+      "Timestamp": "2026-07-09T07:45:21.6042443-04:00",
+      "MessageTypes": [
+        "InventorySync",
+        "PurchaseOrder",
+        "ShipmentNotification",
+        "InvoicePayment",
+        "EDIAcknowledgement"
+      ]
+    },
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Clear Data",
+    "Endpoint": "/admin/clear-data",
+    "Method": "POST",
+    "Description": "Clear all data",
+    "StatusCode": 200,
+    "Status": "PASS",
+    "ResponseTime": 493,
+    "ResponseSize": 105,
+    "ErrorMessage": null,
+    "Response": {
+      "Timestamp": "2026-07-09T07:45:22.0983748-04:00",
+      "Message": "All transactional data cleared successfully"
+    },
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Reset Data",
+    "Endpoint": "/admin/reset-data",
+    "Method": "POST",
+    "Description": "Reset to initial state",
+    "StatusCode": 200,
+    "Status": "PASS",
+    "ResponseTime": 140,
+    "ResponseSize": 180,
+    "ErrorMessage": null,
+    "Response": {
+      "EventsGenerated": 10,
+      "Timestamp": "2026-07-09T07:45:22.2397543-04:00",
+      "MessageTypes": [
+        "InventorySync",
+        "PurchaseOrder",
+        "ShipmentNotification",
+        "InvoicePayment",
+        "EDIAcknowledgement"
+      ]
+    },
+    "ValidationNotes": []
+  },
+  {
+    "Name": "Invalid Endpoint",
+    "Endpoint": "/invalid/endpoint",
+    "Method": "GET",
+    "Description": "Non-existent endpoint",
+    "StatusCode": 404,
+    "Status": "FAIL",
+    "ResponseTime": 0,
+    "ResponseSize": 0,
+    "ErrorMessage": "Response status code does not indicate success: 404 (Not Found).",
+    "Response": null,
+    "ValidationNotes": []
+  },
+  {
+    "Name": "POST Empty Body",
+    "Endpoint": "/events/triage",
+    "Method": "POST",
+    "Description": "POST without required body",
+    "StatusCode": 400,
+    "Status": "FAIL",
+    "ResponseTime": 0,
+    "ResponseSize": 0,
+    "ErrorMessage": "Response status code does not indicate success: 400 (Bad Request).",
+    "Response": null,
+    "ValidationNotes": []
+  }
+]

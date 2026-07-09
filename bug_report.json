@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1,
+    "severity": "Critical",
+    "category": "async-await-deadlock",
+    "file": "src/TrueCommerce.Api/Application/Agents/DeterministicResolutionAgentProvider.cs",
+    "line": 69,
+    "code_snippet": "var plan = CreatePlanAsync(context, cancellationToken).Result;",
+    "description": "Calling .Result on an async method without await causes blocking and potential deadlock. The method CreatePlanAsync() returns Task<ResolutionPlan> but is being accessed synchronously with .Result instead of being awaited.",
+    "how_to_reproduce": "Call ResolveAsync() method on DeterministicResolutionAgentProvider. The method will block waiting for the async operation to complete, potentially causing a deadlock if the same thread is needed for other operations.",
+    "impact": "Can cause application deadlock or thread pool starvation. Critical for async/await correctness.",
+    "fix": "Change line 69 from 'var plan = CreatePlanAsync(context, cancellationToken).Result;' to 'var plan = await CreatePlanAsync(context, cancellationToken);' and make the ResolveAsync method properly async."
+  },
+  {
+    "id": 2,
+    "severity": "Critical",
+    "category": "async-await-deadlock",
+    "file": "src/TrueCommerce.Api/Application/Classification/ErrorClassifierLLM.cs",
+    "line": 69,
+    "code_snippet": "var response = CallLlmAsync(eventSummary).GetAwaiter().GetResult();",
+    "description": "Calling GetAwaiter().GetResult() on an async method in a synchronous method (Classify) is a blocking call that can cause deadlock. This is equivalent to .Result and has the same issues.",
+    "how_to_reproduce": "Call Classify() method on ErrorClassifierLLM. The method will synchronously block waiting for the LLM async call to complete, potentially causing deadlock.",
+    "impact": "Can cause application deadlock. Blocks the thread synchronously on an async operation.",
+    "fix": "Make the Classify method async (return Task<ErrorCategory>) and use 'await CallLlmAsync(eventSummary);' instead of GetAwaiter().GetResult()."
+  },
+  {
+    "id": 3,
+    "severity": "High",
+    "category": "sync-call-in-async",
+    "file": "src/TrueCommerce.Api/Application/Services/AnomalyResolutionService.cs",
+    "line": 125,
+    "code_snippet": "var anomalyRecord = dbContext.Anomalies.FirstOrDefault(item => item.Id == anomaly.Id);",
+    "description": "Using synchronous FirstOrDefault() instead of FirstOrDefaultAsync() in an async method. This blocks the thread synchronously on database I/O. Additionally, the anomaly is already loaded at line 21, making this query redundant.",
+    "how_to_reproduce": "Call ResolveAsync() method. The FirstOrDefault() call will block the async context synchronously.",
+    "impact": "Thread pool starvation, performance degradation. Redundant database query.",
+    "fix": "Remove line 125 and use the already-loaded 'anomaly' object from line 21, or use 'var anomalyRecord = await dbContext.Anomalies.FirstOrDefaultAsync(item => item.Id == anomaly.Id, cancellationToken);'"
+  },
+  {
+    "id": 4,
+    "severity": "High",
+    "category": "type-mismatch",
+    "file": "src/TrueCommerce.Api/Controllers/ToolsController.cs",
+    "line": 157,
+    "code_snippet": "ticket_number = int.Parse(ticketId.Replace(\"INC-\", \"\")),",
+    "description": "The ticketId is constructed from GUID hex characters (line 142: $\"INC-{request.AnomalyId.ToString(\\\"N\\\")[..8].ToUpperInvariant()}\"). GUID hex format includes letters A-F, so int.Parse() will throw FormatException on hex strings containing letters.",
+    "how_to_reproduce": "Call OpenInternalTicket endpoint with an AnomalyId that generates hex letters (A-F) in the first 8 characters. The int.Parse() will throw FormatException.",
+    "impact": "Runtime exception causing the endpoint to fail and return error response.",
+    "fix": "Use Convert.ToInt32(ticketId.Replace(\"INC-\", \"\"), 16) to parse as hexadecimal, or better yet, use a simple counter or different format that's guaranteed to be decimal."
+  },
+  {
+    "id": 5,
+    "severity": "High",
+    "category": "n-plus-one-query",
+    "file": "src/TrueCommerce.Api/Application/Services/ResetDataService.cs",
+    "line": 96,
+    "code_snippet": "var rawEvents = await dbContext.RawEvents.ToListAsync();\n...\nforeach (var rawEvent in rawEvents)\n{\n    var partner = await dbContext.Partners.FirstOrDefaultAsync(p => p.Id == rawEvent.PartnerId);",
+    "description": "Classic N+1 query pattern. All raw events are loaded into memory (line 96), then for each event, a separate database query is executed to load the partner (line 107). This results in 1 + N queries where N is the number of events.",
+    "how_to_reproduce": "Call TriageAllPendingEventsAsync() with multiple raw events. For each event in the list, a separate partner query is executed.",
+    "impact": "Severe performance degradation with large datasets. If there are 1000 events, this results in 1001 database queries instead of 1.",
+    "fix": "Use Include() or Join the Partners table in the initial query: 'var rawEvents = await dbContext.RawEvents.Include(r => r.Partner).ToListAsync()' (requires navigation property) OR group by PartnerId and fetch partners in one query before processing events."
+  },
+  {
+    "id": 6,
+    "severity": "Medium",
+    "category": "sync-call-in-async",
+    "file": "src/TrueCommerce.Api/Application/Services/ResetDataService.cs",
+    "line": 219,
+    "code_snippet": "var anomalies = dbContext.Anomalies.ToList();",
+    "description": "Using synchronous ToList() in an async method ClearTransactionalDataAsync(). This blocks the thread on database I/O instead of awaiting asynchronously.",
+    "how_to_reproduce": "Call ClearTransactionalDataAsync(). The ToList() call will block the async context.",
+    "impact": "Thread pool starvation, potential deadlock in async context.",
+    "fix": "Change to 'var anomalies = await dbContext.Anomalies.ToListAsync();'"
+  },
+  {
+    "id": 7,
+    "severity": "Medium",
+    "category": "null-reference",
+    "file": "src/TrueCommerce.Api/Application/Agents/DeterministicResolutionAgentProvider.cs",
+    "line": 54,
+    "code_snippet": "var partnerTier = Enum.Parse<PartnerTier>(request.BusinessContext.PartnerTier.Replace(\"Tier\", \"\"), ignoreCase: true);",
+    "description": "Potential null reference exception. If request.BusinessContext.PartnerTier is null, calling .Replace() will throw NullReferenceException. The code doesn't check for null before calling the Replace method.",
+    "how_to_reproduce": "Call ResolveAsync() with an AnomalyResolutionRequest where BusinessContext.PartnerTier is null.",
+    "impact": "Runtime null reference exception.",
+    "fix": "Add null check: 'var partnerTier = Enum.Parse<PartnerTier>((request.BusinessContext.PartnerTier ?? \"Tier3\").Replace(\"Tier\", \"\"), ignoreCase: true);' or check for null before calling Replace."
+  },
+  {
+    "id": 8,
+    "severity": "Medium",
+    "category": "null-reference",
+    "file": "src/TrueCommerce.Api/Application/Agents/AzureFoundryAgentProvider.cs",
+    "line": 135,
+    "code_snippet": "var partnerTier = Enum.Parse<PartnerTier>(request.BusinessContext.PartnerTier.Replace(\"Tier\", \"\"), ignoreCase: true);",
+    "description": "Same as bug #7. Potential null reference if request.BusinessContext.PartnerTier is null.",
+    "how_to_reproduce": "Call ResolveAsync() with BusinessContext.PartnerTier as null.",
+    "impact": "Runtime null reference exception.",
+    "fix": "Add null check or provide default value before calling Replace."
+  },
+  {
+    "id": 9,
+    "severity": "Medium",
+    "category": "resource-leak",
+    "file": "src/TrueCommerce.Api/Application/Classification/ErrorClassifierLLM.cs",
+    "line": 144,
+    "code_snippet": "var cts = new CancellationTokenSource(TimeSpan.FromSeconds(_options.TimeoutSeconds));",
+    "description": "CancellationTokenSource created without using statement. If an exception occurs before line 209 (finally block is not present in this method), the CancellationTokenSource might not be disposed, leading to a resource leak.",
+    "how_to_reproduce": "Call CallLlmAsync() multiple times with exceptions occurring. Each leaked CancellationTokenSource holds a handle.",
+    "impact": "Resource leak - unreleased handles.",
+    "fix": "Use 'using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(_options.TimeoutSeconds));' or add proper try-finally with cts.Dispose()."
+  },
+  {
+    "id": 10,
+    "severity": "Low",
+    "category": "inefficiency",
+    "file": "src/TrueCommerce.Api/Application/Services/ResetDataService.cs",
+    "line": 237,
+    "code_snippet": "var partners = dbContext.Partners.ToList();",
+    "description": "Loads all partners into memory in GenerateRandomEvents(). While not technically a bug, if there are thousands of partners, this could cause memory issues. Better to get just the count or use a randomized query.",
+    "how_to_reproduce": "Call GenerateRandomEvents() or ResetDataAsync() when there are many partners in the database.",
+    "impact": "Unnecessary memory consumption, potential OutOfMemoryException with very large datasets.",
+    "fix": "Use 'var partnerCount = dbContext.Partners.Count(); var randomIndex = _random.Next(partnerCount); var partner = dbContext.Partners.Skip(randomIndex).First();' or keep in-memory but limit the scope."
+  }
+]

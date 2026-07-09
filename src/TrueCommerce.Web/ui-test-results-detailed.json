@@ -1,0 +1,116 @@
+{
+  "timestamp": "2026-07-09T11:54:49.191Z",
+  "baseUrl": "http://localhost:5175",
+  "tabs": {
+    "Overview": {
+      "status": "PASS",
+      "verification": {
+        "message": "Overview dashboard loaded with metrics and stats",
+        "verified": true,
+        "hasMetrics": true,
+        "hasStats": true
+      },
+      "contentPreview": "Operational workspace\nOverview\nPartners\nEvents\nAnomalies\nAgents\nResolution Trace\nOperation Logs\nAPI Docs\nDocumentation\nloading\n\nOPERATIONAL CONTROL PLANE\n\nTrueCommerce anomaly resolution\nAPI\nUnknown\nPARTNERS\n0\nActive profiles\nANOMALIES\n0\n0 critical\nREFRESH\nPending\nLive data\nReset Data\nGenerate Mocke",
+      "consoleErrors": "None",
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots-detailed\\overview.png"
+    },
+    "Partners": {
+      "status": "PASS",
+      "verification": {
+        "message": "Partners tab loaded with partner data",
+        "verified": true,
+        "hasPartners": true,
+        "hasTable": true
+      },
+      "contentPreview": "Operational workspace\nOverview\nPartners\nEvents\nAnomalies\nAgents\nResolution Trace\nOperation Logs\nAPI Docs\nDocumentation\nloading\n\nOPERATIONAL CONTROL PLANE\n\nTrueCommerce anomaly resolution\nAPI\nUnknown\nPARTNERS\n0\nActive profiles\nANOMALIES\n0\n0 critical\nREFRESH\nPending\nLive data\nReset Data\nGenerate Mocke",
+      "consoleErrors": "None",
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots-detailed\\partners.png"
+    },
+    "Events": {
+      "status": "PASS",
+      "verification": {
+        "message": "Events tab loaded with event data and filters",
+        "verified": true,
+        "hasEvents": true,
+        "hasFilter": true
+      },
+      "contentPreview": "Operational workspace\nOverview\nPartners\nEvents\nAnomalies\nAgents\nResolution Trace\nOperation Logs\nAPI Docs\nDocumentation\nloading\n\nOPERATIONAL CONTROL PLANE\n\nTrueCommerce anomaly resolution\nAPI\nUnknown\nPARTNERS\n0\nActive profiles\nANOMALIES\n0\n0 critical\nREFRESH\nPending\nLive data\nReset Data\nGenerate Mocke",
+      "consoleErrors": "None",
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots-detailed\\events.png"
+    },
+    "Anomalies": {
+      "status": "PASS",
+      "verification": {
+        "message": "Anomalies tab loaded with anomaly list and details",
+        "verified": true,
+        "hasAnomalies": true,
+        "hasDetails": false
+      },
+      "contentPreview": "Operational workspace\nOverview\nPartners\nEvents\nAnomalies\nAgents\nResolution Trace\nOperation Logs\nAPI Docs\nDocumentation\nloading\n\nOPERATIONAL CONTROL PLANE\n\nTrueCommerce anomaly resolution\nAPI\nUnknown\nPARTNERS\n0\nActive profiles\nANOMALIES\n0\n0 critical\nREFRESH\nPending\nLive data\nReset Data\nGenerate Mocke",
+      "consoleErrors": "None",
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots-detailed\\anomalies.png"
+    },
+    "Agents": {
+      "status": "PASS",
+      "verification": {
+        "message": "Agents tab loaded with agent activity data (ToolName, Status, ExecutedAtUtc, DurationMs)",
+        "verified": true,
+        "hasAgents": true,
+        "hasActivityData": true
+      },
+      "contentPreview": "Operational workspace\nOverview\nPartners\nEvents\nAnomalies\nAgents\nResolution Trace\nOperation Logs\nAPI Docs\nDocumentation\nloading\n\nOPERATIONAL CONTROL PLANE\n\nTrueCommerce anomaly resolution\nAPI\nUnknown\nPARTNERS\n0\nActive profiles\nANOMALIES\n0\n0 critical\nREFRESH\nPending\nLive data\nReset Data\nGenerate Mocke",
+      "consoleErrors": "None",
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots-detailed\\agents.png"
+    },
+    "Resolution Trace": {
+      "status": "PASS",
+      "verification": {
+        "message": "Resolution Trace tab loaded with trace data",
+        "verified": true,
+        "hasTrace": true
+      },
+      "contentPreview": "Operational workspace\nOverview\nPartners\nEvents\nAnomalies\nAgents\nResolution Trace\nOperation Logs\nAPI Docs\nDocumentation\nloading\n\nOPERATIONAL CONTROL PLANE\n\nTrueCommerce anomaly resolution\nAPI\nUnknown\nPARTNERS\n0\nActive profiles\nANOMALIES\n0\n0 critical\nREFRESH\nPending\nLive data\nReset Data\nGenerate Mocke",
+      "consoleErrors": "None",
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots-detailed\\resolution-trace.png"
+    },
+    "Operation Logs": {
+      "status": "PASS",
+      "verification": {
+        "message": "Operation Logs tab loaded with log display and pagination",
+        "verified": true,
+        "hasLogs": true,
+        "hasPagination": false
+      },
+      "contentPreview": "Operational workspace\nOverview\nPartners\nEvents\nAnomalies\nAgents\nResolution Trace\nOperation Logs\nAPI Docs\nDocumentation\nloading\n\nOPERATIONAL CONTROL PLANE\n\nTrueCommerce anomaly resolution\nAPI\nUnknown\nPARTNERS\n0\nActive profiles\nANOMALIES\n0\n0 critical\nREFRESH\nPending\nLive data\nReset Data\nGenerate Mocke",
+      "consoleErrors": "None",
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots-detailed\\operation-logs.png"
+    },
+    "API Docs": {
+      "status": "PASS",
+      "verification": {
+        "message": "API Docs tab loaded (Swagger/API documentation)",
+        "verified": true,
+        "hasApiDocs": true
+      },
+      "contentPreview": "Operational workspace\nOverview\nPartners\nEvents\nAnomalies\nAgents\nResolution Trace\nOperation Logs\nAPI Docs\nDocumentation\nloading\n\nOPERATIONAL CONTROL PLANE\n\nTrueCommerce anomaly resolution\nAPI\nUnknown\nPARTNERS\n0\nActive profiles\nANOMALIES\n0\n0 critical\nREFRESH\nPending\nLive data\nReset Data\nGenerate Mocke",
+      "consoleErrors": "None",
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots-detailed\\api-docs.png"
+    },
+    "Documentation": {
+      "status": "PASS",
+      "verification": {
+        "message": "Documentation tab/modal loaded with help content",
+        "verified": true,
+        "hasDoc": true
+      },
+      "contentPreview": "Operational workspace\nOverview\nPartners\nEvents\nAnomalies\nAgents\nResolution Trace\nOperation Logs\nAPI Docs\nDocumentation\nloading\n\nOPERATIONAL CONTROL PLANE\n\nTrueCommerce anomaly resolution\nAPI\nUnknown\nPARTNERS\n0\nActive profiles\nANOMALIES\n0\n0 critical\nREFRESH\nPending\nLive data\nReset Data\nGenerate Mocke",
+      "consoleErrors": "None",
+      "screenshot": "C:\\Users\\SublimeNinjaUser\\Desktop\\TrueCommerce\\Solution\\src\\TrueCommerce.Web\\test-screenshots-detailed\\documentation.png"
+    }
+  },
+  "summary": {
+    "totalTabs": 9,
+    "passed": 9,
+    "failed": 0
+  }
+}

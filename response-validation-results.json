@@ -1,0 +1,69 @@
+[
+  {
+    "Name": "/health",
+    "Endpoint": "/health",
+    "Description": "Health check response",
+    "Status": "PASS",
+    "Issues": [],
+    "Details": "Status: Healthy\nNo timestamp field detected\n"
+  },
+  {
+    "Name": "/operational/partners",
+    "Endpoint": "/operational/partners",
+    "Description": "Partners list response",
+    "Status": "PASS",
+    "Issues": [],
+    "Details": "Response is array with 2 items\n  First item missing field: PartnerId\n  First item missing field: Name\n  First item missing field: Email\n  First item missing field: Status\n  Id is string (UUID format): 6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01\n"
+  },
+  {
+    "Name": "/operational/events",
+    "Endpoint": "/operational/events",
+    "Description": "Events list response",
+    "Status": "PASS",
+    "Issues": [],
+    "Details": "Response is array with 9 items\nSample event fields:\n  ✓ Id\n  ✓ PartnerId\n  ✓ EventType\n  ✓ SourceSystem\n  ✓ Classification\n  ✓ ObservedAtUtc\n  ✓ ReceivedAtUtc\n"
+  },
+  {
+    "Name": "/operational/anomalies",
+    "Endpoint": "/operational/anomalies",
+    "Description": "Anomalies list response",
+    "Status": "PASS",
+    "Issues": [],
+    "Details": "Response is not array, type: PSCustomObject\n"
+  },
+  {
+    "Name": "/operational/stats",
+    "Endpoint": "/operational/stats",
+    "Description": "Dashboard stats response",
+    "Status": "FAIL",
+    "Issues": [
+      "TotalEvents is not numeric, got Int64",
+      "PendingEvents is not numeric, got Int64"
+    ],
+    "Details": "TotalEvents: 9\nTotalPartners: (not present)\nPendingEvents: 9\nActiveAnomalies: (not present)\nResolvedCount: (not present)\n"
+  },
+  {
+    "Name": "/operational/triage-history",
+    "Endpoint": "/operational/triage-history",
+    "Description": "Triage history response",
+    "Status": "PASS",
+    "Issues": [],
+    "Details": "Response is object, type: PSCustomObject\n  - Confidence\n  - CorrelationId\n  - CreatedAtUtc\n  - ErrorCategory\n  - FallbackUsed\n  - Id\n  - ModelName\n  - PartnerId\n  - RemediationHint\n  - Severity\n  - Summary\n  - UpdatedAtUtc\n"
+  },
+  {
+    "Name": "/operational/resolution-history",
+    "Endpoint": "/operational/resolution-history",
+    "Description": "Resolution history response",
+    "Status": "PASS",
+    "Issues": [],
+    "Details": "Response is object, type: PSCustomObject\n"
+  },
+  {
+    "Name": "/system/logs",
+    "Endpoint": "/system/logs",
+    "Description": "System logs response",
+    "Status": "PASS",
+    "Issues": [],
+    "Details": "Response is array with 200 items\n  ✓ Level: Information\n  ✓ Message: Data cleared successfully.\n"
+  }
+]
