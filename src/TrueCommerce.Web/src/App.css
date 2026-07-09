@@ -1891,6 +1891,52 @@ td span {
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
+/* Partner Analytics Table */
+.partner-analytics {
+  grid-column: 1 / -1;
+}
+
+.partner-table-container {
+  overflow-x: auto;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.partner-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.partner-table thead {
+  background: #f3f4f6;
+  position: sticky;
+  top: 0;
+}
+
+.partner-table th {
+  padding: 0.75rem;
+  text-align: left;
+  font-weight: 600;
+  color: #374151;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.partner-table td {
+  padding: 0.75rem;
+  border-bottom: 1px solid #e5e7eb;
+  color: #6b7280;
+}
+
+.partner-table tbody tr:hover {
+  background: #f9fafb;
+}
+
+.partner-name-cell {
+  font-weight: 500;
+  color: #1f2937;
+}
+
 .filter-clear-btn {
   padding: 0.5rem 1rem;
   background: #ef4444;

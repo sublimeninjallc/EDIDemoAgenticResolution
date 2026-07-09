@@ -91,6 +91,16 @@ type AgentAction = {
   Result: Record<string, unknown>
 }
 
+type PartnerStats = {
+  PartnerId: string
+  PartnerName: string
+  EventsGenerated: number
+  AnomaliesCreated: number
+  AnomaliesResolved: number
+  SuccessRatePercent: number
+  AverageResolutionTimeMinutes: number
+}
+
 type DashboardStats = {
   TotalEvents: number
   PendingEvents: number
@@ -103,6 +113,7 @@ type DashboardStats = {
   EscalationRatePercent: number
   AverageResolutionTimeMinutes: number
   LastRefreshUtc: string
+  PartnerBreakdown: PartnerStats[]
 }
 
 type DashboardState = {
@@ -771,6 +782,53 @@ export default function App() {
                 </div>
               </div>
             </article>
+
+            {/* Partner Analytics Panel */}
+            {dashboardStats && dashboardStats.PartnerBreakdown && dashboardStats.PartnerBreakdown.length > 0 && (
+              <article className="panel partner-analytics">
+                <div className="panel-heading">
+                  <h2>
+                    <BookOpen size={18} />
+                    Partner Analytics
+                  </h2>
+                  <span className="subtle">{dashboardStats.PartnerBreakdown.length} partners</span>
+                </div>
+                <div className="partner-table-container">
+                  <table className="partner-table">
+                    <thead>
+                      <tr>
+                        <th>Partner</th>
+                        <th>Events</th>
+                        <th>Anomalies</th>
+                        <th>Resolved</th>
+                        <th>Success Rate</th>
+                        <th>Avg Time</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dashboardStats.PartnerBreakdown.map((partner) => (
+                        <tr key={partner.PartnerId}>
+                          <td className="partner-name-cell">{partner.PartnerName}</td>
+                          <td>{partner.EventsGenerated}</td>
+                          <td>{partner.AnomaliesCreated}</td>
+                          <td>{partner.AnomaliesResolved}</td>
+                          <td>
+                            <span
+                              style={{
+                                color: partner.SuccessRatePercent >= 80 ? '#10b981' : partner.SuccessRatePercent >= 60 ? '#f59e0b' : '#ef4444'
+                              }}
+                            >
+                              {partner.SuccessRatePercent.toFixed(1)}%
+                            </span>
+                          </td>
+                          <td>{partner.AverageResolutionTimeMinutes}m</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </article>
+            )}
           )}
 
           {/* BOTTOM SECTION: 2-COLUMN GRID (Anomalies + Partners) */}

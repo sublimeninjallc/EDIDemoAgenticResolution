@@ -13,6 +13,7 @@ public sealed class DashboardStatsDto
     public decimal EscalationRatePercent { get; set; }
     public int AverageResolutionTimeMinutes { get; set; }
     public DateTimeOffset LastRefreshUtc { get; set; }
+    public List<PartnerStatsDto> PartnerBreakdown { get; set; } = new();
 }
 
 public sealed class PartnerStatsDto

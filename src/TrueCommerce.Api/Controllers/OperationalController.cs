@@ -539,6 +539,36 @@ public sealed class OperationalController(
                 .ToList();
             var avgResolutionTime = resolvedWithTime.Any() ? (int)resolvedWithTime.Average() : 0;
 
+            // Calculate partner breakdown
+            var partnerBreakdown = dbContext.Partners
+                .AsEnumerable()
+                .Select(p => {
+                    var partnerAnomalies = dbContext.Anomalies.Where(a => a.PartnerId == p.Id).ToList();
+                    var partnerResolvedCount = partnerAnomalies.Count(a => a.ResolutionStatus == "Resolved");
+                    var partnerSuccessRate = partnerAnomalies.Any()
+                        ? Math.Round((decimal)partnerResolvedCount / partnerAnomalies.Count() * 100, 2)
+                        : 0m;
+
+                    var partnerResolvedWithTime = partnerAnomalies
+                        .Where(a => a.ResolvedAtUtc.HasValue)
+                        .Select(a => (int)(a.ResolvedAtUtc.Value - a.DetectedAtUtc).TotalMinutes)
+                        .ToList();
+                    var partnerAvgTime = partnerResolvedWithTime.Any() ? (int)partnerResolvedWithTime.Average() : 0;
+
+                    return new PartnerStatsDto
+                    {
+                        PartnerId = p.Id,
+                        PartnerName = p.PartnerName,
+                        EventsGenerated = dbContext.RawEvents.Count(e => e.PartnerId == p.Id),
+                        AnomaliesCreated = partnerAnomalies.Count,
+                        AnomaliesResolved = partnerResolvedCount,
+                        SuccessRatePercent = partnerSuccessRate,
+                        AverageResolutionTimeMinutes = partnerAvgTime
+                    };
+                })
+                .OrderByDescending(x => x.SuccessRatePercent)
+                .ToList();
+
             var stats = new DashboardStatsDto
             {
                 TotalEvents = totalEvents,
@@ -551,7 +581,8 @@ public sealed class OperationalController(
                 SuccessRatePercent = Math.Round(successRate, 2),
                 EscalationRatePercent = Math.Round(escalationRate, 2),
                 AverageResolutionTimeMinutes = avgResolutionTime,
-                LastRefreshUtc = DateTimeOffset.UtcNow
+                LastRefreshUtc = DateTimeOffset.UtcNow,
+                PartnerBreakdown = partnerBreakdown
             };
 
             return Ok(stats);
