@@ -644,6 +644,80 @@ export default function App() {
 
         {activeSection === 'Overview' && (
         <section className="dashboard-container">
+          {/* TOP SECTION: OPERATIONAL METRICS */}
+          {dashboardStats && (
+            <article className="panel dashboard-stats">
+              <div className="panel-heading">
+                <h2>
+                  <TrendingUp size={18} />
+                  Operational Metrics
+                </h2>
+                <span className="subtle">Real-time workflow statistics</span>
+              </div>
+              <div className="stats-grid">
+                <div className="stat-card">
+                  <div className="stat-label">Events</div>
+                  <div className="stat-value">{dashboardStats.TotalEvents}</div>
+                  <div className="stat-breakdown">
+                    <span className="stat-sub">Pending: {dashboardStats.PendingEvents}</span>
+                    <span className="stat-sub">Triaged: {dashboardStats.TriagedEvents}</span>
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-label">Anomalies</div>
+                  <div className="stat-value">{dashboardStats.TotalAnomalies}</div>
+                  <div className="stat-breakdown">
+                    <span className="stat-sub">Open: {dashboardStats.OpenAnomalies}</span>
+                    <span className="stat-sub">Resolved: {dashboardStats.ResolvedAnomalies}</span>
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-label">Success Rate</div>
+                  <div className="stat-value" style={{ color: dashboardStats.SuccessRatePercent >= 80 ? '#10b981' : '#f59e0b' }}>
+                    {dashboardStats.SuccessRatePercent.toFixed(1)}%
+                  </div>
+                  <div className="stat-breakdown">
+                    <span className="stat-sub">Resolved: {dashboardStats.ResolvedAnomalies}</span>
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-label">Escalation Rate</div>
+                  <div className="stat-value" style={{ color: dashboardStats.EscalationRatePercent >= 30 ? '#ef4444' : '#10b981' }}>
+                    {dashboardStats.EscalationRatePercent.toFixed(1)}%
+                  </div>
+                  <div className="stat-breakdown">
+                    <span className="stat-sub">Escalated: {dashboardStats.EscalatedAnomalies}</span>
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-label">Avg Resolution</div>
+                  <div className="stat-value">{dashboardStats.AverageResolutionTimeMinutes}</div>
+                  <div className="stat-breakdown">
+                    <span className="stat-sub">minutes</span>
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-label">Workflow Flow</div>
+                  <div className="stat-flow">
+                    {dashboardStats.TotalEvents} Events
+                    <span className="flow-arrow">→</span>
+                    {dashboardStats.TriagedEvents} Triaged
+                    <span className="flow-arrow">→</span>
+                    {dashboardStats.TotalAnomalies} Anomalies
+                    <span className="flow-arrow">→</span>
+                    {dashboardStats.ResolvedAnomalies} Resolved
+                  </div>
+                </div>
+              </div>
+            </article>
+          )}
+
+          {/* BOTTOM SECTION: 2-COLUMN GRID (Anomalies + Partners) */}
           <div className="dashboard-grid">
             {/* LEFT COLUMN: Anomaly Queue */}
             <article className="panel anomaly-queue">
@@ -812,79 +886,6 @@ export default function App() {
             </article>
 
           </div>
-
-          {/* DASHBOARD STATS PANEL */}
-          {dashboardStats && (
-            <article className="panel dashboard-stats">
-              <div className="panel-heading">
-                <h2>
-                  <TrendingUp size={18} />
-                  Operational Metrics
-                </h2>
-                <span className="subtle">Real-time workflow statistics</span>
-              </div>
-              <div className="stats-grid">
-                <div className="stat-card">
-                  <div className="stat-label">Events</div>
-                  <div className="stat-value">{dashboardStats.TotalEvents}</div>
-                  <div className="stat-breakdown">
-                    <span className="stat-sub">Pending: {dashboardStats.PendingEvents}</span>
-                    <span className="stat-sub">Triaged: {dashboardStats.TriagedEvents}</span>
-                  </div>
-                </div>
-
-                <div className="stat-card">
-                  <div className="stat-label">Anomalies</div>
-                  <div className="stat-value">{dashboardStats.TotalAnomalies}</div>
-                  <div className="stat-breakdown">
-                    <span className="stat-sub">Open: {dashboardStats.OpenAnomalies}</span>
-                    <span className="stat-sub">Resolved: {dashboardStats.ResolvedAnomalies}</span>
-                  </div>
-                </div>
-
-                <div className="stat-card">
-                  <div className="stat-label">Success Rate</div>
-                  <div className="stat-value" style={{ color: dashboardStats.SuccessRatePercent >= 80 ? '#10b981' : '#f59e0b' }}>
-                    {dashboardStats.SuccessRatePercent.toFixed(1)}%
-                  </div>
-                  <div className="stat-breakdown">
-                    <span className="stat-sub">Resolved: {dashboardStats.ResolvedAnomalies}</span>
-                  </div>
-                </div>
-
-                <div className="stat-card">
-                  <div className="stat-label">Escalation Rate</div>
-                  <div className="stat-value" style={{ color: dashboardStats.EscalationRatePercent >= 30 ? '#ef4444' : '#10b981' }}>
-                    {dashboardStats.EscalationRatePercent.toFixed(1)}%
-                  </div>
-                  <div className="stat-breakdown">
-                    <span className="stat-sub">Escalated: {dashboardStats.EscalatedAnomalies}</span>
-                  </div>
-                </div>
-
-                <div className="stat-card">
-                  <div className="stat-label">Avg Resolution</div>
-                  <div className="stat-value">{dashboardStats.AverageResolutionTimeMinutes}</div>
-                  <div className="stat-breakdown">
-                    <span className="stat-sub">minutes</span>
-                  </div>
-                </div>
-
-                <div className="stat-card">
-                  <div className="stat-label">Workflow Flow</div>
-                  <div className="stat-flow">
-                    {dashboardStats.TotalEvents} Events
-                    <span className="flow-arrow">→</span>
-                    {dashboardStats.TriagedEvents} Triaged
-                    <span className="flow-arrow">→</span>
-                    {dashboardStats.TotalAnomalies} Anomalies
-                    <span className="flow-arrow">→</span>
-                    {dashboardStats.ResolvedAnomalies} Resolved
-                  </div>
-                </div>
-              </div>
-            </article>
-          )}
         </section>
         )}
 

@@ -943,15 +943,21 @@ td span {
   gap: 1rem;
 }
 
+.dashboard-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.dashboard-stats {
+  grid-column: 1 / -1;
+}
+
 .dashboard-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
   min-height: 500px;
-}
-
-.dashboard-stats {
-  margin-top: 1rem;
 }
 
 .stats-grid {
