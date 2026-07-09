@@ -35,13 +35,13 @@ public sealed class SeverityScorer : ISeverityScorer
             if (context.ExpectedCadence.Equals("Daily", StringComparison.OrdinalIgnoreCase) &&
                 category is ErrorCategory.MissingAcknowledgement or ErrorCategory.DelayedSync or ErrorCategory.ConnectorTimeout)
             {
-                severity += 1;
+                severity += 2;
             }
 
             if (context.ExpectedCadence.Equals("Hourly", StringComparison.OrdinalIgnoreCase) &&
                 category is ErrorCategory.MissingAcknowledgement or ErrorCategory.DelayedSync or ErrorCategory.ConnectorTimeout)
             {
-                severity += 2;
+                severity += 1;
             }
 
             if (!string.IsNullOrEmpty(context.DocumentType) && context.DocumentType.Contains("X12", StringComparison.OrdinalIgnoreCase))
