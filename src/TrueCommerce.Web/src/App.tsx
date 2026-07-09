@@ -147,6 +147,7 @@ const navigation = [
   { label: 'Partners', icon: BookOpen },
   { label: 'Events', icon: Activity },
   { label: 'Anomalies', icon: AlertTriangle },
+  { label: 'Agents', icon: Layers3 },
   { label: 'Resolution Trace', icon: Sparkles },
   { label: 'Operation Logs', icon: Activity, group: 'reference' },
   { label: 'API Docs', icon: BookOpen, group: 'reference' },
@@ -196,6 +197,7 @@ export default function App() {
   const [loadState, setLoadState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [lastRefreshUtc, setLastRefreshUtc] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  void [errorMessage]
   const [activeSection, setActiveSection] = useState(() => {
     return localStorage.getItem('activeSection') || 'Overview'
   })
@@ -232,6 +234,12 @@ export default function App() {
   const [pendingResolutionId, setPendingResolutionId] = useState<string | null>(null)
   const [selectedOutcome, setSelectedOutcome] = useState<'Manual-Resolved' | 'Auto-Resolved' | 'Escalated' | 'Deferred'>('Manual-Resolved')
   const [resolutionNotes, setResolutionNotes] = useState('')
+
+  // Agent Activity Tab state for tracking agent processing
+  const [currentProcessingAnomalyId, setCurrentProcessingAnomalyId] = useState<string | null>(null)
+  const [agentIterationCount, setAgentIterationCount] = useState(0)
+  const [agentIsProcessing, setAgentIsProcessing] = useState(false)
+  void [currentProcessingAnomalyId, setCurrentProcessingAnomalyId, agentIterationCount, setAgentIterationCount, agentIsProcessing, setAgentIsProcessing]
 
   function addLog(message: string, details?: Record<string, string>) {
     const timestamp = new Date().toLocaleTimeString()
