@@ -13,6 +13,7 @@ public sealed class TrueCommerceDbContext(DbContextOptions<TrueCommerceDbContext
     public DbSet<ResolutionTrace> ResolutionTraces => Set<ResolutionTrace>();
     public DbSet<ToolCallRecord> ToolCallRecords => Set<ToolCallRecord>();
     public DbSet<BroadcasterSettings> BroadcasterSettings => Set<BroadcasterSettings>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -55,6 +56,25 @@ public sealed class TrueCommerceDbContext(DbContextOptions<TrueCommerceDbContext
         // Add index for ToolCallRecord queries
         modelBuilder.Entity<ToolCallRecord>()
             .HasIndex(t => t.ResolutionTraceId);
+
+        // Add indexes for AuditLog queries
+        modelBuilder.Entity<AuditLog>()
+            .HasIndex(a => a.AnomalyId);
+
+        modelBuilder.Entity<AuditLog>()
+            .HasIndex(a => a.TriagedEventId);
+
+        modelBuilder.Entity<AuditLog>()
+            .HasIndex(a => a.PartnerId);
+
+        modelBuilder.Entity<AuditLog>()
+            .HasIndex(a => a.CorrelationId);
+
+        modelBuilder.Entity<AuditLog>()
+            .HasIndex(a => new { a.AnomalyId, a.ExecutedAtUtc });
+
+        modelBuilder.Entity<AuditLog>()
+            .HasIndex(a => a.CreatedAtUtc);
 
         modelBuilder.Entity<Partner>().HasData(
             new Partner

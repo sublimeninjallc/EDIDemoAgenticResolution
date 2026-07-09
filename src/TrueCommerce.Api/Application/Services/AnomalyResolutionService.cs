@@ -13,7 +13,8 @@ public sealed class AnomalyResolutionService(
     IOperationalToolRegistry toolRegistry,
     TrueCommerceDbContext dbContext,
     RetryPolicy retryPolicy,
-    PersistenceFailureHandler persistenceHandler) : IAnomalyResolutionService
+    PersistenceFailureHandler persistenceHandler,
+    IAuditLogService auditLogService) : IAnomalyResolutionService
 {
     public async Task<AnomalyResolutionResponse> ResolveAsync(AnomalyResolutionRequest request, CancellationToken cancellationToken = default)
     {
@@ -65,12 +66,41 @@ public sealed class AnomalyResolutionService(
             ExpectedCadence = request.BusinessContext.ExpectedCadence
         };
 
+        // Log resolution planning
+        var planPromptJson = System.Text.Json.JsonSerializer.Serialize(new { anomaly.Title, partner.PartnerName, toolContext.PartnerTier, toolContext.Severity });
         var plan = await agentProvider.CreatePlanAsync(toolContext, cancellationToken).ConfigureAwait(false);
+        var planResponseJson = System.Text.Json.JsonSerializer.Serialize(new { plan.ToolNames, plan.Summary, plan.FinalStatus, plan.Escalate });
+
+        await auditLogService.LogLlmInteractionAsync(
+            anomalyId: anomaly.Id,
+            triagedEventId: null,
+            partnerId: partner.Id,
+            correlationId: request.TriageResult.CorrelationId,
+            eventType: "RESOLUTION_PLANNING",
+            promptSent: planPromptJson,
+            responsereceived: planResponseJson,
+            reasoning: plan.Summary,
+            success: true,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
 
         var toolResults = new List<OperationalToolResult>(plan.ToolNames.Count);
         foreach (var toolName in plan.ToolNames)
         {
-            toolResults.Add(await toolRegistry.ExecuteAsync(toolName, toolContext, cancellationToken).ConfigureAwait(false));
+            var toolResult = await toolRegistry.ExecuteAsync(toolName, toolContext, cancellationToken).ConfigureAwait(false);
+            toolResults.Add(toolResult);
+
+            // Log tool invocation
+            await auditLogService.LogToolInvocationAsync(
+                anomalyId: anomaly.Id,
+                triagedEventId: null,
+                partnerId: partner.Id,
+                correlationId: request.TriageResult.CorrelationId,
+                toolName: toolName,
+                toolInput: System.Text.Json.JsonSerializer.Serialize(new { toolContext.PartnerId, toolContext.AnomalyId, toolContext.PartnerName }),
+                toolOutput: toolResult.Summary,
+                success: toolResult.Status == ToolStatus.Succeeded,
+                errorMessage: toolResult.Status == ToolStatus.Succeeded ? null : $"Tool failed: {toolResult.Summary}",
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         var actionsTaken = toolResults.Select(result => result.Summary).ToList();
@@ -123,8 +153,22 @@ public sealed class AnomalyResolutionService(
 
         // Reuse tracked instance from dbContext instead of re-fetching
         anomaly.CurrentResolutionTraceId = traceId;
-        anomaly.Status = plan.Escalate ? "Escalated" : "Resolved";
+        var newStatus = plan.Escalate ? "Escalated" : "Resolved";
+        anomaly.Status = newStatus;
         anomaly.UpdatedAtUtc = completedAtUtc;
+
+        // Log resolution state change
+        await auditLogService.LogStateChangeAsync(
+            anomalyId: anomaly.Id,
+            triagedEventId: null,
+            partnerId: partner.Id,
+            correlationId: request.TriageResult.CorrelationId,
+            eventType: "RESOLUTION_STATE_CHANGE",
+            initialState: "Open",
+            finalState: newStatus,
+            reasoning: $"{plan.Summary}. Confidence: {plan.Confidence:P}. Escalation: {(plan.Escalate ? "Required" : "Not required")}",
+            success: true,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
 
         // Attempt to persist resolution data with retry logic and graceful failure handling
         await persistenceHandler.TryExecuteAsync(

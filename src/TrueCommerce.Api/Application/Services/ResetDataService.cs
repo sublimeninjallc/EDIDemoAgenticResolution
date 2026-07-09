@@ -2,12 +2,15 @@ using TrueCommerce.Api.Domain.Entities;
 using TrueCommerce.Api.Infrastructure;
 using TrueCommerce.Api.Application.Agents;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace TrueCommerce.Api.Application.Services;
 
 public class ResetDataService(
     TrueCommerceDbContext dbContext,
-    IResolutionAgentProvider agentProvider)
+    IResolutionAgentProvider agentProvider,
+    IAuditLogService auditLogService,
+    ILogger<ResetDataService> logger)
 {
     private readonly Random _random = new();
 
@@ -135,10 +138,16 @@ public class ResetDataService(
             throw new InvalidOperationException("Database context or agent provider is not properly initialized");
         }
 
-        var rawEvents = await dbContext.RawEvents.Take(maxRecords).ToListAsync();
+        // Only retrieve events with "Pending" status to avoid re-triaging already-triaged events
+        var rawEvents = await dbContext.RawEvents
+            .Where(e => e.Status == "Pending")
+            .Take(maxRecords)
+            .ToListAsync();
 
         if (!rawEvents.Any())
             return new BatchTriageResult { EventsTriaged = 0, AnomaliesCreated = 0 };
+
+        logger.LogInformation("[BATCH_TRIAGE] Starting batch triage of {EventCount} pending events", rawEvents.Count);
 
         // Load all unique partners in one query (avoid N+1 pattern)
         var partnerIds = rawEvents.Select(e => e.PartnerId).Distinct().ToList();
@@ -162,11 +171,15 @@ public class ResetDataService(
 
             try
             {
+                var correlationId = rawEvent.CorrelationId ?? Guid.NewGuid().ToString();
+                logger.LogInformation("[TRIAGE] Processing event: CorrelationId={CorrelationId}, Type={EventType}",
+                    correlationId, rawEvent.EventType);
+
                 // Use LLM to intelligently triage the event (Option 1: Intelligent Event Monitoring & Triage)
                 var triageRequest = new EventsTriageRequest
                 {
                     PartnerId = rawEvent.PartnerId,
-                    CorrelationId = rawEvent.CorrelationId ?? string.Empty,
+                    CorrelationId = correlationId,
                     SourceSystem = rawEvent.SourceSystem ?? string.Empty,
                     SourceFormat = rawEvent.SourceFormat ?? string.Empty,
                     ObservedAtUtc = rawEvent.ObservedAtUtc,
@@ -191,8 +204,24 @@ public class ResetDataService(
 
                 if (triageResponse == null)
                 {
+                    logger.LogWarning("[TRIAGE] No response from agent for CorrelationId={CorrelationId}", correlationId);
                     continue;
                 }
+
+                // Log LLM classification result
+                var promptJson = System.Text.Json.JsonSerializer.Serialize(new { triageRequest.CorrelationId, triageRequest.SourceSystem, EventCount = triageRequest.Events.Count });
+                var responseJson = System.Text.Json.JsonSerializer.Serialize(new { triageResponse.Classification, triageResponse.Severity, triageResponse.Confidence });
+                await auditLogService.LogLlmInteractionAsync(
+                    anomalyId: null,
+                    triagedEventId: null,
+                    partnerId: rawEvent.PartnerId,
+                    correlationId: correlationId,
+                    eventType: "TRIAGE_CLASSIFICATION",
+                    promptSent: promptJson,
+                    responsereceived: responseJson,
+                    reasoning: $"LLM classified as {triageResponse.Classification} with severity {triageResponse.Severity}/10, confidence {triageResponse.Confidence:P}",
+                    success: !triageResponse.FallbackReason?.Contains("failed", System.StringComparison.OrdinalIgnoreCase) ?? true,
+                    errorMessage: triageResponse.FallbackReason);
 
                 // Create TriagedEvent with LLM-based classification
                 var triageId = Guid.NewGuid();
@@ -201,7 +230,7 @@ public class ResetDataService(
                     Id = triageId,
                     CanonicalEventId = rawEvent.Id,
                     PartnerId = rawEvent.PartnerId,
-                    CorrelationId = rawEvent.CorrelationId ?? string.Empty,
+                    CorrelationId = correlationId,
                     ErrorCategory = triageResponse.Classification ?? "Unknown",
                     Severity = triageResponse.Severity,
                     RemediationHint = triageResponse.Remediation ?? string.Empty,
@@ -209,46 +238,80 @@ public class ResetDataService(
                     ModelName = "AzureFoundryAgent",
                     ModelVersion = "1.0",
                     Confidence = 0.85m,
-                    Summary = $"{triageResponse.Classification ?? "Unknown"}: {rawEvent.CorrelationId}",
+                    Summary = $"{triageResponse.Classification ?? "Unknown"}: {correlationId}",
                     EvidenceJson = rawEvent.PayloadJson ?? string.Empty,
                     CreatedAtUtc = now,
                     UpdatedAtUtc = now
                 };
                 dbContext.TriagedEvents.Add(triageResult);
 
-                // Create Anomaly from intelligently triaged event
-                var anomaly = new Anomaly
+                // Log state change to Triaged
+                await auditLogService.LogStateChangeAsync(
+                    anomalyId: null,
+                    triagedEventId: triageId,
+                    partnerId: rawEvent.PartnerId,
+                    correlationId: correlationId,
+                    eventType: "TRIAGE_STATE_CHANGE",
+                    initialState: "Pending",
+                    finalState: "Triaged",
+                    reasoning: $"Event triaged as {triageResponse.Classification}",
+                    success: true);
+
+                // Create Anomaly from intelligently triaged event if severity threshold is met
+                Guid? anomalyId = null;
+                if (triageResponse.Severity >= 5)
                 {
-                    Id = Guid.NewGuid(),
-                    PartnerId = rawEvent.PartnerId,
-                    TriagedEventId = triageId,
-                    AnomalyType = triageResponse.Classification ?? "Unknown",
-                    Title = $"{triageResponse.Classification ?? "Unknown"} - {partner.PartnerName ?? "Unknown Partner"}",
-                    Description = triageResponse.Remediation ?? string.Empty,
-                    Severity = triageResponse.Severity,
-                    ResolutionStatus = "Open",
-                    DetectedAtUtc = rawEvent.ReceivedAtUtc,
-                    CreatedAtUtc = now,
-                    UpdatedAtUtc = now
-                };
-                dbContext.Anomalies.Add(anomaly);
+                    anomalyId = Guid.NewGuid();
+                    var anomaly = new Anomaly
+                    {
+                        Id = anomalyId.Value,
+                        PartnerId = rawEvent.PartnerId,
+                        TriagedEventId = triageId,
+                        AnomalyType = triageResponse.Classification ?? "Unknown",
+                        Title = $"{triageResponse.Classification ?? "Unknown"} - {partner.PartnerName ?? "Unknown Partner"}",
+                        Description = triageResponse.Remediation ?? string.Empty,
+                        Severity = triageResponse.Severity,
+                        ResolutionStatus = "Open",
+                        DetectedAtUtc = rawEvent.ReceivedAtUtc,
+                        CreatedAtUtc = now,
+                        UpdatedAtUtc = now
+                    };
+                    dbContext.Anomalies.Add(anomaly);
+
+                    // Log anomaly creation
+                    await auditLogService.LogStateChangeAsync(
+                        anomalyId: anomalyId,
+                        triagedEventId: triageId,
+                        partnerId: rawEvent.PartnerId,
+                        correlationId: correlationId,
+                        eventType: "ANOMALY_CREATED",
+                        initialState: "None",
+                        finalState: $"Open (Severity {triageResponse.Severity}/10)",
+                        reasoning: $"Auto-created anomaly: severity {triageResponse.Severity} >= threshold of 5",
+                        success: true);
+
+                    anomaliesCreated++;
+                }
 
                 // Mark the raw event as triaged
                 rawEvent.Status = "Triaged";
                 rawEvent.UpdatedAtUtc = now;
 
                 triaged++;
-                anomaliesCreated++;
+                logger.LogInformation("[TRIAGE] ✓ Event triaged: CorrelationId={CorrelationId}, Classification={Classification}, Severity={Severity}",
+                    correlationId, triageResponse.Classification, triageResponse.Severity);
             }
             catch (Exception ex)
             {
                 // Log error but continue processing other events
-                System.Diagnostics.Debug.WriteLine($"Error triaging event {rawEvent.Id}: {ex.Message}");
+                logger.LogError(ex, "[TRIAGE] ✗ Error triaging event {EventId}: {ErrorMessage}", rawEvent.Id, ex.Message);
                 continue;
             }
         }
 
         await dbContext.SaveChangesAsync();
+        logger.LogInformation("[BATCH_TRIAGE] ✓ Batch triage complete: {EventsTriaged} events triaged, {AnomaliesCreated} anomalies created",
+            triaged, anomaliesCreated);
         return new BatchTriageResult { EventsTriaged = triaged, AnomaliesCreated = anomaliesCreated };
     }
 
@@ -356,6 +419,17 @@ public class ResetDataService(
                 if (settings.Any())
                 {
                     dbContext.BroadcasterSettings.RemoveRange(settings);
+                }
+            }
+
+            // 5. Clear audit logs (no dependencies)
+            if (dbContext.AuditLogs != null)
+            {
+                var auditLogs = await dbContext.AuditLogs.ToListAsync();
+                if (auditLogs.Any())
+                {
+                    dbContext.AuditLogs.RemoveRange(auditLogs);
+                    logger.LogInformation("[CLEAR] Cleared {AuditLogCount} audit log entries", auditLogs.Count);
                 }
             }
 

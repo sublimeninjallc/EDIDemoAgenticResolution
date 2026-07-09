@@ -123,6 +123,92 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TrueCommerce.Api.Domain.Entities.AuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("AnomalyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("ExecutedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("FinalState")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("InitialState")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LlmPromptSent")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LlmResponseReceived")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MetadataJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("PartnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reasoning")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool?>("Success")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ToolInput")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ToolName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ToolOutput")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("TriagedEventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnomalyId");
+
+                    b.HasIndex("CorrelationId");
+
+                    b.HasIndex("CreatedAtUtc");
+
+                    b.HasIndex("PartnerId");
+
+                    b.HasIndex("TriagedEventId");
+
+                    b.HasIndex("AnomalyId", "ExecutedAtUtc");
+
+                    b.ToTable("AuditLogs");
+                });
+
             modelBuilder.Entity("TrueCommerce.Api.Domain.Entities.BroadcasterSettings", b =>
                 {
                     b.Property<Guid>("Id")
@@ -468,17 +554,13 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AnomalyId")
-                        .HasDatabaseName("IX_ResolutionTraces_AnomalyId");
+                    b.HasIndex("AnomalyId");
 
-                    b.HasIndex("CreatedAtUtc")
-                        .HasDatabaseName("IX_ResolutionTraces_CreatedAtUtc");
+                    b.HasIndex("CreatedAtUtc");
 
-                    b.HasIndex("PartnerId")
-                        .HasDatabaseName("IX_ResolutionTraces_PartnerId");
+                    b.HasIndex("PartnerId");
 
-                    b.HasIndex("PartnerId", "CreatedAtUtc")
-                        .HasDatabaseName("IX_ResolutionTraces_PartnerId_CreatedAtUtc");
+                    b.HasIndex("PartnerId", "CreatedAtUtc");
 
                     b.ToTable("ResolutionTraces");
 
@@ -544,8 +626,7 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ResolutionTraceId")
-                        .HasDatabaseName("IX_ToolCallRecords_ResolutionTraceId");
+                    b.HasIndex("ResolutionTraceId");
 
                     b.ToTable("ToolCallRecords");
 
@@ -572,7 +653,7 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("CanonicalEventId")
+                    b.Property<Guid?>("CanonicalEventId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Confidence")
@@ -624,17 +705,13 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CorrelationId")
-                        .HasDatabaseName("IX_TriagedEvents_CorrelationId");
+                    b.HasIndex("CorrelationId");
 
-                    b.HasIndex("CreatedAtUtc")
-                        .HasDatabaseName("IX_TriagedEvents_CreatedAtUtc");
+                    b.HasIndex("CreatedAtUtc");
 
-                    b.HasIndex("PartnerId")
-                        .HasDatabaseName("IX_TriagedEvents_PartnerId");
+                    b.HasIndex("PartnerId");
 
-                    b.HasIndex("PartnerId", "CreatedAtUtc")
-                        .HasDatabaseName("IX_TriagedEvents_PartnerId_CreatedAtUtc");
+                    b.HasIndex("PartnerId", "CreatedAtUtc");
 
                     b.ToTable("TriagedEvents");
 

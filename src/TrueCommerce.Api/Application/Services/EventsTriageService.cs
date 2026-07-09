@@ -13,7 +13,8 @@ public sealed class EventsTriageService(
     IResolutionAgentProvider provider,
     TrueCommerceDbContext dbContext,
     RetryPolicy retryPolicy,
-    PersistenceFailureHandler persistenceHandler) : IEventsTriageService
+    PersistenceFailureHandler persistenceHandler,
+    IAuditLogService auditLogService) : IEventsTriageService
 {
     public async Task<EventsTriageResponse> TriageAsync(EventsTriageRequest request, CancellationToken cancellationToken = default)
     {
@@ -23,8 +24,26 @@ public sealed class EventsTriageService(
             .FirstOrDefaultAsync(p => p.Id == request.PartnerId, cancellationToken)
             ?? throw new InvalidOperationException($"Partner '{request.PartnerId}' was not found in the database.");
 
+        // Log triage interaction
+        var promptJson = System.Text.Json.JsonSerializer.Serialize(new { request.CorrelationId, request.SourceSystem, request.SourceFormat, EventCount = request.Events.Count });
+
         // Get triage response from provider (LLM or deterministic fallback)
         var response = await provider.TriageAsync(request, cancellationToken);
+
+        // Log LLM response
+        var responseJson = System.Text.Json.JsonSerializer.Serialize(new { response.Classification, response.Severity, response.Confidence, response.AiStatus });
+        await auditLogService.LogLlmInteractionAsync(
+            anomalyId: null,
+            triagedEventId: null,
+            partnerId: partner.Id,
+            correlationId: request.CorrelationId,
+            eventType: "TRIAGE_CLASSIFICATION",
+            promptSent: promptJson,
+            responsereceived: responseJson,
+            reasoning: $"LLM classified as {response.Classification} with severity {response.Severity}/10, confidence {response.Confidence:P}",
+            success: !response.FallbackReason?.Contains("failed", System.StringComparison.OrdinalIgnoreCase) ?? true,
+            errorMessage: response.FallbackReason,
+            cancellationToken: cancellationToken);
 
         // Parse classification to enum
         var classification = Enum.TryParse<ErrorCategory>(response.Classification, ignoreCase: true, out var category)
@@ -59,6 +78,19 @@ public sealed class EventsTriageService(
 
         dbContext.TriagedEvents.Add(triagedEvent);
 
+        // Log state change to Triaged
+        await auditLogService.LogStateChangeAsync(
+            anomalyId: null,
+            triagedEventId: triageId,
+            partnerId: partner.Id,
+            correlationId: request.CorrelationId,
+            eventType: "TRIAGE_STATE_CHANGE",
+            initialState: "Pending",
+            finalState: "Triaged",
+            reasoning: $"Event triaged as {response.Classification}",
+            success: true,
+            cancellationToken: cancellationToken);
+
         // Create Anomaly record if severity is high enough (threshold: >= 5)
         var anomalyId = Guid.NewGuid();
         if (response.Severity >= 5)
@@ -75,6 +107,19 @@ public sealed class EventsTriageService(
                 UpdatedAtUtc = DateTimeOffset.UtcNow
             };
             dbContext.Anomalies.Add(anomaly);
+
+            // Log anomaly creation
+            await auditLogService.LogStateChangeAsync(
+                anomalyId: anomalyId,
+                triagedEventId: triageId,
+                partnerId: partner.Id,
+                correlationId: request.CorrelationId,
+                eventType: "ANOMALY_CREATED",
+                initialState: "None",
+                finalState: $"Open (Severity {response.Severity}/10)",
+                reasoning: $"Auto-created anomaly: severity {response.Severity} >= threshold of 5",
+                success: true,
+                cancellationToken: cancellationToken);
         }
 
         // Attempt to persist with retry logic

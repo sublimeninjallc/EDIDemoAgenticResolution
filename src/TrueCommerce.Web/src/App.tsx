@@ -142,6 +142,28 @@ type Toast = {
   duration?: number
 }
 
+type AuditLogEntry = {
+  Id: string
+  AnomalyId?: string
+  TriagedEventId?: string
+  PartnerId: string
+  CorrelationId: string
+  EventType: string
+  Action: string
+  InitialState?: string
+  FinalState?: string
+  LlmPromptSent?: string
+  LlmResponseReceived?: string
+  Reasoning?: string
+  ToolName?: string
+  ToolInput?: string
+  ToolOutput?: string
+  Success?: boolean
+  ErrorMessage?: string
+  ExecutedAtUtc: string
+  CreatedAtUtc: string
+}
+
 const navigation = [
   { label: 'Overview', icon: LayoutDashboard },
   { label: 'Partners', icon: BookOpen },
@@ -154,7 +176,7 @@ const navigation = [
   { label: 'Documentation', icon: BookOpen, group: 'reference' },
 ]
 
-const API_BASE_URL = import.meta.env.REACT_APP_API_URL || `${window.location.protocol}//${window.location.hostname}:5097`
+const API_BASE_URL = import.meta.env.REACT_APP_API_URL || `${window.location.protocol}//${window.location.hostname}:5000`
 
 async function apiGet<T>(path: string): Promise<T> {
   const url = `${API_BASE_URL}${path}`
@@ -205,6 +227,8 @@ export default function App() {
   const [systemLogs, setSystemLogs] = useState<SystemLogEntry[]>([])
   const [toasts, setToasts] = useState<Toast[]>([])
   const [workflowStep, setWorkflowStep] = useState<'idle' | 'generate' | 'orchestrate' | 'resolve'>('idle')
+  const [isTriaging, setIsTriaging] = useState(false)
+  const [isResolving, setIsResolving] = useState(false)
   const [selectedAnomalyId, setSelectedAnomalyId] = useState<string | null>(null)
 
   // Pagination state
@@ -212,6 +236,9 @@ export default function App() {
   const [logsPageSize, setLogsPageSize] = useState(10)
   const [resolutionPage, setResolutionPage] = useState(1)
   const [resolutionPageSize, setResolutionPageSize] = useState(20)
+
+  // Operation Logs filter
+  const [showAllLogs, setShowAllLogs] = useState(false)
 
   // Agent actions state
   const [agentActions, setAgentActions] = useState<AgentAction[]>([])
@@ -240,6 +267,9 @@ export default function App() {
   const [agentIterationCount, setAgentIterationCount] = useState(0)
   const [agentIsProcessing, setAgentIsProcessing] = useState(false)
   void [currentProcessingAnomalyId, setCurrentProcessingAnomalyId, agentIterationCount, setAgentIterationCount, agentIsProcessing, setAgentIsProcessing]
+
+  // Audit trail state
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([])
 
   // Auto-refresh countdown timers
   const [dashboardCountdown, setDashboardCountdown] = useState(120)
@@ -342,11 +372,6 @@ export default function App() {
     setLoadState('loading')
     setErrorMessage(null)
     setWorkflowStep('generate')
-    addLog('Fetching operational data from API...', {
-      endpoint: 'http://localhost:5097',
-      resources: 'events, anomalies, partners, health',
-      timestamp: new Date().toLocaleTimeString()
-    })
 
     try {
       const [health, partners, anomalies, events] = await Promise.all([
@@ -362,23 +387,10 @@ export default function App() {
 
       // Load dashboard stats and agent actions
       await Promise.all([loadDashboardStats(), loadAgentActions()])
-
-      addLog(`✓ Data loaded successfully`, {
-        events: events.length.toString(),
-        anomalies: anomalies.length.toString(),
-        partners: partners.length.toString(),
-        apiStatus: health?.Status || 'Unknown',
-        timestamp: new Date().toLocaleTimeString()
-      })
     } catch (error) {
       setLoadState('error')
       setErrorMessage(error instanceof Error ? error.message : 'Unable to load live data.')
       setLastRefreshUtc(new Date().toISOString())
-      addLog(`✗ Failed to load operational data`, {
-        error: error instanceof Error ? error.message : 'Unknown error',
-        source: 'API (http://localhost:5097)',
-        timestamp: new Date().toLocaleTimeString()
-      })
     }
   }
 
@@ -386,16 +398,12 @@ export default function App() {
     setErrorMessage(null)
     setLoadState('loading')
     const toastId = showToast('Clearing data...', 'loading')
-    addLog('Clearing all transactional data...', {
-      action: 'POST /admin/clear-data',
-      timestamp: new Date().toLocaleTimeString()
-    })
+    // Clear resolution and system logs when resetting data
+    setResolutionLogs([])
+    setSystemLogs([])
 
     try {
       await apiPost<{Timestamp: string; Message: string}>('/admin/clear-data', {})
-      addLog(`✓ Data cleared successfully`, {
-        timestamp: new Date().toLocaleTimeString()
-      })
       removeToast(toastId)
       showToast('✓ Data cleared successfully', 'success', 2000)
       // Refresh dashboard to show cleared state ONCE
@@ -403,10 +411,6 @@ export default function App() {
     } catch (error) {
       setLoadState('error')
       setErrorMessage(error instanceof Error ? error.message : 'Failed to clear data')
-      addLog(`✗ Clear failed`, {
-        error: error instanceof Error ? error.message : 'Unknown error',
-        timestamp: new Date().toLocaleTimeString()
-      })
       removeToast(toastId)
       showToast('✗ Clear failed', 'error', 3000)
     }
@@ -415,18 +419,9 @@ export default function App() {
   async function generateTestData() {
     setErrorMessage(null)
     const toastId = showToast('Generating mocked events...', 'loading')
-    addLog('Generating random test events...', {
-      action: 'POST /admin/generate-events',
-      timestamp: new Date().toLocaleTimeString()
-    })
 
     try {
       const result = await apiPost<{EventsGenerated: number; Timestamp: string; MessageTypes: string[]}>('/admin/generate-events', {})
-      addLog(`✓ Test events generated`, {
-        eventsGenerated: result.EventsGenerated.toString(),
-        messageTypes: result.MessageTypes.join(', '),
-        timestamp: new Date().toLocaleTimeString()
-      })
       removeToast(toastId)
       showToast(`✓ Generated ${result.EventsGenerated} mocked events`, 'success', 2000)
 
@@ -434,10 +429,6 @@ export default function App() {
       setTimeout(() => void refreshDashboard(), 500)
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to generate events')
-      addLog(`✗ Generation failed`, {
-        error: error instanceof Error ? error.message : 'Unknown error',
-        timestamp: new Date().toLocaleTimeString()
-      })
       removeToast(toastId)
       showToast('✗ Generation failed', 'error', 3000)
     }
@@ -445,19 +436,11 @@ export default function App() {
 
   async function triageAllEvents() {
     setErrorMessage(null)
-    const toastId = showToast('Triaging all events...', 'loading')
-    addLog('Triaging all pending events...', {
-      action: 'POST /admin/triage-all-events',
-      timestamp: new Date().toLocaleTimeString()
-    })
+    setIsTriaging(true)
+    const toastId = showToast('Calling Triage Agents...', 'loading')
 
     try {
       const result = await apiPost<{EventsTriaged: number; AnomaliesCreated: number}>('/admin/triage-all-events', {})
-      addLog(`✓ Batch triage complete`, {
-        eventsTriaged: result.EventsTriaged.toString(),
-        anomaliesCreated: result.AnomaliesCreated.toString(),
-        timestamp: new Date().toLocaleTimeString()
-      })
       removeToast(toastId)
       showToast(`✓ ${result.EventsTriaged} events triaged, ${result.AnomaliesCreated} anomalies created`, 'success', 2000)
 
@@ -465,17 +448,16 @@ export default function App() {
       setTimeout(() => void refreshDashboard(), 500)
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to triage events')
-      addLog(`✗ Triage failed`, {
-        error: error instanceof Error ? error.message : 'Unknown error',
-        timestamp: new Date().toLocaleTimeString()
-      })
       removeToast(toastId)
       showToast('✗ Triage failed', 'error', 3000)
+    } finally {
+      setIsTriaging(false)
     }
   }
 
   async function runResolve() {
     setErrorMessage(null)
+    setIsResolving(true)
     const anomaly = dashboard.Anomalies[0]
     const partner = dashboard.Partners.find((item) => item.Id === anomaly?.PartnerId)
     const event = dashboard.Events.find((item) => item.PartnerId === anomaly?.PartnerId)
@@ -488,12 +470,13 @@ export default function App() {
         action: 'Run "Triage All Events" first',
         timestamp: new Date().toLocaleTimeString()
       })
+      setIsResolving(false)
       return
     }
 
 
     setWorkflowStep('resolve')
-    const toastId = showToast('Resolving anomaly...', 'loading')
+    const toastId = showToast('⏳ Calling Resolution Agents Now... Please wait', 'loading')
     addLog(`Resolving "${anomaly.Title}" for ${partner.PartnerName}...`, {
       anomaly: anomaly.Title,
       partner: partner.PartnerName,
@@ -552,6 +535,8 @@ export default function App() {
         anomaly: anomaly.Title,
         timestamp: new Date().toLocaleTimeString()
       })
+    } finally {
+      setIsResolving(false)
     }
   }
 
@@ -562,6 +547,16 @@ export default function App() {
     } catch (error) {
       console.error('Failed to load agent actions:', error)
       setAgentActions([])
+    }
+  }
+
+  async function loadAuditTrail(anomalyId: string) {
+    try {
+      const logs = await apiGet<AuditLogEntry[]>(`/operational/anomalies/${anomalyId}/audit-trail`)
+      setAuditLogs(logs)
+    } catch (error) {
+      console.error('Failed to load audit trail:', error)
+      setAuditLogs([])
     }
   }
 
@@ -594,6 +589,48 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('activeSection', activeSection)
   }, [activeSection])
+
+  // Load audit trail when anomaly is selected
+  useEffect(() => {
+    if (selectedAnomalyId) {
+      loadAuditTrail(selectedAnomalyId)
+    }
+  }, [selectedAnomalyId])
+
+  // When on Agents tab, automatically load recent audit logs
+  useEffect(() => {
+    if (activeSection === 'Agents' && auditLogs.length === 0) {
+      // Load recent audit logs - try multiple strategies
+      const loadRecentLogs = async () => {
+        try {
+          // Try loading all recent audit logs
+          let logs: AuditLogEntry[] = []
+
+          try {
+            logs = await apiGet<AuditLogEntry[]>(`/operational/audit-trail?limit=1000`)
+          } catch (error) {
+            console.error('Failed to load audit trail:', error)
+            // Strategy 2: If first anomaly exists, use its triagedEventId
+            if (dashboard.Anomalies.length > 0) {
+              const anomaly = dashboard.Anomalies[0]
+              if (anomaly.TriagedEventId) {
+                try {
+                  logs = await apiGet<AuditLogEntry[]>(`/operational/triage/${anomaly.TriagedEventId}/audit-trail`)
+                } catch (e) {
+                  console.error('Fallback endpoint also failed:', e)
+                }
+              }
+            }
+          }
+
+          setAuditLogs(logs.slice(0, 500)) // Take 500 most recent
+        } catch (error) {
+          console.error('Failed to load recent audit logs:', error)
+        }
+      }
+      loadRecentLogs()
+    }
+  }, [activeSection, dashboard.Anomalies])
 
   useEffect(() => {
     void refreshDashboard()
@@ -735,17 +772,21 @@ export default function App() {
                 className="sequence-button"
                 type="button"
                 onClick={() => void triageAllEvents()}
+                disabled={isTriaging}
+                style={{ opacity: isTriaging ? 0.6 : 1, cursor: isTriaging ? 'wait' : 'pointer' }}
               >
                 <Layers3 size={16} />
-                Triage All Events
+                {isTriaging ? '⏳ Calling Triage Agents Now... Please wait' : 'Triage All Events Agent'}
               </button>
               <button
                 className={`sequence-button ${workflowStep === 'resolve' ? 'active' : ''}`}
                 type="button"
                 onClick={() => void runResolve()}
+                disabled={isResolving}
+                style={{ opacity: isResolving ? 0.6 : 1, cursor: isResolving ? 'wait' : 'pointer' }}
               >
                 <ShieldCheck size={16} />
-                Invoke Resolution Agent
+                {isResolving ? '⏳ Calling Resolution Agents Now... Please wait' : 'Invoke Resolution Agent'}
               </button>
             </div>
           </div>
@@ -1269,6 +1310,7 @@ export default function App() {
         </section>
 
 
+
         <section className={`panel ${activeSection === 'Orchestration' ? '' : 'compact-hide'}`}>
           <div className="panel-heading">
             <h2>Orchestration path</h2>
@@ -1302,38 +1344,120 @@ export default function App() {
         <section className={`panel ${activeSection === 'Agents' ? '' : 'compact-hide'}`}>
           <div className="panel-heading">
             <h2>
-              Agents Activity
-              <span className="tooltip-icon" title="Real-time and historical agentic activities: tool invocations, agent decisions, reasoning traces, resolution workflows.">
+              Agents Activity & Message Log
+              <span className="tooltip-icon" title="Complete agent audit trail: all LLM messages sent/received, tool calls, state changes, reasoning">
                 <HelpCircle size={16} />
               </span>
             </h2>
-            <span className="subtle">Agentic system orchestration ({agentActions.length} total actions)</span>
+            <span className="subtle">Full conversation log with LLM and tool orchestration ({auditLogs.length} events)</span>
           </div>
 
-          {agentActions.length === 0 ? (
+          {auditLogs.length === 0 && agentActions.length === 0 ? (
             <div style={{ padding: '24px', textAlign: 'center', color: '#666' }}>
-              <p>No agent actions recorded yet. Run the triage and resolve workflow to see agentic activities.</p>
+              <p>No agent activities recorded yet. Run the triage and resolve workflow to see agentic activities and complete message log.</p>
             </div>
           ) : (
             <div className="stack">
-              {agentActions.map((action, idx) => (
-                <div key={idx} style={{ padding: '12px 16px', borderBottom: '1px solid #e5e7eb', background: idx % 2 === 0 ? '#f9fafb' : '#fff' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '8px' }}>
-                    <div style={{ fontWeight: 600, color: '#1f2937' }}>{action.ToolName}</div>
-                    <div style={{ fontSize: '12px', color: '#666', background: action.Status === 'Completed' ? '#dcfce7' : '#fef3c7', padding: '2px 8px', borderRadius: '4px' }}>
-                      {action.Status}
+              {/* Audit Trail - Full Message Log */}
+              {auditLogs.length > 0 && (
+                <div style={{ marginBottom: '24px', borderTop: '2px solid #3b82f6', paddingTop: '16px' }}>
+                  <h3 style={{ marginBottom: '16px', color: '#1f2937', fontSize: '1rem' }}>📋 Complete Message Log ({auditLogs.length} events)</h3>
+                  {auditLogs.map((log) => (
+                    <div key={log.Id} style={{ marginBottom: '20px', borderLeft: '4px solid #3b82f6', paddingLeft: '16px', background: '#f9fafb', padding: '16px', borderRadius: '4px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                        <strong style={{ color: '#1f2937' }}>
+                          {log.EventType === 'TRIAGE_CLASSIFICATION' && '📊 Triage: LLM Classification'}
+                          {log.EventType === 'TRIAGE_STATE_CHANGE' && '✓ Triage Complete'}
+                          {log.EventType === 'ANOMALY_CREATED' && '⚠️ Anomaly Created'}
+                          {log.EventType === 'RESOLUTION_PLANNING' && '🎯 Resolution: LLM Plan'}
+                          {log.EventType === 'TOOL_INVOCATION' && `🔧 Tool: ${log.ToolName}`}
+                          {log.EventType === 'RESOLUTION_STATE_CHANGE' && `${log.FinalState === 'Resolved' ? '✅' : '🚨'} Resolution Complete`}
+                        </strong>
+                        <span style={{ fontSize: '12px', color: '#666' }}>{formatUtc(log.ExecutedAtUtc)}</span>
+                      </div>
+
+                      {log.LlmPromptSent && (
+                        <div style={{ marginBottom: '12px' }}>
+                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#1f2937', marginBottom: '8px', background: '#dbeafe', padding: '4px 8px', borderRadius: '4px', display: 'inline-block' }}>💬 Message Sent to LLM:</div>
+                          <pre style={{ fontSize: '12px', background: '#fff', border: '1px solid #e5e7eb', padding: '12px', borderRadius: '4px', overflow: 'auto', color: '#1f2937', fontFamily: 'monospace' }}>
+                            {log.LlmPromptSent}
+                          </pre>
+                        </div>
+                      )}
+
+                      {log.LlmResponseReceived && (
+                        <div style={{ marginBottom: '12px' }}>
+                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#1f2937', marginBottom: '8px', background: '#dcfce7', padding: '4px 8px', borderRadius: '4px', display: 'inline-block' }}>📨 Response from LLM:</div>
+                          <pre style={{ fontSize: '12px', background: '#fff', border: '1px solid #e5e7eb', padding: '12px', borderRadius: '4px', overflow: 'auto', color: '#1f2937', fontFamily: 'monospace' }}>
+                            {log.LlmResponseReceived}
+                          </pre>
+                        </div>
+                      )}
+
+                      {log.ToolInput && (
+                        <div style={{ marginBottom: '12px' }}>
+                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#1f2937', marginBottom: '8px', background: '#fef3c7', padding: '4px 8px', borderRadius: '4px', display: 'inline-block' }}>📤 Tool Input:</div>
+                          <pre style={{ fontSize: '12px', background: '#fff', border: '1px solid #e5e7eb', padding: '12px', borderRadius: '4px', overflow: 'auto', color: '#1f2937', fontFamily: 'monospace' }}>
+                            {log.ToolInput}
+                          </pre>
+                        </div>
+                      )}
+
+                      {log.ToolOutput && (
+                        <div style={{ marginBottom: '12px' }}>
+                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#1f2937', marginBottom: '8px', background: '#e9d5ff', padding: '4px 8px', borderRadius: '4px', display: 'inline-block' }}>📥 Tool Output:</div>
+                          <pre style={{ fontSize: '12px', background: '#fff', border: '1px solid #e5e7eb', padding: '12px', borderRadius: '4px', overflow: 'auto', color: '#1f2937', fontFamily: 'monospace' }}>
+                            {log.ToolOutput}
+                          </pre>
+                        </div>
+                      )}
+
+                      {log.Reasoning && (
+                        <div style={{ marginBottom: '12px' }}>
+                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#1f2937', marginBottom: '8px', background: '#cffafe', padding: '4px 8px', borderRadius: '4px', display: 'inline-block' }}>💭 Reasoning:</div>
+                          <div style={{ fontSize: '12px', color: '#1f2937', background: '#fff', border: '1px solid #e5e7eb', padding: '12px', borderRadius: '4px' }}>
+                            {log.Reasoning}
+                          </div>
+                        </div>
+                      )}
+
+                      {log.InitialState && log.FinalState && (
+                        <div>
+                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#1f2937', marginBottom: '4px', background: '#fbcfe8', padding: '4px 8px', borderRadius: '4px', display: 'inline-block' }}>🔄 Status Changed:</div>
+                          <div style={{ fontSize: '12px', color: '#1f2937', marginTop: '4px' }}>
+                            <strong>{log.InitialState}</strong> → <strong>{log.FinalState}</strong>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                  <div style={{ fontSize: '12px', color: '#666', marginBottom: '8px' }}>
-                    <span>{formatUtc(action.ExecutedAtUtc)}</span> · <span>{action.DurationMs}ms</span>
-                  </div>
-                  {Object.keys(action.Result || {}).length > 0 && (
-                    <pre style={{ fontSize: '11px', background: '#f3f4f6', padding: '8px', borderRadius: '4px', overflow: 'auto', marginTop: '8px' }}>
-                      {JSON.stringify(action.Result, null, 2).substring(0, 500)}
-                    </pre>
-                  )}
+                  ))}
                 </div>
-              ))}
+              )}
+
+              {/* Tool Actions Summary */}
+              {agentActions.length > 0 && (
+                <div style={{ borderTop: '2px solid #8b5cf6', paddingTop: '16px' }}>
+                  <h3 style={{ marginBottom: '16px', color: '#1f2937', fontSize: '1rem' }}>🔧 Tool Actions Summary ({agentActions.length} calls)</h3>
+                  {agentActions.map((action, idx) => (
+                    <div key={idx} style={{ padding: '12px 16px', marginBottom: '8px', borderBottom: '1px solid #e5e7eb', background: idx % 2 === 0 ? '#f9fafb' : '#fff' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '8px' }}>
+                        <div style={{ fontWeight: 600, color: '#1f2937' }}>{action.ToolName}</div>
+                        <div style={{ fontSize: '12px', color: '#666', background: action.Status === 'Completed' ? '#dcfce7' : '#fef3c7', padding: '2px 8px', borderRadius: '4px' }}>
+                          {action.Status}
+                        </div>
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#666', marginBottom: '8px' }}>
+                        <span>{formatUtc(action.ExecutedAtUtc)}</span> · <span>{action.DurationMs}ms</span>
+                      </div>
+                      {Object.keys(action.Result || {}).length > 0 && (
+                        <pre style={{ fontSize: '11px', background: '#fff', border: '1px solid #e5e7eb', padding: '8px', borderRadius: '4px', overflow: 'auto', marginTop: '8px', fontFamily: 'monospace' }}>
+                          {JSON.stringify(action.Result, null, 2)}
+                        </pre>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -1349,43 +1473,71 @@ export default function App() {
             <span className="subtle">Live system events ({systemLogs.length} total)</span>
           </div>
 
-          {/* Pagination Controls */}
+          {/* Filter and Pagination Controls */}
           {systemLogs.length > 0 && (
-            <div style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e5e7eb', background: '#f9fafb' }}>
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                <label style={{ fontSize: '12px', color: '#666' }}>Items per page:</label>
-                <select
-                  value={logsPageSize}
-                  onChange={(e) => {
-                    setLogsPageSize(Number(e.target.value))
-                    setLogsPage(1)
+            <div>
+              <div style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e5e7eb', background: '#f9fafb' }}>
+                <button
+                  onClick={() => { setShowAllLogs(!showAllLogs); setLogsPage(1) }}
+                  style={{
+                    padding: '4px 12px',
+                    fontSize: '12px',
+                    border: `1px solid ${showAllLogs ? '#3b82f6' : '#ddd'}`,
+                    background: showAllLogs ? '#dbeafe' : '#fff',
+                    borderRadius: '4px',
+                    cursor: 'pointer',
+                    color: showAllLogs ? '#1e40af' : '#666'
                   }}
-                  style={{ padding: '4px 8px', fontSize: '12px', border: '1px solid #ddd', borderRadius: '4px' }}
                 >
-                  <option value={5}>5</option>
-                  <option value={10}>10</option>
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                </select>
-              </div>
-              <div style={{ fontSize: '12px', color: '#666' }}>
-                Page {logsPage} of {Math.ceil(systemLogs.length / logsPageSize)}
-              </div>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button
-                  onClick={() => setLogsPage(Math.max(1, logsPage - 1))}
-                  disabled={logsPage === 1}
-                  style={{ padding: '4px 8px', fontSize: '12px', cursor: logsPage === 1 ? 'not-allowed' : 'pointer', opacity: logsPage === 1 ? 0.5 : 1 }}
-                >
-                  ← Previous
+                  {showAllLogs ? '✓ Show All Logs' : '⚠️ Errors & Warnings Only'}
                 </button>
-                <button
-                  onClick={() => setLogsPage(Math.min(Math.ceil(systemLogs.length / logsPageSize), logsPage + 1))}
-                  disabled={logsPage >= Math.ceil(systemLogs.length / logsPageSize)}
-                  style={{ padding: '4px 8px', fontSize: '12px', cursor: logsPage >= Math.ceil(systemLogs.length / logsPageSize) ? 'not-allowed' : 'pointer', opacity: logsPage >= Math.ceil(systemLogs.length / logsPageSize) ? 0.5 : 1 }}
-                >
-                  Next →
-                </button>
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                  <label style={{ fontSize: '12px', color: '#666' }}>Items per page:</label>
+                  <select
+                    value={logsPageSize}
+                    onChange={(e) => {
+                      setLogsPageSize(Number(e.target.value))
+                      setLogsPage(1)
+                    }}
+                    style={{ padding: '4px 8px', fontSize: '12px', border: '1px solid #ddd', borderRadius: '4px' }}
+                  >
+                    <option value={5}>5</option>
+                    <option value={10}>10</option>
+                    <option value={25}>25</option>
+                    <option value={50}>50</option>
+                  </select>
+                </div>
+              </div>
+              <div style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e5e7eb', background: '#f9fafb', fontSize: '12px', color: '#666' }}>
+                <div></div>
+                <div>
+                  Page {logsPage} of {Math.ceil((() => {
+                    const filtered = showAllLogs ? systemLogs : systemLogs.filter(l => l.Level === 'Error' || l.Level === 'Warning')
+                    return Math.ceil(filtered.length / logsPageSize)
+                  })())}
+                </div>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    onClick={() => setLogsPage(Math.max(1, logsPage - 1))}
+                    disabled={logsPage === 1}
+                    style={{ padding: '4px 8px', fontSize: '12px', cursor: logsPage === 1 ? 'not-allowed' : 'pointer', opacity: logsPage === 1 ? 0.5 : 1 }}
+                  >
+                    ← Previous
+                  </button>
+                  <button
+                    onClick={() => {
+                      const filtered = showAllLogs ? systemLogs : systemLogs.filter(l => l.Level === 'Error' || l.Level === 'Warning')
+                      setLogsPage(Math.min(Math.ceil(filtered.length / logsPageSize), logsPage + 1))
+                    }}
+                    disabled={logsPage >= (() => {
+                      const filtered = showAllLogs ? systemLogs : systemLogs.filter(l => l.Level === 'Error' || l.Level === 'Warning')
+                      return Math.ceil(filtered.length / logsPageSize)
+                    })()}
+                    style={{ padding: '4px 8px', fontSize: '12px', cursor: 'pointer' }}
+                  >
+                    Next →
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -1395,7 +1547,13 @@ export default function App() {
               <p className="focus-copy">No operational logs available yet.</p>
             ) : (
               (() => {
-                const sortedLogs = [...systemLogs].reverse()
+                const filteredLogs = showAllLogs ? systemLogs : systemLogs.filter(l => l.Level === 'Error' || l.Level === 'Warning')
+
+                if (filteredLogs.length === 0) {
+                  return <p className="focus-copy">No errors or warnings found.</p>
+                }
+
+                const sortedLogs = [...filteredLogs].reverse()
                 const startIdx = (logsPage - 1) * logsPageSize
                 const endIdx = startIdx + logsPageSize
                 const paginatedLogs = sortedLogs.slice(startIdx, endIdx)
@@ -1426,71 +1584,6 @@ export default function App() {
           </div>
         </section>
 
-        <section className={`panel ${activeSection === 'Anomalies' && agentActions.length > 0 ? '' : 'compact-hide'}`}>
-          <div className="panel-heading">
-            <h2>
-              <Activity size={18} />
-              Agent Actions
-              <span className="tooltip-icon" title="Tools invoked by the resolution agent: health checks, tickets, notifications, escalations.">
-                <HelpCircle size={16} />
-              </span>
-            </h2>
-            <span className="subtle">Agent orchestration: {agentActions.length} tool calls</span>
-          </div>
-          <div className="stack">
-            {agentActions.length === 0 ? (
-              <p className="focus-copy">Run resolution to see agent actions</p>
-            ) : (
-              agentActions.map((action) => {
-                const toolLabel = action.ToolName
-                  .replace(/_/g, ' ')
-                  .split(' ')
-                  .map(w => w.charAt(0).toUpperCase() + w.slice(1))
-                  .join(' ')
-
-                return (
-                  <article className="event-card" key={action.Id}>
-                    <div className="event-header">
-                      <div>
-                        <strong>{toolLabel}</strong>
-                        <p>Tool call: {action.ToolName}</p>
-                      </div>
-                      <span className={`pill ${action.Status === 'Completed' ? 'severity-1' : 'severity-3'}`}>
-                        {action.Status}
-                      </span>
-                    </div>
-                    <dl className="event-grid">
-                      <div>
-                        <dt>Duration</dt>
-                        <dd>{action.DurationMs}ms</dd>
-                      </div>
-                      <div>
-                        <dt>Executed At</dt>
-                        <dd>{formatUtc(action.ExecutedAtUtc)}</dd>
-                      </div>
-                    </dl>
-
-                    {Object.keys(action.Result).length > 0 && (
-                      <div style={{ marginTop: '12px', padding: '12px', background: '#f9fafb', borderRadius: '4px', borderLeft: '3px solid #3b82f6' }}>
-                        <strong style={{ fontSize: '12px', color: '#1f2937' }}>Tool Result:</strong>
-                        <dl style={{ fontSize: '12px', marginTop: '8px' }}>
-                          {Object.entries(action.Result).map(([key, value]) => (
-                            <div key={key} style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '8px', marginBottom: '6px' }}>
-                              <dt style={{ fontWeight: 500, color: '#666' }}>{key}:</dt>
-                              <dd style={{ color: '#1f2937', wordBreak: 'break-word' }}>
-                                {typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value)}
-                              </dd>
-                            </div>
-                          ))}
-                        </dl>
-                      </div>
-                    )}
-                  </article>
-                )
-              })
-            )}
-          </div>
-        </section>
 
         <section className={`panel ${activeSection === 'Resolution Trace' ? '' : 'compact-hide'}`}>
           <div className="panel-heading">
@@ -1624,7 +1717,7 @@ export default function App() {
               <div className="docs-grid">
                 <div className="docs-card">
                   <h4>Backend</h4>
-                  <p>.NET 10 LTS with ASP.NET Core 9 Web API running on port 5097.</p>
+                  <p>.NET 10 LTS with ASP.NET Core 9 Web API running on port 5000.</p>
                   <p><strong>Tech:</strong> Entity Framework Core 9, Serilog, Azure OpenAI SDK</p>
                 </div>
                 <div className="docs-card">
@@ -1804,13 +1897,45 @@ export default function App() {
         <section className={`panel ${activeSection === 'API Docs' ? '' : 'compact-hide'}`}>
           <div className="panel-heading">
             <h2>API Docs</h2>
-            <span className="subtle">Embedded Swagger</span>
+            <span className="subtle">Complete API specification with all endpoints</span>
           </div>
-          <iframe
-            title="TrueCommerce API Docs"
-            className="docs-frame"
-            src="http://localhost:5097/swagger"
-          />
+          <div style={{
+            height: '1000px',
+            background: '#fff',
+            borderRadius: '4px',
+            border: '1px solid #e5e7eb',
+            overflow: 'hidden'
+          }}>
+            <iframe
+              title="API Documentation"
+              style={{
+                width: '100%',
+                height: '100%',
+                border: 'none',
+                display: 'block',
+                background: '#fff'
+              }}
+              srcDoc={`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                  <meta charset="utf-8">
+                  <meta name="viewport" content="width=device-width, initial-scale=1">
+                  <link href="https://fonts.googleapis.com/css?family=Montserrat:300,400,700|Roboto:300,400,700" rel="stylesheet">
+                  <link href="https://cdn.jsdelivr.net/npm/redoc@latest/bundles/redoc.standalone.css" rel="stylesheet">
+                  <style>
+                    body { margin: 0; padding: 0; }
+                    redoc { display: block; }
+                  </style>
+                </head>
+                <body>
+                  <redoc spec-url='http://localhost:5000/openapi/v1.json'></redoc>
+                  <script src="https://cdn.jsdelivr.net/npm/redoc@latest/bundles/redoc.standalone.js"></script>
+                </body>
+                </html>
+              `}
+            />
+          </div>
         </section>
 
       </main>

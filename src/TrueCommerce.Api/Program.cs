@@ -64,7 +64,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddDbContext<TrueCommerceDbContext>(options =>
 {
     var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-        ?? "Server=localhost\\SQLEXPRESS;Database=TrueCommerce;Trusted_Connection=True;TrustServerCertificate=True";
+        ?? "Server=localhost\\SQLEXPRESS01;Database=TrueCommerceDb;Trusted_Connection=True;TrustServerCertificate=True";
     options.UseSqlServer(connectionString);
 });
 
@@ -147,7 +147,8 @@ builder.Services.AddScoped<IEventsTriageService>(provider =>
         provider.GetRequiredService<IResolutionAgentProvider>(),
         provider.GetRequiredService<TrueCommerceDbContext>(),
         provider.GetRequiredService<RetryPolicy>(),
-        provider.GetRequiredService<PersistenceFailureHandler>());
+        provider.GetRequiredService<PersistenceFailureHandler>(),
+        provider.GetRequiredService<IAuditLogService>());
 });
 builder.Services.AddScoped<IAnomalyResolutionService>(provider =>
 {
@@ -156,8 +157,10 @@ builder.Services.AddScoped<IAnomalyResolutionService>(provider =>
         provider.GetRequiredService<IOperationalToolRegistry>(),
         provider.GetRequiredService<TrueCommerceDbContext>(),
         provider.GetRequiredService<RetryPolicy>(),
-        provider.GetRequiredService<PersistenceFailureHandler>());
+        provider.GetRequiredService<PersistenceFailureHandler>(),
+        provider.GetRequiredService<IAuditLogService>());
 });
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddSingleton<IEventBroadcaster>(provider =>
 {
     return new EventBroadcaster(
@@ -202,7 +205,7 @@ if (app.Environment.IsDevelopment())
           },
           "servers": [
             {
-              "url": "http://localhost:5097",
+              "url": "http://localhost:5000",
               "description": "Development server"
             }
           ],

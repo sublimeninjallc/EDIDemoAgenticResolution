@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 using TrueCommerce.Api.Application;
 using TrueCommerce.Api.Application.DTOs;
 using TrueCommerce.Api.Application.Services;
+using TrueCommerce.Api.Domain.Entities;
 using TrueCommerce.Api.Infrastructure;
 using TrueCommerce.Api.Infrastructure.Repositories;
 
@@ -37,7 +39,7 @@ public sealed class OperationalController(
     /// **Example Request**:
     /// ```
     /// GET /operational/partners HTTP/1.1
-    /// Host: localhost:5097
+    /// Host: localhost:5000
     /// Accept: application/json
     /// ```
     ///
@@ -85,7 +87,7 @@ public sealed class OperationalController(
     /// **Example Request**:
     /// ```
     /// GET /operational/anomalies HTTP/1.1
-    /// Host: localhost:5097
+    /// Host: localhost:5000
     /// Accept: application/json
     /// ```
     ///
@@ -179,7 +181,7 @@ public sealed class OperationalController(
     /// **Example Request**:
     /// ```
     /// GET /operational/events/efca8c00-2ec1-44b1-8274-146095fa445a HTTP/1.1
-    /// Host: localhost:5097
+    /// Host: localhost:5000
     /// Accept: application/json
     /// ```
     ///
@@ -245,7 +247,7 @@ public sealed class OperationalController(
     /// **Example Request**:
     /// ```
     /// GET /operational/partners/6b4e43a1-9f2a-48b7-8e2a-5d0b0d4c1e01 HTTP/1.1
-    /// Host: localhost:5097
+    /// Host: localhost:5000
     /// Accept: application/json
     /// ```
     ///
@@ -291,7 +293,7 @@ public sealed class OperationalController(
     /// **Example Request**:
     /// ```
     /// GET /operational/anomalies/0e1c8558-7ae7-44cb-bc41-0520c6aa8bc7 HTTP/1.1
-    /// Host: localhost:5097
+    /// Host: localhost:5000
     /// Accept: application/json
     /// ```
     ///
@@ -665,7 +667,7 @@ public sealed class OperationalController(
     /// **Example Request**:
     /// ```
     /// GET /operational/anomalies/0e1c8558-7ae7-44cb-bc41-0520c6aa8bc7/agent-actions HTTP/1.1
-    /// Host: localhost:5097
+    /// Host: localhost:5000
     /// Accept: application/json
     /// ```
     ///
@@ -987,7 +989,7 @@ public sealed class OperationalController(
     /// **Example Request**:
     /// ```
     /// GET /operational/stats HTTP/1.1
-    /// Host: localhost:5097
+    /// Host: localhost:5000
     /// Accept: application/json
     /// ```
     ///
@@ -1187,6 +1189,168 @@ public sealed class OperationalController(
         {
             logStream.Append("Error", "POST /anomalies/{id}/mark-resolved", $"Failed to mark resolved: {ex.Message}");
             return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to mark resolved" });
+        }
+    }
+
+    /// <summary>
+    /// Retrieve complete audit trail for an anomaly.
+    /// Shows all LLM prompts, responses, tool calls, and state changes.
+    /// </summary>
+    [HttpGet("operational/anomalies/{anomalyId:guid}/audit-trail")]
+    [ProducesResponseType(typeof(List<AuditLogDto>), StatusCodes.Status200OK)]
+    [Produces("application/json")]
+    public async Task<ActionResult<List<AuditLogDto>>> GetAnomalyAuditTrail(
+        [FromRoute] Guid anomalyId,
+        CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Information", "GET /operational/anomalies/{anomalyId}/audit-trail", $"Audit trail requested for anomaly: {anomalyId}");
+
+        try
+        {
+            var auditLogs = await dbContext.AuditLogs
+                .Where(a => a.AnomalyId == anomalyId)
+                .OrderBy(a => a.ExecutedAtUtc)
+                .Select(a => new AuditLogDto
+                {
+                    Id = a.Id,
+                    AnomalyId = a.AnomalyId,
+                    TriagedEventId = a.TriagedEventId,
+                    PartnerId = a.PartnerId,
+                    CorrelationId = a.CorrelationId,
+                    EventType = a.EventType,
+                    Action = a.Action,
+                    InitialState = a.InitialState,
+                    FinalState = a.FinalState,
+                    LlmPromptSent = a.LlmPromptSent,
+                    LlmResponseReceived = a.LlmResponseReceived,
+                    Reasoning = a.Reasoning,
+                    ToolName = a.ToolName,
+                    ToolInput = a.ToolInput,
+                    ToolOutput = a.ToolOutput,
+                    Success = a.Success,
+                    ErrorMessage = a.ErrorMessage,
+                    ExecutedAtUtc = a.ExecutedAtUtc,
+                    CreatedAtUtc = a.CreatedAtUtc
+                })
+                .ToListAsync(cancellationToken);
+
+            return Ok(auditLogs);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "GET /operational/anomalies/{anomalyId}/audit-trail", $"Failed to retrieve audit trail: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to retrieve audit trail" });
+        }
+    }
+
+    /// <summary>
+    /// Retrieve complete audit trail for a triaged event.
+    /// Shows all LLM interactions, classifications, and state changes.
+    /// </summary>
+    [HttpGet("operational/triage/{triagedEventId:guid}/audit-trail")]
+    [ProducesResponseType(typeof(List<AuditLogDto>), StatusCodes.Status200OK)]
+    [Produces("application/json")]
+    public async Task<ActionResult<List<AuditLogDto>>> GetTriageAuditTrail(
+        [FromRoute] Guid triagedEventId,
+        CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Information", "GET /operational/triage/{triagedEventId}/audit-trail", $"Audit trail requested for triage: {triagedEventId}");
+
+        try
+        {
+            var auditLogs = await dbContext.AuditLogs
+                .Where(a => a.TriagedEventId == triagedEventId)
+                .OrderBy(a => a.ExecutedAtUtc)
+                .Select(a => new AuditLogDto
+                {
+                    Id = a.Id,
+                    AnomalyId = a.AnomalyId,
+                    TriagedEventId = a.TriagedEventId,
+                    PartnerId = a.PartnerId,
+                    CorrelationId = a.CorrelationId,
+                    EventType = a.EventType,
+                    Action = a.Action,
+                    InitialState = a.InitialState,
+                    FinalState = a.FinalState,
+                    LlmPromptSent = a.LlmPromptSent,
+                    LlmResponseReceived = a.LlmResponseReceived,
+                    Reasoning = a.Reasoning,
+                    ToolName = a.ToolName,
+                    ToolInput = a.ToolInput,
+                    ToolOutput = a.ToolOutput,
+                    Success = a.Success,
+                    ErrorMessage = a.ErrorMessage,
+                    ExecutedAtUtc = a.ExecutedAtUtc,
+                    CreatedAtUtc = a.CreatedAtUtc
+                })
+                .ToListAsync(cancellationToken);
+
+            return Ok(auditLogs);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "GET /operational/triage/{triagedEventId}/audit-trail", $"Failed to retrieve audit trail: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to retrieve audit trail" });
+        }
+    }
+
+    /// <summary>
+    /// Retrieve all audit logs by correlation ID.
+    /// Shows complete flow for a single business event across all systems.
+    /// </summary>
+    [HttpGet("operational/audit-trail")]
+    [ProducesResponseType(typeof(List<AuditLogDto>), StatusCodes.Status200OK)]
+    [Produces("application/json")]
+    public async Task<ActionResult<List<AuditLogDto>>> GetAuditTrailByCorrelation(
+        [FromQuery] string? correlationId,
+        [FromQuery] int limit = 500,
+        CancellationToken cancellationToken = default)
+    {
+        logStream.Append("Information", "GET /operational/audit-trail", $"Audit trail requested for correlation: {correlationId}");
+
+        try
+        {
+            IQueryable<AuditLog> query = dbContext.AuditLogs;
+
+            // If correlationId provided, filter by it; otherwise return all recent logs
+            if (!string.IsNullOrWhiteSpace(correlationId))
+            {
+                query = query.Where(a => a.CorrelationId == correlationId);
+            }
+
+            var auditLogs = await query
+                .OrderByDescending(a => a.ExecutedAtUtc)
+                .Take(limit)
+                .Select(a => new AuditLogDto
+                {
+                    Id = a.Id,
+                    AnomalyId = a.AnomalyId,
+                    TriagedEventId = a.TriagedEventId,
+                    PartnerId = a.PartnerId,
+                    CorrelationId = a.CorrelationId,
+                    EventType = a.EventType,
+                    Action = a.Action,
+                    InitialState = a.InitialState,
+                    FinalState = a.FinalState,
+                    LlmPromptSent = a.LlmPromptSent,
+                    LlmResponseReceived = a.LlmResponseReceived,
+                    Reasoning = a.Reasoning,
+                    ToolName = a.ToolName,
+                    ToolInput = a.ToolInput,
+                    ToolOutput = a.ToolOutput,
+                    Success = a.Success,
+                    ErrorMessage = a.ErrorMessage,
+                    ExecutedAtUtc = a.ExecutedAtUtc,
+                    CreatedAtUtc = a.CreatedAtUtc
+                })
+                .ToListAsync(cancellationToken);
+
+            return Ok(auditLogs);
+        }
+        catch (Exception ex)
+        {
+            logStream.Append("Error", "GET /operational/audit-trail", $"Failed to retrieve audit trail: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to retrieve audit trail" });
         }
     }
 }
