@@ -216,6 +216,12 @@ export default function App() {
     return saved ? JSON.parse(saved) : { partner: '', eventType: '', status: '', correlationId: '' }
   })
 
+  // Resolution outcome modal state
+  const [showOutcomeModal, setShowOutcomeModal] = useState(false)
+  const [pendingResolutionId, setPendingResolutionId] = useState<string | null>(null)
+  const [selectedOutcome, setSelectedOutcome] = useState<'Manual-Resolved' | 'Auto-Resolved' | 'Escalated' | 'Deferred'>('Manual-Resolved')
+  const [resolutionNotes, setResolutionNotes] = useState('')
+
   function addLog(message: string, details?: Record<string, string>) {
     const timestamp = new Date().toLocaleTimeString()
     const logEntry = details
@@ -527,6 +533,20 @@ export default function App() {
     }
   }
 
+  function openResolutionOutcomeModal(anomalyId: string) {
+    setPendingResolutionId(anomalyId)
+    setSelectedOutcome('Manual-Resolved')
+    setResolutionNotes('')
+    setShowOutcomeModal(true)
+  }
+
+  async function confirmResolution() {
+    if (!pendingResolutionId) return
+    setShowOutcomeModal(false)
+    await markAnomalyResolved(pendingResolutionId, selectedOutcome)
+    setPendingResolutionId(null)
+  }
+
   async function markAnomalyResolved(anomalyId: string, outcome: string = 'Manual-Resolved') {
     try {
       const toastId = showToast('Marking anomaly as resolved...', 'loading')
@@ -794,7 +814,7 @@ export default function App() {
                             <button
                               onClick={(e) => {
                                 e.stopPropagation()
-                                markAnomalyResolved(anomaly.Id, 'Manual-Resolved')
+                                openResolutionOutcomeModal(anomaly.Id)
                               }}
                               style={{
                                 marginLeft: 'auto',
@@ -1091,7 +1111,7 @@ export default function App() {
                       <span className="age-badge">{ageDisplay}</span>
                       {anomaly.Status === 'Open' && (
                         <button
-                          onClick={() => markAnomalyResolved(anomaly.Id, 'Manual-Resolved')}
+                          onClick={() => openResolutionOutcomeModal(anomaly.Id)}
                           style={{
                             padding: '0.375rem 0.75rem',
                             fontSize: '0.75rem',
@@ -1652,6 +1672,108 @@ export default function App() {
         </section>
 
       </main>
+
+      {/* Resolution Outcome Modal */}
+      {showOutcomeModal && (
+        <div className="modal-overlay" onClick={() => setShowOutcomeModal(false)}>
+          <div className="modal-content outcome-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h1>Select Resolution Outcome</h1>
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => setShowOutcomeModal(false)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="modal-body outcome-body">
+              <div className="outcome-options">
+                <label className="outcome-option">
+                  <input
+                    type="radio"
+                    value="Manual-Resolved"
+                    checked={selectedOutcome === 'Manual-Resolved'}
+                    onChange={(e) => setSelectedOutcome(e.target.value as any)}
+                  />
+                  <div className="option-content">
+                    <div className="option-title">Manual-Resolved</div>
+                    <div className="option-desc">Operator manually verified and resolved the issue</div>
+                  </div>
+                </label>
+
+                <label className="outcome-option">
+                  <input
+                    type="radio"
+                    value="Auto-Resolved"
+                    checked={selectedOutcome === 'Auto-Resolved'}
+                    onChange={(e) => setSelectedOutcome(e.target.value as any)}
+                  />
+                  <div className="option-content">
+                    <div className="option-title">Auto-Resolved</div>
+                    <div className="option-desc">Agent successfully resolved the issue automatically</div>
+                  </div>
+                </label>
+
+                <label className="outcome-option">
+                  <input
+                    type="radio"
+                    value="Escalated"
+                    checked={selectedOutcome === 'Escalated'}
+                    onChange={(e) => setSelectedOutcome(e.target.value as any)}
+                  />
+                  <div className="option-content">
+                    <div className="option-title">Escalated</div>
+                    <div className="option-desc">Issue escalated to operations or partner team</div>
+                  </div>
+                </label>
+
+                <label className="outcome-option">
+                  <input
+                    type="radio"
+                    value="Deferred"
+                    checked={selectedOutcome === 'Deferred'}
+                    onChange={(e) => setSelectedOutcome(e.target.value as any)}
+                  />
+                  <div className="option-content">
+                    <div className="option-title">Deferred</div>
+                    <div className="option-desc">Issue deferred to a later time or batch processing</div>
+                  </div>
+                </label>
+              </div>
+
+              <div className="outcome-notes">
+                <label>Notes (Optional)</label>
+                <textarea
+                  value={resolutionNotes}
+                  onChange={(e) => setResolutionNotes(e.target.value)}
+                  placeholder="Add notes about this resolution..."
+                  rows={3}
+                  className="notes-input"
+                />
+              </div>
+
+              <div className="outcome-actions">
+                <button
+                  type="button"
+                  className="btn-cancel"
+                  onClick={() => setShowOutcomeModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn-confirm"
+                  onClick={confirmResolution}
+                >
+                  Confirm Resolution
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Documentation Modal */}
       {showDocumentation && (
