@@ -48,25 +48,47 @@ public sealed class DeterministicResolutionAgentProvider : IResolutionAgentProvi
         return Task.FromResult(response);
     }
 
-    public Task<AnomalyResolutionResponse> ResolveAsync(AnomalyResolutionRequest request, CancellationToken cancellationToken = default)
+    public async Task<AnomalyResolutionResponse> ResolveAsync(AnomalyResolutionRequest request, CancellationToken cancellationToken = default)
     {
-        var classification = Enum.Parse<ErrorCategory>(request.TriageResult.Classification, ignoreCase: true);
-        var partnerTier = Enum.Parse<PartnerTier>(request.BusinessContext.PartnerTier.Replace("Tier", ""), ignoreCase: true);
+        ErrorCategory classification;
+        try
+        {
+            classification = Enum.Parse<ErrorCategory>(request.TriageResult.Classification, ignoreCase: true);
+        }
+        catch (ArgumentException)
+        {
+            classification = ErrorCategory.Unknown;
+        }
+        catch (Exception)
+        {
+            classification = ErrorCategory.Unknown;
+        }
+
+        var tierString = (request.BusinessContext?.PartnerTier ?? "Tier2") ?? "Tier2";
+        PartnerTier partnerTier;
+        try
+        {
+            partnerTier = Enum.Parse<PartnerTier>(tierString.Replace("Tier", ""), ignoreCase: true);
+        }
+        catch
+        {
+            partnerTier = PartnerTier.Tier3;
+        }
 
         var context = new OperationalToolContext
         {
             PartnerId = request.PartnerId,
             AnomalyId = request.AnomalyId,
             CorrelationId = request.TriageResult.CorrelationId,
-            PartnerName = "",
+            PartnerName = request.PartnerId.ToString(),
             PartnerTier = partnerTier,
             ErrorCategory = classification,
             Severity = request.TriageResult.Severity,
-            DocumentType = request.BusinessContext.DocumentType,
-            ExpectedCadence = request.BusinessContext.ExpectedCadence
+            DocumentType = request.BusinessContext?.DocumentType ?? string.Empty,
+            ExpectedCadence = request.BusinessContext?.ExpectedCadence ?? string.Empty
         };
 
-        var plan = CreatePlanAsync(context, cancellationToken).Result;
+        var plan = await CreatePlanAsync(context, cancellationToken);
 
         var response = new AnomalyResolutionResponse
         {
@@ -84,7 +106,7 @@ public sealed class DeterministicResolutionAgentProvider : IResolutionAgentProvi
             FallbackReason = plan.ProviderMetadata.FallbackReason
         };
 
-        return Task.FromResult(response);
+        return response;
     }
 
     private string GetRemediationForCategory(ErrorCategory category)

@@ -66,12 +66,32 @@ public sealed class ErrorClassifierLLM : IErrorClassifier
             }
 
             var eventSummary = BuildEventSummary(request);
-            var response = CallLlmAsync(eventSummary).GetAwaiter().GetResult();
 
-            var category = ParseClassificationResponse(response);
-            _logger.LogInformation("LLM classification succeeded: {Category}", category);
-
-            return category;
+            try
+            {
+                // Use Task.Wait with timeout to block properly on async operation
+                var task = CallLlmAsync(eventSummary);
+                if (!task.Wait(TimeSpan.FromSeconds(5)))
+                {
+                    _logger.LogWarning("LLM classification timeout, using fallback");
+                    return _fallbackClassifier.Classify(request);
+                }
+                // Get result from completed task
+                var response = task.Result;
+                var category = ParseClassificationResponse(response);
+                _logger.LogInformation("LLM classification succeeded: {Category}", category);
+                return category;
+            }
+            catch (AggregateException ex) when (ex.InnerException is TimeoutException)
+            {
+                _logger.LogWarning("LLM classification timeout, using fallback");
+                return _fallbackClassifier.Classify(request);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "LLM classification failed, using fallback");
+                return _fallbackClassifier.Classify(request);
+            }
         }
         catch (Exception ex)
         {
@@ -97,11 +117,6 @@ public sealed class ErrorClassifierLLM : IErrorClassifier
 
     private HttpClient GetOrCreateHttpClient()
     {
-        if (_httpClient != null)
-        {
-            return _httpClient;
-        }
-
         lock (_clientLock)
         {
             if (_httpClient != null)
@@ -117,20 +132,26 @@ public sealed class ErrorClassifierLLM : IErrorClassifier
 
     private async Task<string> GetAccessTokenAsync()
     {
-        if (!string.IsNullOrWhiteSpace(_accessToken) && DateTime.UtcNow < _tokenExpiry.AddMinutes(-5))
+        lock (_clientLock)
         {
-            return _accessToken;
+            if (!string.IsNullOrWhiteSpace(_accessToken) && DateTime.UtcNow < _tokenExpiry.AddMinutes(-5))
+            {
+                return _accessToken;
+            }
         }
 
         var credential = new DefaultAzureCredential();
         var tokenResult = await credential.GetTokenAsync(
             new Azure.Core.TokenRequestContext(new[] { "https://cognitiveservices.azure.com/.default" }));
 
-        _accessToken = tokenResult.Token;
-        _tokenExpiry = tokenResult.ExpiresOn.UtcDateTime;
-        _logger.LogDebug("Refreshed Azure access token");
+        lock (_clientLock)
+        {
+            _accessToken = tokenResult.Token;
+            _tokenExpiry = tokenResult.ExpiresOn.UtcDateTime;
+            _logger.LogDebug("Refreshed Azure access token");
 
-        return _accessToken;
+            return _accessToken;
+        }
     }
 
     private static string BuildEventSummary(EventsTriageRequest request)
@@ -141,7 +162,7 @@ public sealed class ErrorClassifierLLM : IErrorClassifier
 
     private async Task<string> CallLlmAsync(string eventSummary)
     {
-        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(_options.TimeoutSeconds));
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(_options.TimeoutSeconds));
 
         try
         {

@@ -154,7 +154,7 @@ public sealed class ToolsController(
                 Data = new
                 {
                     ticket_id = ticketId,
-                    ticket_number = int.Parse(ticketId.Replace("INC-", "")),
+                    ticket_number = Convert.ToInt32(ticketId.Replace("INC-", ""), 16),
                     anomaly_id = request.AnomalyId,
                     partner_id = request.PartnerId,
                     partner_name = request.PartnerName,

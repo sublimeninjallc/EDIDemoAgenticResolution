@@ -132,19 +132,20 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
         try
         {
             var classification = Enum.Parse<ErrorCategory>(request.TriageResult.Classification, ignoreCase: true);
-            var partnerTier = Enum.Parse<PartnerTier>(request.BusinessContext.PartnerTier.Replace("Tier", ""), ignoreCase: true);
+            var tierString = (request.BusinessContext?.PartnerTier ?? "Tier2") ?? "Tier2";
+            var partnerTier = Enum.Parse<PartnerTier>(tierString.Replace("Tier", ""), ignoreCase: true);
 
             var context = new OperationalToolContext
             {
                 PartnerId = request.PartnerId,
                 AnomalyId = request.AnomalyId,
                 CorrelationId = request.TriageResult.CorrelationId,
-                PartnerName = "",
+                PartnerName = request.PartnerId.ToString(),
                 PartnerTier = partnerTier,
                 ErrorCategory = classification,
                 Severity = request.TriageResult.Severity,
-                DocumentType = request.BusinessContext.DocumentType,
-                ExpectedCadence = request.BusinessContext.ExpectedCadence
+                DocumentType = request.BusinessContext?.DocumentType ?? string.Empty,
+                ExpectedCadence = request.BusinessContext?.ExpectedCadence ?? string.Empty
             };
 
             var plan = await CreatePlanAsync(context, cancellationToken);
@@ -325,11 +326,6 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
 
     private HttpClient GetOrCreateHttpClient()
     {
-        if (_httpClient != null)
-        {
-            return _httpClient;
-        }
-
         lock (_clientLock)
         {
             if (_httpClient != null)
@@ -353,20 +349,26 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
         }
 
         // Fall back to DefaultAzureCredential for container/cloud deployment
-        if (!string.IsNullOrWhiteSpace(_accessToken) && DateTime.UtcNow < _tokenExpiry.AddMinutes(-5))
+        lock (_clientLock)
         {
-            return _accessToken;
+            if (!string.IsNullOrWhiteSpace(_accessToken) && DateTime.UtcNow < _tokenExpiry.AddMinutes(-5))
+            {
+                return _accessToken;
+            }
         }
 
         var credential = new DefaultAzureCredential();
         var tokenResult = await credential.GetTokenAsync(
             new Azure.Core.TokenRequestContext(new[] { "https://cognitiveservices.azure.com/.default" }));
 
-        _accessToken = tokenResult.Token;
-        _tokenExpiry = tokenResult.ExpiresOn.UtcDateTime;
-        _logger.LogDebug("Refreshed Azure access token via DefaultAzureCredential");
+        lock (_clientLock)
+        {
+            _accessToken = tokenResult.Token;
+            _tokenExpiry = tokenResult.ExpiresOn.UtcDateTime;
+            _logger.LogDebug("Refreshed Azure access token via DefaultAzureCredential");
 
-        return _accessToken;
+            return _accessToken;
+        }
     }
 
     private string BuildAgenticInitialPrompt(OperationalToolContext context)

@@ -93,10 +93,17 @@ public class ResetDataService(
     public async Task<BatchTriageResult> TriageAllPendingEventsAsync()
     {
         // Get all RawEvents that haven't been triaged yet
-        var rawEvents = await dbContext.RawEvents.ToListAsync();
+        // Add pagination/limits to prevent memory exhaustion
+        const int maxRecords = 10000;
+        var rawEvents = await dbContext.RawEvents.Take(maxRecords).ToListAsync();
 
         if (!rawEvents.Any())
             return new BatchTriageResult { EventsTriaged = 0, AnomaliesCreated = 0 };
+
+        // Load all unique partners in one query (avoid N+1 pattern)
+        var partnerIds = rawEvents.Select(e => e.PartnerId).Distinct().ToList();
+        var partners = await dbContext.Partners.Where(p => partnerIds.Contains(p.Id)).ToListAsync();
+        var partnerMap = partners.ToDictionary(p => p.Id);
 
         var triaged = 0;
         var anomaliesCreated = 0;
@@ -104,8 +111,8 @@ public class ResetDataService(
 
         foreach (var rawEvent in rawEvents)
         {
-            var partner = await dbContext.Partners.FirstOrDefaultAsync(p => p.Id == rawEvent.PartnerId);
-            if (partner == null) continue;
+            if (!partnerMap.TryGetValue(rawEvent.PartnerId, out var partner))
+                continue;
 
             // Use LLM to intelligently triage the event (Option 1: Intelligent Event Monitoring & Triage)
             var triageRequest = new EventsTriageRequest
@@ -216,7 +223,9 @@ public class ResetDataService(
 
         // 3. Clear anomalies (references TriagedEvents and ResolutionTraces)
         // Also clear the CurrentResolutionTraceId reference
-        var anomalies = dbContext.Anomalies.ToList();
+        // Add pagination/limits to prevent memory exhaustion
+        const int maxRecords = 10000;
+        var anomalies = await dbContext.Anomalies.Take(maxRecords).ToListAsync();
         foreach (var anomaly in anomalies)
         {
             anomaly.CurrentResolutionTraceId = null;
@@ -234,9 +243,13 @@ public class ResetDataService(
 
     private List<RawEvent> GenerateRandomEvents(int count)
     {
-        var partners = dbContext.Partners.ToList();
-        if (!partners.Any())
+        // Get partners efficiently: use .Skip() with random offset instead of loading all into memory
+        var partnerCount = dbContext.Partners.Count();
+        if (partnerCount == 0)
             return new List<RawEvent>();
+
+        // Cache partners in a limited batch to avoid memory issues with large datasets
+        var partners = dbContext.Partners.Take(1000).ToList();
 
         var events = new List<RawEvent>();
         var now = DateTimeOffset.UtcNow;

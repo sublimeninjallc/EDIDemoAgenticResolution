@@ -1264,6 +1264,45 @@ export default function App() {
           </div>
         </section>
 
+        <section className={`panel ${activeSection === 'Agents' ? '' : 'compact-hide'}`}>
+          <div className="panel-heading">
+            <h2>
+              Agents Activity
+              <span className="tooltip-icon" title="Real-time and historical agentic activities: tool invocations, agent decisions, reasoning traces, resolution workflows.">
+                <HelpCircle size={16} />
+              </span>
+            </h2>
+            <span className="subtle">Agentic system orchestration ({agentActions.length} total actions)</span>
+          </div>
+
+          {agentActions.length === 0 ? (
+            <div style={{ padding: '24px', textAlign: 'center', color: '#666' }}>
+              <p>No agent actions recorded yet. Run the triage and resolve workflow to see agentic activities.</p>
+            </div>
+          ) : (
+            <div className="stack">
+              {agentActions.map((action, idx) => (
+                <div key={idx} style={{ padding: '12px 16px', borderBottom: '1px solid #e5e7eb', background: idx % 2 === 0 ? '#f9fafb' : '#fff' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '8px' }}>
+                    <div style={{ fontWeight: 600, color: '#1f2937' }}>{action.ToolName}</div>
+                    <div style={{ fontSize: '12px', color: '#666', background: action.Status === 'Completed' ? '#dcfce7' : '#fef3c7', padding: '2px 8px', borderRadius: '4px' }}>
+                      {action.Status}
+                    </div>
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#666', marginBottom: '8px' }}>
+                    <span>{formatUtc(action.ExecutedAtUtc)}</span> · <span>{action.DurationMs}ms</span>
+                  </div>
+                  {Object.keys(action.Result || {}).length > 0 && (
+                    <pre style={{ fontSize: '11px', background: '#f3f4f6', padding: '8px', borderRadius: '4px', overflow: 'auto', marginTop: '8px' }}>
+                      {JSON.stringify(action.Result, null, 2).substring(0, 500)}
+                    </pre>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
         <section className={`panel ${activeSection === 'Operation Logs' ? '' : 'compact-hide'}`}>
           <div className="panel-heading">
             <h2>
