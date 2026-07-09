@@ -55,7 +55,14 @@ public sealed class RetryPolicy
                     throw new OperationCanceledException("Operation was cancelled during retry delay", ex);
                 }
 
-                await Task.Delay(delayMs, cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    await Task.Delay(delayMs, cancellationToken).ConfigureAwait(false);
+                }
+                catch (TaskCanceledException tce)
+                {
+                    throw new OperationCanceledException("Operation was cancelled during retry delay", tce);
+                }
             }
         }
 
@@ -101,7 +108,14 @@ public sealed class RetryPolicy
                     throw new OperationCanceledException("Operation was cancelled during retry delay", ex);
                 }
 
-                await Task.Delay(delayMs, cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    await Task.Delay(delayMs, cancellationToken).ConfigureAwait(false);
+                }
+                catch (TaskCanceledException tce)
+                {
+                    throw new OperationCanceledException("Operation was cancelled during retry delay", tce);
+                }
             }
         }
 

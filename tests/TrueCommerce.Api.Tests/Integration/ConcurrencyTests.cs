@@ -24,6 +24,9 @@ public class ConcurrencyTests : IAsyncLifetime
         _factory = new TestWebApplicationFactory();
         _client = _factory.CreateClient();
 
+        // Ensure database is created with seed data
+        await _factory.EnsureDatabaseCreatedAsync();
+
         // Setup initial data
         await _client.PostAsync("/admin/reset-data", null);
     }

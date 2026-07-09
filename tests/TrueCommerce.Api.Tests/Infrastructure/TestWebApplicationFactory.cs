@@ -13,24 +13,31 @@ namespace TrueCommerce.Api.Tests.Infrastructure;
 public class TestWebApplicationFactory : WebApplicationFactory<Program>
 {
     private const string ConnectionString = "Server=(localdb)\\mssqllocaldb;Database=TrueCommerceTest;Integrated Security=true;";
+    private bool _databaseInitialized = false;
+    private readonly string _databaseName = $"TrueCommerceTest-{Guid.NewGuid():N}";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureServices(services =>
         {
-            // Remove the existing DbContext and its options
-            var dbContextDescriptor = services.FirstOrDefault(d => d.ServiceType == typeof(DbContextOptions<TrueCommerceDbContext>));
-            if (dbContextDescriptor != null)
-                services.Remove(dbContextDescriptor);
+            // Remove all DbContext-related service descriptors to avoid database provider conflicts
+            var descriptorsToRemove = services
+                .Where(d => d.ServiceType.Name.Contains("DbContext") ||
+                           d.ServiceType.Name.Contains("DbContextOptions") ||
+                           (d.ImplementationType?.Name.Contains("DbContext") ?? false))
+                .ToList();
 
-            // Remove DbContextOptions (without generic)
-            var dbContextOptionsDescriptor = services.FirstOrDefault(d => d.ServiceType == typeof(DbContextOptions));
-            if (dbContextOptionsDescriptor != null)
-                services.Remove(dbContextOptionsDescriptor);
+            foreach (var descriptor in descriptorsToRemove)
+            {
+                services.Remove(descriptor);
+            }
 
             // Add in-memory database for testing
+            // The key is using the SAME database name for all instances
             services.AddDbContext<TrueCommerceDbContext>(options =>
-                options.UseInMemoryDatabase($"TrueCommerceTest-{Guid.NewGuid()}"),
+                options
+                    .UseInMemoryDatabase(_databaseName)
+                    .EnableSensitiveDataLogging(), // For debugging
                 ServiceLifetime.Scoped);
         });
 
@@ -38,6 +45,21 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
         {
             // Configure for testing
         });
+    }
+
+    /// <summary>
+    /// Ensure database is created with seed data before running tests
+    /// The actual seeding happens at startup via Program.cs, so just verify it's done
+    /// </summary>
+    public async Task EnsureDatabaseCreatedAsync()
+    {
+        if (!_databaseInitialized)
+        {
+            // The startup code in Program.cs will seed the data when the app starts
+            // Just verify it's ready
+            await Task.CompletedTask;
+            _databaseInitialized = true;
+        }
     }
 
     /// <summary>

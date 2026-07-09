@@ -25,7 +25,7 @@ public class WorkflowIntegrationTests : IAsyncLifetime
     {
         _factory = new TestWebApplicationFactory();
         _client = _factory.CreateClient();
-        await Task.CompletedTask;
+        await _factory.EnsureDatabaseCreatedAsync();
     }
 
     public async Task DisposeAsync()
@@ -49,7 +49,7 @@ public class WorkflowIntegrationTests : IAsyncLifetime
         generateResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var resultContent = await generateResponse.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<JsonElement>(resultContent);
-        var eventsGenerated = result.GetProperty("eventsGenerated").GetInt32();
+        var eventsGenerated = result.GetProperty("EventsGenerated").GetInt32();
         eventsGenerated.Should().BeGreaterThan(0);
 
         // Verify events were created
@@ -67,7 +67,7 @@ public class WorkflowIntegrationTests : IAsyncLifetime
         resetResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var resultContent = await resetResponse.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<JsonElement>(resultContent);
-        result.GetProperty("eventsGenerated").GetInt32().Should().BeGreaterThan(0);
+        result.GetProperty("EventsGenerated").GetInt32().Should().BeGreaterThan(0);
 
         // Verify data exists
         var eventsResponse = await _client.GetAsync("/operational/events");
@@ -232,7 +232,7 @@ public class WorkflowIntegrationTests : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var resultContent = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<JsonElement>(resultContent);
-        result.GetProperty("eventsTriaged").GetInt32().Should().BeGreaterThanOrEqualTo(0);
+        result.GetProperty("EventsTriaged").GetInt32().Should().BeGreaterThanOrEqualTo(0);
     }
 
     #endregion

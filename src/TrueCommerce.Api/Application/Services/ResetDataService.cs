@@ -81,11 +81,21 @@ public class ResetDataService(
             throw new InvalidOperationException("Database context is not properly initialized");
         }
 
+        // Ensure partners are seeded - they should always exist
+        var partnerCount = dbContext.Partners.Count();
+        if (partnerCount == 0)
+        {
+            // Re-seed partners if they don't exist
+            SeedData.Initialize(dbContext);
+            partnerCount = dbContext.Partners.Count();
+        }
+
         var count = _random.Next(5, 15); // 5-15 random events
         var events = GenerateRandomEvents(count);
 
         if (events == null || events.Count == 0)
         {
+            // If generation failed, return 0 but don't throw
             return new ResetDataResult
             {
                 EventsGenerated = 0,

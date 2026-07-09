@@ -24,7 +24,7 @@ public class EndpointIntegrationTests : IAsyncLifetime
     {
         _factory = new TestWebApplicationFactory();
         _client = _factory.CreateClient();
-        await Task.CompletedTask;
+        await _factory.EnsureDatabaseCreatedAsync();
     }
 
     public async Task DisposeAsync()
@@ -446,7 +446,7 @@ public class EndpointIntegrationTests : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var resultContent = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<JsonElement>(resultContent);
-        result.GetProperty("eventsGenerated").GetInt32().Should().BeGreaterThan(0);
+        result.GetProperty("EventsGenerated").GetInt32().Should().BeGreaterThan(0);
     }
 
     [Fact]
@@ -456,7 +456,7 @@ public class EndpointIntegrationTests : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var resultContent = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<JsonElement>(resultContent);
-        result.GetProperty("eventsGenerated").GetInt32().Should().BeGreaterThan(0);
+        result.GetProperty("EventsGenerated").GetInt32().Should().BeGreaterThan(0);
     }
 
     [Fact]
@@ -466,7 +466,7 @@ public class EndpointIntegrationTests : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var resultContent = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<JsonElement>(resultContent);
-        result.GetProperty("eventsTriaged").GetInt32().Should().BeGreaterThanOrEqualTo(0);
+        result.GetProperty("EventsTriaged").GetInt32().Should().BeGreaterThanOrEqualTo(0);
     }
 
     #endregion

@@ -387,10 +387,14 @@ using (var scope = app.Services.CreateScope())
 
     try
     {
-        dbContext.Database.Migrate();
-        logStream.Append("Information", "Startup", "Database migration succeeded or no changes were required.");
+        // Only run migrations for relational databases, not for in-memory
+        if (dbContext.Database.IsRelational())
+        {
+            dbContext.Database.Migrate();
+            logStream.Append("Information", "Startup", "Database migration succeeded or no changes were required.");
+        }
 
-        // Seed test data
+        // Seed test data (which also calls EnsureCreated for non-relational databases)
         SeedData.Initialize(dbContext);
         logStream.Append("Information", "Startup", "Test data seeded successfully.");
     }

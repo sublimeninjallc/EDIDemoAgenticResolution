@@ -26,6 +26,9 @@ public class PerformanceTests : IAsyncLifetime
         _factory = new TestWebApplicationFactory();
         _client = _factory.CreateClient();
 
+        // Ensure database is created with seed data
+        await _factory.EnsureDatabaseCreatedAsync();
+
         // Generate some data for performance testing
         await _client.PostAsync("/admin/reset-data", null);
     }

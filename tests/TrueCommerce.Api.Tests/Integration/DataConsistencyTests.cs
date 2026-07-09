@@ -23,7 +23,7 @@ public class DataConsistencyTests : IAsyncLifetime
     {
         _factory = new TestWebApplicationFactory();
         _client = _factory.CreateClient();
-        await Task.CompletedTask;
+        await _factory.EnsureDatabaseCreatedAsync();
     }
 
     public async Task DisposeAsync()
