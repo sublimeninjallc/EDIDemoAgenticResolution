@@ -91,6 +91,20 @@ type AgentAction = {
   Result: Record<string, unknown>
 }
 
+type DashboardStats = {
+  TotalEvents: number
+  PendingEvents: number
+  TriagedEvents: number
+  TotalAnomalies: number
+  OpenAnomalies: number
+  ResolvedAnomalies: number
+  EscalatedAnomalies: number
+  SuccessRatePercent: number
+  EscalationRatePercent: number
+  AverageResolutionTimeMinutes: number
+  LastRefreshUtc: string
+}
+
 type DashboardState = {
   Health: HealthResponse | null
   Partners: PartnerProfile[]
@@ -189,6 +203,9 @@ export default function App() {
   // Agent actions state
   const [agentActions, setAgentActions] = useState<AgentAction[]>([])
 
+  // Dashboard stats state
+  const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(null)
+
   function addLog(message: string, details?: Record<string, string>) {
     const timestamp = new Date().toLocaleTimeString()
     const logEntry = details
@@ -234,6 +251,15 @@ export default function App() {
     }
   }
 
+  async function loadDashboardStats() {
+    try {
+      const stats = await apiGet<DashboardStats>('/operational/stats')
+      setDashboardStats(stats)
+    } catch (error) {
+      console.error('Failed to load dashboard stats:', error)
+    }
+  }
+
   async function refreshDashboard() {
     setLoadState('loading')
     setErrorMessage(null)
@@ -255,6 +281,10 @@ export default function App() {
       setDashboard({ Health: health, Partners: partners, Anomalies: anomalies, Events: events })
       setLoadState('ready')
       setLastRefreshUtc(new Date().toISOString())
+
+      // Load dashboard stats
+      await loadDashboardStats()
+
       addLog(`✓ Data loaded successfully`, {
         events: events.length.toString(),
         anomalies: anomalies.length.toString(),
@@ -740,6 +770,78 @@ export default function App() {
 
           </div>
 
+          {/* DASHBOARD STATS PANEL */}
+          {dashboardStats && (
+            <article className="panel dashboard-stats">
+              <div className="panel-heading">
+                <h2>
+                  <TrendingUp size={18} />
+                  Operational Metrics
+                </h2>
+                <span className="subtle">Real-time workflow statistics</span>
+              </div>
+              <div className="stats-grid">
+                <div className="stat-card">
+                  <div className="stat-label">Events</div>
+                  <div className="stat-value">{dashboardStats.TotalEvents}</div>
+                  <div className="stat-breakdown">
+                    <span className="stat-sub">Pending: {dashboardStats.PendingEvents}</span>
+                    <span className="stat-sub">Triaged: {dashboardStats.TriagedEvents}</span>
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-label">Anomalies</div>
+                  <div className="stat-value">{dashboardStats.TotalAnomalies}</div>
+                  <div className="stat-breakdown">
+                    <span className="stat-sub">Open: {dashboardStats.OpenAnomalies}</span>
+                    <span className="stat-sub">Resolved: {dashboardStats.ResolvedAnomalies}</span>
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-label">Success Rate</div>
+                  <div className="stat-value" style={{ color: dashboardStats.SuccessRatePercent >= 80 ? '#10b981' : '#f59e0b' }}>
+                    {dashboardStats.SuccessRatePercent.toFixed(1)}%
+                  </div>
+                  <div className="stat-breakdown">
+                    <span className="stat-sub">Resolved: {dashboardStats.ResolvedAnomalies}</span>
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-label">Escalation Rate</div>
+                  <div className="stat-value" style={{ color: dashboardStats.EscalationRatePercent >= 30 ? '#ef4444' : '#10b981' }}>
+                    {dashboardStats.EscalationRatePercent.toFixed(1)}%
+                  </div>
+                  <div className="stat-breakdown">
+                    <span className="stat-sub">Escalated: {dashboardStats.EscalatedAnomalies}</span>
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-label">Avg Resolution</div>
+                  <div className="stat-value">{dashboardStats.AverageResolutionTimeMinutes}</div>
+                  <div className="stat-breakdown">
+                    <span className="stat-sub">minutes</span>
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-label">Workflow Flow</div>
+                  <div className="stat-flow">
+                    {dashboardStats.TotalEvents} Events
+                    <span className="flow-arrow">→</span>
+                    {dashboardStats.TriagedEvents} Triaged
+                    <span className="flow-arrow">→</span>
+                    {dashboardStats.TotalAnomalies} Anomalies
+                    <span className="flow-arrow">→</span>
+                    {dashboardStats.ResolvedAnomalies} Resolved
+                  </div>
+                </div>
+              </div>
+            </article>
+          )}
         </section>
         )}
 
