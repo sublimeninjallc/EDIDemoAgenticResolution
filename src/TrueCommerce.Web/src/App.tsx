@@ -538,7 +538,7 @@ export default function App() {
       setActionState((current) => ({ ...current, Resolution: response }))
 
       // Load agent actions (what tools were called)
-      await loadAgentActions(anomaly.Id)
+      await loadAnomalyAgentActions(anomaly.Id)
     } catch (error) {
       removeToast(toastId)
       setErrorMessage(error instanceof Error ? error.message : 'Resolution failed')
@@ -551,7 +551,7 @@ export default function App() {
     }
   }
 
-  async function loadAgentActions(anomalyId: string) {
+  async function loadAnomalyAgentActions(anomalyId: string) {
     try {
       const actions = await apiGet<AgentAction[]>(`/operational/anomalies/${anomalyId}/agent-actions`)
       setAgentActions(actions)
