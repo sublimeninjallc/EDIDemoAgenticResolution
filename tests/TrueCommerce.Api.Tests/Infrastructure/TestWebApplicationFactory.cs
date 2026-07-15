@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TrueCommerce.Api.Infrastructure;
+using Xunit;
 
 namespace TrueCommerce.Api.Tests.Infrastructure;
 
