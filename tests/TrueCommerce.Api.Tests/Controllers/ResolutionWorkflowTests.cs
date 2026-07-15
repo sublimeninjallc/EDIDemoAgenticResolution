@@ -9,12 +9,13 @@ namespace TrueCommerce.Api.Tests.Controllers;
 /// <summary>
 /// Comprehensive resolution workflow tests for anomaly resolution.
 /// Tests mark-resolved endpoint, status transitions, and data consistency.
-/// Requires running API at http://localhost:5097
+/// Requires running API at http://localhost:5000
 /// </summary>
+[Collection("API Integration Tests")]
 public class ResolutionWorkflowTests : IAsyncLifetime
 {
     private static readonly HttpClient Client = new();
-    private const string BaseUrl = "http://localhost:5097";
+    private const string BaseUrl = "http://localhost:5000";
 
     public async Task InitializeAsync()
     {

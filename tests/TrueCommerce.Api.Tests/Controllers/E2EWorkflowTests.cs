@@ -2,20 +2,23 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Xunit;
+using TrueCommerce.Api;
 using TrueCommerce.Api.Application;
 using TrueCommerce.Api.Application.DTOs;
+using TrueCommerce.Api.Tests.Infrastructure;
 
 namespace TrueCommerce.Api.Tests.Controllers;
 
 /// <summary>
 /// End-to-end workflow tests for the complete anomaly resolution pipeline.
 /// Tests: Generate → Triage → Resolve workflow with data consistency and error recovery.
-/// Requires running API at http://localhost:5097
+/// Uses TestWebApplicationFactory for isolated, in-process testing (no external API dependency).
 /// </summary>
+[Collection("API Integration Tests")]
 public class E2EWorkflowTests : IAsyncLifetime
 {
-    private static readonly HttpClient Client = new();
-    private const string BaseUrl = "http://localhost:5097";
+    private TestWebApplicationFactory? _factory;
+    private HttpClient? _client;
 
     private readonly JsonSerializerOptions _jsonOptions = new()
     {
@@ -25,14 +28,19 @@ public class E2EWorkflowTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
+        // Create factory and client for this test
+        _factory = new TestWebApplicationFactory();
+        _client = _factory.CreateClient();
+        await _factory.EnsureDatabaseCreatedAsync();
+
         // Reset data before each test for clean state
         try
         {
-            await Client.PostAsync($"{BaseUrl}/admin/reset-data", null);
+            await _client.PostAsync("/admin/reset-data", null);
         }
         catch
         {
-            // API may not be ready yet
+            // Ignore setup errors
         }
     }
 
@@ -41,12 +49,16 @@ public class E2EWorkflowTests : IAsyncLifetime
         // Reset data after each test to avoid interference
         try
         {
-            await Client.PostAsync($"{BaseUrl}/admin/reset-data", null);
+            await _client?.PostAsync("/admin/reset-data", null)!;
         }
         catch
         {
             // Ignore cleanup errors
         }
+
+        _client?.Dispose();
+        _factory?.Dispose();
+        await Task.CompletedTask;
     }
 
     #region Helper Methods
@@ -55,7 +67,7 @@ public class E2EWorkflowTests : IAsyncLifetime
     {
         for (int i = 0; i < maxRetries; i++)
         {
-            var response = await Client.GetAsync($"{BaseUrl}/operational/anomalies");
+            var response = await _client!.GetAsync("/operational/anomalies");
             if (!response.IsSuccessStatusCode)
             {
                 await Task.Delay(100);
@@ -77,7 +89,7 @@ public class E2EWorkflowTests : IAsyncLifetime
 
     private async Task<List<OperationalEventRecord>> GetEventsAsync()
     {
-        var response = await Client.GetAsync($"{BaseUrl}/operational/events");
+        var response = await _client!.GetAsync("/operational/events");
         if (!response.IsSuccessStatusCode) return [];
 
         var content = await response.Content.ReadAsStringAsync();
@@ -86,7 +98,7 @@ public class E2EWorkflowTests : IAsyncLifetime
 
     private async Task<DashboardStatsDto?> GetStatsAsync()
     {
-        var response = await Client.GetAsync($"{BaseUrl}/operational/stats");
+        var response = await _client!.GetAsync("/operational/stats");
         if (!response.IsSuccessStatusCode) return null;
 
         var content = await response.Content.ReadAsStringAsync();
@@ -101,7 +113,7 @@ public class E2EWorkflowTests : IAsyncLifetime
     public async Task CompleteWorkflow_GenerateTriageResolve_ShouldTransitionThroughAllStages()
     {
         // Stage 1: Generate Events
-        var generateResponse = await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
+        var generateResponse = await _client!.PostAsync("/admin/generate-events", null);
         Assert.Equal(System.Net.HttpStatusCode.OK, generateResponse.StatusCode);
 
         var eventsAfterGenerate = await GetEventsAsync();
@@ -109,7 +121,7 @@ public class E2EWorkflowTests : IAsyncLifetime
         Assert.True(eventsCountAfterGenerate > 0, "Events should be generated");
 
         // Stage 2: Triage Events
-        var triageResponse = await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        var triageResponse = await _client.PostAsync("/admin/triage-all-events", null);
         Assert.Equal(System.Net.HttpStatusCode.OK, triageResponse.StatusCode);
 
         var anomaliesAfterTriage = await GetAnomaliesAsync();
@@ -118,8 +130,8 @@ public class E2EWorkflowTests : IAsyncLifetime
         // Stage 3: Resolve Anomalies
         var anomalyToResolve = anomaliesAfterTriage.First();
         var resolveRequest = new { Outcome = "E2E-Test-Resolution" };
-        var resolveResponse = await Client.PostAsJsonAsync(
-            $"{BaseUrl}/anomalies/{anomalyToResolve.Id}/mark-resolved",
+        var resolveResponse = await _client.PostAsJsonAsync(
+            $"/anomalies/{anomalyToResolve.Id}/mark-resolved",
             resolveRequest);
         Assert.Equal(System.Net.HttpStatusCode.OK, resolveResponse.StatusCode);
 
@@ -142,7 +154,7 @@ public class E2EWorkflowTests : IAsyncLifetime
         var eventCountBefore = statsBefore?.TotalEvents ?? 0;
 
         // Act - Generate events
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
 
         // Assert - Verify event count increased
         var statsAfter = await GetStatsAsync();
@@ -155,18 +167,18 @@ public class E2EWorkflowTests : IAsyncLifetime
     public async Task E2EWorkflow_DataConsistency_AllGeneratedEventsShouldBeTriageable()
     {
         // Arrange
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
         var eventsBeforeTriage = await GetEventsAsync();
         var generatedCount = eventsBeforeTriage.Count;
 
         // Act - Triage all events
-        await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        await _client.PostAsync("/admin/triage-all-events", null);
 
         // Assert - Events should transition to triaged status
         var eventsAfterTriage = await GetEventsAsync();
         Assert.Equal(generatedCount, eventsAfterTriage.Count);
 
-        var triageResponse = await Client.GetAsync($"{BaseUrl}/operational/stats");
+        var triageResponse = await _client.GetAsync("/operational/stats");
         var statsContent = await triageResponse.Content.ReadAsStringAsync();
         var stats = JsonSerializer.Deserialize<DashboardStatsDto>(statsContent, _jsonOptions);
 
@@ -179,8 +191,8 @@ public class E2EWorkflowTests : IAsyncLifetime
     public async Task E2EWorkflow_DataConsistency_AnomalyStatusShouldReflectInStats()
     {
         // Arrange
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
-        await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/triage-all-events", null);
 
         var statsBefore = await GetStatsAsync();
         var openBefore = statsBefore?.OpenAnomalies ?? 0;
@@ -193,8 +205,8 @@ public class E2EWorkflowTests : IAsyncLifetime
 
         // Act - Mark as resolved
         var request = new { Outcome = "Consistency-Test" };
-        await Client.PostAsJsonAsync(
-            $"{BaseUrl}/anomalies/{anomalyToResolve.Id}/mark-resolved",
+        await _client.PostAsJsonAsync(
+            $"/anomalies/{anomalyToResolve.Id}/mark-resolved",
             request);
 
         // Assert - Stats should reflect the change
@@ -215,17 +227,17 @@ public class E2EWorkflowTests : IAsyncLifetime
     public async Task E2EWorkflow_ConcurrentRequests_MultipleClientsShouldNotCorruptData()
     {
         // Arrange
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
-        await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/triage-all-events", null);
 
         var anomalies = await GetAnomaliesAsync(minimumCount: 3);
         if (anomalies.Count < 3) return;
 
         // Act - Send concurrent generate and triage requests
         var responses = await Task.WhenAll(
-            Client.PostAsync($"{BaseUrl}/admin/generate-events", null),
-            Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null),
-            Client.GetAsync($"{BaseUrl}/operational/stats"));
+            _client.PostAsync("/admin/generate-events", null),
+            _client.PostAsync("/admin/triage-all-events", null),
+            _client.GetAsync("/operational/stats"));
 
         // Assert - All requests should succeed and data should be consistent
         foreach (var response in responses)
@@ -244,8 +256,8 @@ public class E2EWorkflowTests : IAsyncLifetime
     public async Task E2EWorkflow_ConcurrentResolutions_MultipleAnomaliesShouldResolveIndependently()
     {
         // Arrange
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
-        await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/triage-all-events", null);
 
         var anomalies = await GetAnomaliesAsync(minimumCount: 3);
         if (anomalies.Count < 3) return;
@@ -257,8 +269,8 @@ public class E2EWorkflowTests : IAsyncLifetime
         foreach (var id in anomalyIds)
         {
             var request = new { Outcome = $"Concurrent-{Guid.NewGuid()}" };
-            tasks.Add(Client.PostAsJsonAsync(
-                $"{BaseUrl}/anomalies/{id}/mark-resolved",
+            tasks.Add(_client.PostAsJsonAsync(
+                $"/anomalies/{id}/mark-resolved",
                 request));
         }
 
@@ -290,8 +302,8 @@ public class E2EWorkflowTests : IAsyncLifetime
         // Act & Assert - Try to resolve non-existent anomaly
         var invalidId = Guid.NewGuid();
         var request = new { Outcome = "Should-Fail" };
-        var response = await Client.PostAsJsonAsync(
-            $"{BaseUrl}/anomalies/{invalidId}/mark-resolved",
+        var response = await _client!.PostAsJsonAsync(
+            $"/anomalies/{invalidId}/mark-resolved",
             request);
 
         // Should return 404, not 500
@@ -302,8 +314,8 @@ public class E2EWorkflowTests : IAsyncLifetime
     public async Task E2EWorkflow_ErrorRecovery_ShouldRecoverAfterFailedOperation()
     {
         // Arrange
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
-        await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/triage-all-events", null);
 
         var anomalies = await GetAnomaliesAsync();
         if (anomalies.Count == 0) return;
@@ -312,8 +324,8 @@ public class E2EWorkflowTests : IAsyncLifetime
 
         // Act - First, try an invalid operation
         var invalidRequest = new { Outcome = (string?)null };
-        var invalidResponse = await Client.PostAsJsonAsync(
-            $"{BaseUrl}/anomalies/{anomalyId}/mark-resolved",
+        var invalidResponse = await _client.PostAsJsonAsync(
+            $"/anomalies/{anomalyId}/mark-resolved",
             invalidRequest);
 
         // Should handle gracefully (either succeed with default or provide meaningful error)
@@ -323,8 +335,8 @@ public class E2EWorkflowTests : IAsyncLifetime
 
         // Now try a valid operation - should still work
         var validRequest = new { Outcome = "Valid-After-Invalid" };
-        var validResponse = await Client.PostAsJsonAsync(
-            $"{BaseUrl}/anomalies/{anomalyId}/mark-resolved",
+        var validResponse = await _client.PostAsJsonAsync(
+            $"/anomalies/{anomalyId}/mark-resolved",
             validRequest);
 
         Assert.Equal(System.Net.HttpStatusCode.OK, validResponse.StatusCode);
@@ -334,15 +346,15 @@ public class E2EWorkflowTests : IAsyncLifetime
     public async Task E2EWorkflow_ResetData_ShouldClearAllData()
     {
         // Arrange - Generate some data
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
-        await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/triage-all-events", null);
 
         var statsBefore = await GetStatsAsync();
         var eventCountBefore = statsBefore?.TotalEvents ?? 0;
         Assert.True(eventCountBefore > 0, "Should have events before reset");
 
         // Act - Reset data
-        var resetResponse = await Client.PostAsync($"{BaseUrl}/admin/reset-data", null);
+        var resetResponse = await _client.PostAsync("/admin/reset-data", null);
         Assert.Equal(System.Net.HttpStatusCode.OK, resetResponse.StatusCode);
 
         // Assert - Verify data is cleared
@@ -363,8 +375,8 @@ public class E2EWorkflowTests : IAsyncLifetime
         var timeout = TimeSpan.FromSeconds(30);
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
-        await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/triage-all-events", null);
 
         var anomalies = await GetAnomaliesAsync();
         if (anomalies.Count == 0) return;
@@ -375,12 +387,12 @@ public class E2EWorkflowTests : IAsyncLifetime
         var sw = System.Diagnostics.Stopwatch.StartNew();
 
         var resolveRequest = new { Outcome = "Perf-Test" };
-        var resolveResponse = await Client.PostAsJsonAsync(
-            $"{BaseUrl}/anomalies/{anomalyId}/mark-resolved",
+        var resolveResponse = await _client.PostAsJsonAsync(
+            $"/anomalies/{anomalyId}/mark-resolved",
             resolveRequest);
 
-        var statsResponse = await Client.GetAsync($"{BaseUrl}/operational/stats");
-        var anomaliesResponse = await Client.GetAsync($"{BaseUrl}/operational/anomalies");
+        var statsResponse = await _client.GetAsync("/operational/stats");
+        var anomaliesResponse = await _client.GetAsync("/operational/anomalies");
 
         sw.Stop();
 

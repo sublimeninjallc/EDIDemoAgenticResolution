@@ -1,0 +1,145 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - img "TrueCommerce" [ref=e6]
+      - generic [ref=e7]: Operational workspace
+    - navigation [ref=e8]:
+      - button "Overview" [active] [ref=e10] [cursor=pointer]
+      - button "Partners" [ref=e20] [cursor=pointer]
+      - button "Events" [ref=e27] [cursor=pointer]
+      - button "Anomalies" [ref=e34] [cursor=pointer]
+      - button "Agents" [ref=e41] [cursor=pointer]
+      - button "Resolution Trace" [ref=e50] [cursor=pointer]
+      - button "Operation Logs" [ref=e59] [cursor=pointer]
+      - button "API Docs" [ref=e66] [cursor=pointer]
+      - button "Documentation" [ref=e73] [cursor=pointer]
+    - generic [ref=e79]: ready
+  - main [ref=e81]:
+    - generic [ref=e82]:
+      - generic [ref=e83]:
+        - paragraph [ref=e84]: Operational control plane
+        - heading "TrueCommerce anomaly resolution" [level=1] [ref=e85]
+      - generic [ref=e86]:
+        - generic [ref=e87]:
+          - generic [ref=e88]:
+            - generic [ref=e89]: API
+            - strong [ref=e90]: Healthy
+          - generic [ref=e91]:
+            - generic [ref=e92]: Partners
+            - strong [ref=e93]: "2"
+            - generic [ref=e94]: Refresh in 16s
+          - generic [ref=e95]:
+            - generic [ref=e96]: Events
+            - strong [ref=e97]: "12"
+            - generic [ref=e98]: Refresh in 16s
+          - generic [ref=e99]:
+            - generic [ref=e100]: Anomalies
+            - strong [ref=e101]: "1"
+            - generic [ref=e102]: Refresh in 16s
+          - generic [ref=e103]:
+            - generic [ref=e104]: Logs
+            - strong [ref=e105]: "200"
+            - generic [ref=e106]: Refresh in 0s
+          - generic [ref=e107]:
+            - generic [ref=e108]: Refresh
+            - strong [ref=e109]: Jul 15, 2026, 10:23 PM
+            - generic [ref=e110]: Last update
+        - generic [ref=e111]:
+          - button "Reset Data" [ref=e112] [cursor=pointer]
+          - button "Generate Mocked Events" [ref=e117] [cursor=pointer]
+          - button "Triage All Events Agent" [ref=e121] [cursor=pointer]
+          - button "Invoke Resolution Agent" [ref=e126] [cursor=pointer]
+    - generic [ref=e1737]:
+      - article [ref=e1738]:
+        - generic [ref=e1739]:
+          - heading "Operational Metrics" [level=2] [ref=e1740]
+          - generic [ref=e1744]: Real-time workflow statistics
+        - generic [ref=e1745]:
+          - generic [ref=e1746]:
+            - generic [ref=e1747]: Events
+            - generic [ref=e1748]: "12"
+            - generic [ref=e1749]:
+              - generic [ref=e1750]: "Pending: 12"
+              - generic [ref=e1751]: "Triaged: 0"
+          - generic [ref=e1752]:
+            - generic [ref=e1753]: Anomalies
+            - generic [ref=e1754]: "2"
+            - generic [ref=e1755]:
+              - generic [ref=e1756]: "Open: 1"
+              - generic [ref=e1757]: "Resolved: 1"
+          - generic [ref=e1758]:
+            - generic [ref=e1759]: Success Rate
+            - generic [ref=e1760]: 50.0%
+            - generic [ref=e1761]: "Resolved: 1"
+          - generic [ref=e1763]:
+            - generic [ref=e1764]: Escalation Rate
+            - generic [ref=e1765]: 0.0%
+            - generic [ref=e1766]: "Escalated: 0"
+          - generic [ref=e1768]:
+            - generic [ref=e1769]: Avg Resolution
+            - generic [ref=e1770]: "11"
+            - generic [ref=e1771]: minutes
+          - generic [ref=e1773]:
+            - generic [ref=e1774]: Workflow Flow
+            - generic [ref=e1775]:
+              - text: 12 Events
+              - generic [ref=e1776]: →
+              - text: 0 Triaged
+              - generic [ref=e1777]: →
+              - text: 2 Anomalies
+              - generic [ref=e1778]: →
+              - text: 1 Resolved
+      - article [ref=e1779]:
+        - generic [ref=e1780]:
+          - heading "Partner Analytics" [level=2] [ref=e1781]
+          - generic [ref=e1784]: 2 partners
+        - table [ref=e1786]:
+          - rowgroup [ref=e1787]:
+            - row [ref=e1788]:
+              - columnheader "Partner" [ref=e1789]
+              - columnheader "Events" [ref=e1790]
+              - columnheader "Anomalies" [ref=e1791]
+              - columnheader "Resolved" [ref=e1792]
+              - columnheader "Success Rate" [ref=e1793]
+              - columnheader "Avg Time" [ref=e1794]
+          - rowgroup [ref=e1795]:
+            - row [ref=e1796]:
+              - cell "Walmart" [ref=e1797]
+              - cell "7" [ref=e1798]
+              - cell "2" [ref=e1799]
+              - cell "1" [ref=e1800]
+              - cell "50.0%" [ref=e1801]
+              - cell "11m" [ref=e1803]
+            - row [ref=e1804]:
+              - cell "Amazon" [ref=e1805]
+              - cell "5" [ref=e1806]
+              - cell "0" [ref=e1807]
+              - cell "0" [ref=e1808]
+              - cell "0.0%" [ref=e1809]
+              - cell "0m" [ref=e1811]
+      - generic [ref=e1812]:
+        - article [ref=e1813]:
+          - generic [ref=e1814]:
+            - heading "Anomaly Queue" [level=2] [ref=e1815]
+            - generic [ref=e1818]: 2 total
+          - generic [ref=e1819]:
+            - generic [ref=e1820] [cursor=pointer]:
+              - generic [ref=e1821]:
+                - generic [ref=e1822]: Walmart
+                - generic [ref=e1823]: Tier1
+              - generic [ref=e1824]:
+                - generic [ref=e1825]: Severity 3
+                - generic [ref=e1826]: Resolved
+            - generic [ref=e1827] [cursor=pointer]:
+              - generic [ref=e1828]:
+                - generic [ref=e1829]: Walmart
+                - generic [ref=e1830]: Tier1
+              - generic [ref=e1831]:
+                - generic [ref=e1832]: Severity 3
+                - generic [ref=e1833]: Open
+        - article [ref=e1834]:
+          - generic [ref=e1835]:
+            - heading "Partner Context" [level=2] [ref=e1836]
+            - generic [ref=e1841]: Selected anomaly details
+          - paragraph [ref=e1842]: Select an anomaly to view partner context
+    - text: "Detected issues requiring resolution. Click to select and resolve. Complete agent audit trail: all LLM messages sent/received, tool calls, state changes, reasoning Real-time system events: API calls, data operations, errors. Updates every 5 seconds. Step-by-step log of resolution workflow: what happened, when, and outcomes."

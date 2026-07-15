@@ -15,6 +15,7 @@ namespace TrueCommerce.Api.Tests.Integration;
 /// Comprehensive endpoint integration tests covering all API routes
 /// Tests HTTP routing, serialization, status codes, and response structures
 /// </summary>
+[Collection("API Integration Tests")]
 public class EndpointIntegrationTests : IAsyncLifetime
 {
     private TestWebApplicationFactory? _factory;

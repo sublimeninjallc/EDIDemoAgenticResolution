@@ -1,0 +1,75 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - img "TrueCommerce" [ref=e6]
+      - generic [ref=e7]: Operational workspace
+    - navigation [ref=e8]:
+      - button "Overview" [ref=e10] [cursor=pointer]
+      - button "Partners" [ref=e20] [cursor=pointer]
+      - button "Events" [ref=e27] [cursor=pointer]
+      - button "Anomalies" [ref=e34] [cursor=pointer]
+      - button "Agents" [ref=e41] [cursor=pointer]
+      - button "Resolution Trace" [ref=e50] [cursor=pointer]
+      - button "Operation Logs" [active] [ref=e59] [cursor=pointer]
+      - button "API Docs" [ref=e66] [cursor=pointer]
+      - button "Documentation" [ref=e73] [cursor=pointer]
+    - generic [ref=e79]: ready
+  - main [ref=e81]:
+    - generic [ref=e82]:
+      - generic [ref=e83]:
+        - paragraph [ref=e84]: Operational control plane
+        - heading "TrueCommerce anomaly resolution" [level=1] [ref=e85]
+      - generic [ref=e86]:
+        - generic [ref=e87]:
+          - generic [ref=e88]:
+            - generic [ref=e89]: API
+            - strong [ref=e90]: Healthy
+          - generic [ref=e91]:
+            - generic [ref=e92]: Partners
+            - strong [ref=e93]: "2"
+            - generic [ref=e94]: Refresh in 74s
+          - generic [ref=e95]:
+            - generic [ref=e96]: Events
+            - strong [ref=e97]: "12"
+            - generic [ref=e98]: Refresh in 74s
+          - generic [ref=e99]:
+            - generic [ref=e100]: Anomalies
+            - strong [ref=e101]: "1"
+            - generic [ref=e102]: Refresh in 74s
+          - generic [ref=e103]:
+            - generic [ref=e104]: Logs
+            - strong [ref=e105]: "200"
+            - generic [ref=e106]: Refresh in 3s
+          - generic [ref=e107]:
+            - generic [ref=e108]: Refresh
+            - strong [ref=e109]: Jul 15, 2026, 10:23 PM
+            - generic [ref=e110]: Last update
+        - generic [ref=e111]:
+          - button "Reset Data" [ref=e112] [cursor=pointer]
+          - button "Generate Mocked Events" [ref=e117] [cursor=pointer]
+          - button "Triage All Events Agent" [ref=e121] [cursor=pointer]
+          - button "Invoke Resolution Agent" [ref=e126] [cursor=pointer]
+    - text: "Detected issues requiring resolution. Click to select and resolve. Complete agent audit trail: all LLM messages sent/received, tool calls, state changes, reasoning"
+    - generic [ref=e1614]:
+      - generic [ref=e1615]:
+        - heading [level=2] [ref=e1616]:
+          - text: Operation Logs
+          - 'generic "Real-time system events: API calls, data operations, errors. Updates every 5 seconds." [ref=e1617]'
+        - generic [ref=e1621]: Live system events (200 total)
+      - generic [ref=e1622]:
+        - generic [ref=e1623]:
+          - button "⚠️ Errors & Warnings Only" [ref=e1624] [cursor=pointer]
+          - generic [ref=e1625]:
+            - generic [ref=e1626]: "Items per page:"
+            - combobox [ref=e1627]:
+              - option "5"
+              - option "10" [selected]
+              - option "25"
+              - option "50"
+        - generic [ref=e1628]:
+          - generic [ref=e1629]: Page 1 of 0
+          - generic [ref=e1630]:
+            - button "← Previous" [disabled] [ref=e1631]
+            - button "Next →" [disabled] [ref=e1632] [cursor=pointer]
+      - paragraph [ref=e1634]: No errors or warnings found.
+    - text: "Step-by-step log of resolution workflow: what happened, when, and outcomes."

@@ -15,6 +15,7 @@ namespace TrueCommerce.Api.Tests.Integration;
 /// Integration tests for API performance
 /// Tests response times, throughput, and large dataset handling
 /// </summary>
+[Collection("API Integration Tests")]
 public class PerformanceTests : IAsyncLifetime
 {
     private TestWebApplicationFactory? _factory;

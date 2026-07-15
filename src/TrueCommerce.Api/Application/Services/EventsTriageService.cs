@@ -91,9 +91,9 @@ public sealed class EventsTriageService(
             success: true,
             cancellationToken: cancellationToken);
 
-        // Create Anomaly record if severity is high enough (threshold: >= 5)
+        // Create Anomaly record if severity indicates actionable issue (threshold: >= 3)
         var anomalyId = Guid.NewGuid();
-        if (response.Severity >= 5)
+        if (response.Severity >= 3)
         {
             var anomaly = new Anomaly
             {
@@ -104,7 +104,8 @@ public sealed class EventsTriageService(
                 Severity = response.Severity,
                 DetectedAtUtc = DateTimeOffset.UtcNow,
                 CreatedAtUtc = DateTimeOffset.UtcNow,
-                UpdatedAtUtc = DateTimeOffset.UtcNow
+                UpdatedAtUtc = DateTimeOffset.UtcNow,
+                Description = response.Remediation
             };
             dbContext.Anomalies.Add(anomaly);
 
@@ -117,24 +118,31 @@ public sealed class EventsTriageService(
                 eventType: "ANOMALY_CREATED",
                 initialState: "None",
                 finalState: $"Open (Severity {response.Severity}/10)",
-                reasoning: $"Auto-created anomaly: severity {response.Severity} >= threshold of 5",
+                reasoning: $"Auto-created anomaly: severity {response.Severity} >= threshold of 3 (Medium or higher)",
                 success: true,
                 cancellationToken: cancellationToken);
         }
 
-        // Attempt to persist with retry logic
+        // ============================================================================
+        // TRANSACTION MANAGEMENT: Wrap triage and anomaly creation in a transaction
+        // This ensures that if TriagedEvent creation fails, the Anomaly won't be created either.
+        // All changes are either committed together or rolled back together (atomicity).
+        // ============================================================================
         await persistenceHandler.TryExecuteAsync(
             async () => await retryPolicy.ExecuteAsync(
-                () => dbContext.SaveChangesAsync(cancellationToken),
-                "SaveTriagedEvent",
+                async () => await dbContext.ExecuteInTransactionAsync(
+                    async () => await dbContext.SaveChangesAsync(cancellationToken),
+                    System.Data.IsolationLevel.ReadCommitted,
+                    cancellationToken),
+                "SaveTriagedEventWithTransaction",
                 cancellationToken),
-            "SaveTriagedEvent",
+            "SaveTriagedEventWithTransaction",
             "TriagedEvent");
 
         // Add triaged event ID and anomaly ID to response
         response.Id = triageId;
         // Store anomaly ID in response as extension property
-        response.AnomalyId = response.Severity >= 5 ? anomalyId : null;
+        response.AnomalyId = response.Severity >= 3 ? anomalyId : null;
 
         return response;
     }

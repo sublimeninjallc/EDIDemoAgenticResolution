@@ -1,0 +1,324 @@
+[     430ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=3cf47e61:14335
+[  618067ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[  618068ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx:223:23)
+    at http://localhost:5173/src/App.tsx:496:9 @ http://localhost:5173/@vite/client:524
+[  623068ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[  623068ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx:223:23)
+    at http://localhost:5173/src/App.tsx:496:9 @ http://localhost:5173/@vite/client:524
+[  628075ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[  628075ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx:223:23)
+    at http://localhost:5173/src/App.tsx:496:9 @ http://localhost:5173/@vite/client:524
+[  633067ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[  633067ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx:223:23)
+    at http://localhost:5173/src/App.tsx:496:9 @ http://localhost:5173/@vite/client:524
+[ 1616889ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1616889ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1621878ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1621878ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1626890ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1626890ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1631883ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1631883ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1636894ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1636894ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1641888ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1641888ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1646902ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1646903ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1651897ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1651897ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1656889ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1656889ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1661886ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1661886ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1666885ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1666886ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1671878ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1671878ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1676874ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1676875ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1681864ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1681864ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1686886ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/health:0
+[ 1687016ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/operational/partners:0
+[ 1687016ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/operational/anomalies:0
+[ 1687017ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/operational/events:0
+[ 1687017ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1687017ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1691885ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1691886ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1696893ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1696894ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1701874ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1701874ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1706898ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1706898ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1711898ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1711898ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1716896ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1716896ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1721881ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1721881ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1726869ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1726870ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1731884ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1731884ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1736899ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1736899ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1741897ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1741897ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1746875ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1746875ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1751900ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1751900ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1756905ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1756905ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1761899ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1761900ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1766884ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1766884ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1771888ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1771888ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1776890ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1776891ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1781875ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1781875ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1786874ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1786874ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1791865ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1791865ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1796887ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1796888ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1801872ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1801872ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1806872ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/health:0
+[ 1806873ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/operational/partners:0
+[ 1806873ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/operational/anomalies:0
+[ 1806874ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/operational/events:0
+[ 1806874ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1806874ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1811883ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1811884ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1816892ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1816892ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1821880ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1821881ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1826880ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1826880ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1831898ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1831899ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1836869ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1836869ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1841884ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1841884ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1846876ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1846876ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1851883ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1851883ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1856886ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1856886ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1861894ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1861894ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1866918ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1866919ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1871869ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1871869ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1876899ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1876900ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1881872ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1881873ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1886887ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1886887ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1891895ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1891895ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1896892ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1896892ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1901889ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1901889ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524
+[ 1906871ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5000/system/logs:0
+[ 1906871ms] [ERROR] Failed to load system logs: TypeError: Failed to fetch
+    at apiGet (http://localhost:5173/src/App.tsx?t=1784155405559:52:25)
+    at loadSystemLogs (http://localhost:5173/src/App.tsx?t=1784155405559:225:23)
+    at http://localhost:5173/src/App.tsx?t=1784155405559:498:9 @ http://localhost:5173/@vite/client:524

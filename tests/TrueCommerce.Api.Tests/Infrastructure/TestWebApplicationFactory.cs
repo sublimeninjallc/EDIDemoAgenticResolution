@@ -7,20 +7,47 @@ using TrueCommerce.Api.Infrastructure;
 namespace TrueCommerce.Api.Tests.Infrastructure;
 
 /// <summary>
+/// Collection definition for integration tests that use WebApplicationFactory.
+/// xUnit serializes all tests in the same collection, preventing parallel execution.
+/// This is critical for tests sharing an in-memory database to avoid interference.
+/// </summary>
+[CollectionDefinition("API Integration Tests", DisableParallelization = true)]
+public class ApiIntegrationTestCollection;
+
+/// <summary>
 /// Test factory that configures WebApplicationFactory with in-memory database
-/// for integration testing. Handles database initialization and cleanup.
+/// for integration testing. Provides per-test database isolation with unique
+/// database names and scope management for DbContext instances.
+///
+/// Key features:
+/// - Each test factory instance gets a unique in-memory database name (guid-based)
+/// - DbContext is registered as Scoped for proper request/scope isolation
+/// - Supports database reset and table clearing between tests
+/// - Enables sensitive data logging for debugging
 /// </summary>
 public class TestWebApplicationFactory : WebApplicationFactory<Program>
 {
     private const string ConnectionString = "Server=(localdb)\\mssqllocaldb;Database=TrueCommerceTest;Integrated Security=true;";
     private bool _databaseInitialized = false;
+
+    /// <summary>
+    /// Unique database name per test factory instance ensures test isolation.
+    /// Each factory gets its own in-memory database scope.
+    /// </summary>
     private readonly string _databaseName = $"TrueCommerceTest-{Guid.NewGuid():N}";
+
+    public TestWebApplicationFactory()
+    {
+        // Reset database immediately after construction to ensure clean state
+        _databaseInitialized = false;
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureServices(services =>
         {
-            // Remove all DbContext-related service descriptors to avoid database provider conflicts
+            // STEP 1: Remove existing DbContext service descriptors
+            // This prevents duplicate registrations and database provider conflicts
             var descriptorsToRemove = services
                 .Where(d => d.ServiceType.Name.Contains("DbContext") ||
                            d.ServiceType.Name.Contains("DbContextOptions") ||
@@ -32,46 +59,111 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
                 services.Remove(descriptor);
             }
 
-            // Add in-memory database for testing
-            // The key is using the SAME database name for all instances
+            // STEP 2: Register fresh DbContext for testing with per-factory isolation
+            // ServiceLifetime.Scoped ensures a new DbContext instance per HTTP request/scope
+            // UseInMemoryDatabase with unique name ensures test isolation
             services.AddDbContext<TrueCommerceDbContext>(options =>
                 options
                     .UseInMemoryDatabase(_databaseName)
-                    .EnableSensitiveDataLogging(), // For debugging
+                    .EnableSensitiveDataLogging(), // Enable for debugging queries
                 ServiceLifetime.Scoped);
         });
 
         builder.ConfigureAppConfiguration((context, config) =>
         {
-            // Configure for testing
+            // Configure for testing if needed
         });
     }
 
     /// <summary>
-    /// Ensure database is created with seed data before running tests
-    /// The actual seeding happens at startup via Program.cs, so just verify it's done
+    /// Ensures the in-memory database is initialized with seeded data before tests run.
+    /// Should be called in IAsyncLifetime.InitializeAsync() before any test logic.
     /// </summary>
     public async Task EnsureDatabaseCreatedAsync()
     {
         if (!_databaseInitialized)
         {
-            // The startup code in Program.cs will seed the data when the app starts
-            // Just verify it's ready
-            await Task.CompletedTask;
+            using (var scope = Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<TrueCommerceDbContext>();
+                await db.Database.EnsureCreatedAsync();
+            }
             _databaseInitialized = true;
         }
     }
 
     /// <summary>
-    /// Clean up the test database after tests complete
+    /// CRITICAL: Clears all tables while preserving seeded data.
+    /// Call this between tests to ensure clean state for each test.
+    ///
+    /// Deletion order respects foreign key relationships:
+    /// 1. AuditLogs (references TriagedEvents, Anomalies, Partners)
+    /// 2. ToolCallRecords (references ResolutionTraces)
+    /// 3. ResolutionTraces (references Anomalies)
+    /// 4. Anomalies (references TriagedEvents, Partners)
+    /// 5. TriagedEvents (references CanonicalEvents, Partners)
+    /// 6. CanonicalEvents (references RawEvents, Partners)
+    /// 7. RawEvents (references Partners)
+    /// Partners are last because they're referenced by many tables
     /// </summary>
-    public async Task ResetDatabase()
+    public async Task ClearAllTablesAsync()
+    {
+        using (var scope = Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TrueCommerceDbContext>();
+
+            try
+            {
+                // Disable change tracking to improve performance during bulk delete
+                db.ChangeTracker.AutoDetectChangesEnabled = false;
+
+                // Clear in dependency order (leaf tables first, then parents)
+                await db.AuditLogs.ExecuteDeleteAsync();
+                await db.ToolCallRecords.ExecuteDeleteAsync();
+                await db.ResolutionTraces.ExecuteDeleteAsync();
+                await db.Anomalies.ExecuteDeleteAsync();
+                await db.TriagedEvents.ExecuteDeleteAsync();
+                await db.CanonicalEvents.ExecuteDeleteAsync();
+                await db.RawEvents.ExecuteDeleteAsync();
+                // Note: Partners are typically seeded and shouldn't be cleared
+                // If tests require clearing partners too, uncomment below:
+                // await db.Partners.ExecuteDeleteAsync();
+
+                // Re-enable change tracking
+                db.ChangeTracker.AutoDetectChangesEnabled = true;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException(
+                    "Failed to clear test database tables. Ensure all DbSets are properly defined in TrueCommerceDbContext. " +
+                    "Check that foreign key constraints match the deletion order.", ex);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Completely resets the database: deletes and recreates it.
+    /// Use when you need a fresh database state with seeded data.
+    /// WARNING: This is slower than ClearAllTablesAsync() but guarantees a fresh state.
+    /// </summary>
+    public async Task ResetDatabaseAsync()
     {
         using (var scope = Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TrueCommerceDbContext>();
             await db.Database.EnsureDeletedAsync();
             await db.Database.EnsureCreatedAsync();
+            _databaseInitialized = true;
         }
+    }
+
+    /// <summary>
+    /// Gets a fresh scoped DbContext instance for direct data access in tests.
+    /// Use this when you need to query or manipulate data directly.
+    /// IMPORTANT: Always dispose the returned scope when done.
+    /// </summary>
+    public IServiceScope CreateDatabaseScope()
+    {
+        return Services.CreateScope();
     }
 }

@@ -1,0 +1,63 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - img "TrueCommerce" [ref=e6]
+      - generic [ref=e7]: Operational workspace
+    - navigation [ref=e8]:
+      - button "Overview" [ref=e10] [cursor=pointer]
+      - button "Partners" [ref=e20] [cursor=pointer]
+      - button "Events" [ref=e27] [cursor=pointer]
+      - button "Anomalies" [ref=e34] [cursor=pointer]
+      - button "Agents" [ref=e41] [cursor=pointer]
+      - button "Resolution Trace" [ref=e50] [cursor=pointer]
+      - button "Operation Logs" [ref=e59] [cursor=pointer]
+      - button "API Docs" [ref=e66] [cursor=pointer]
+      - button "Documentation" [ref=e73] [cursor=pointer]
+    - generic [ref=e79]: loading
+  - main [ref=e81]:
+    - generic [ref=e82]:
+      - generic [ref=e83]:
+        - paragraph [ref=e84]: Operational control plane
+        - heading "TrueCommerce anomaly resolution" [level=1] [ref=e85]
+      - generic [ref=e86]:
+        - generic [ref=e87]:
+          - generic [ref=e88]:
+            - generic [ref=e89]: API
+            - strong [ref=e90]: Unknown
+          - generic [ref=e91]:
+            - generic [ref=e92]: Partners
+            - strong [ref=e93]: "0"
+            - generic [ref=e94]: Refresh in 120s
+          - generic [ref=e95]:
+            - generic [ref=e96]: Events
+            - strong [ref=e97]: "0"
+            - generic [ref=e98]: Refresh in 120s
+          - generic [ref=e99]:
+            - generic [ref=e100]: Anomalies
+            - strong [ref=e101]: "0"
+            - generic [ref=e102]: Refresh in 120s
+          - generic [ref=e103]:
+            - generic [ref=e104]: Logs
+            - strong [ref=e105]: "0"
+            - generic [ref=e106]: Refresh in 5s
+          - generic [ref=e107]:
+            - generic [ref=e108]: Refresh
+            - strong [ref=e109]: Pending
+            - generic [ref=e110]: Last update
+        - generic [ref=e111]:
+          - button "Reset Data" [ref=e112] [cursor=pointer]
+          - button "Generate Mocked Events" [ref=e117] [cursor=pointer]
+          - button "Triage All Events Agent" [ref=e121] [cursor=pointer]
+          - button "Invoke Resolution Agent" [ref=e126] [cursor=pointer]
+    - generic [ref=e131]:
+      - article [ref=e132]:
+        - generic [ref=e133]:
+          - heading "Anomaly Queue" [level=2] [ref=e134]
+          - generic [ref=e137]: 0 total
+        - paragraph [ref=e139]: Load partner events to populate queue
+      - article [ref=e140]:
+        - generic [ref=e141]:
+          - heading "Partner Context" [level=2] [ref=e142]
+          - generic [ref=e147]: Selected anomaly details
+        - paragraph [ref=e148]: Select an anomaly to view partner context
+    - text: "Detected issues requiring resolution. Click to select and resolve. Complete agent audit trail: all LLM messages sent/received, tool calls, state changes, reasoning Real-time system events: API calls, data operations, errors. Updates every 5 seconds. Step-by-step log of resolution workflow: what happened, when, and outcomes."

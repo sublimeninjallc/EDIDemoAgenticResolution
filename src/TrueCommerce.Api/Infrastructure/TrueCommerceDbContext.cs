@@ -19,9 +19,30 @@ public sealed class TrueCommerceDbContext(DbContextOptions<TrueCommerceDbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        // ============================================================================
+        // OPTIMISTIC CONCURRENCY CONFIGURATION
+        // Configure row versioning for all entities inheriting from AuditedEntity.
+        // This prevents lost updates when multiple requests modify the same entity.
+        // ============================================================================
+        ConfigureConcurrency<Partner>(modelBuilder);
+        ConfigureConcurrency<RawEvent>(modelBuilder);
+        ConfigureConcurrency<CanonicalEvent>(modelBuilder);
+        ConfigureConcurrency<TriagedEvent>(modelBuilder);
+        ConfigureConcurrency<Anomaly>(modelBuilder);
+        ConfigureConcurrency<ResolutionTrace>(modelBuilder);
+        ConfigureConcurrency<ToolCallRecord>(modelBuilder);
+        ConfigureConcurrency<BroadcasterSettings>(modelBuilder);
+        ConfigureConcurrency<AuditLog>(modelBuilder);
+
         modelBuilder.Entity<TriagedEvent>()
             .Property(entity => entity.Confidence)
             .HasPrecision(18, 4);
+
+        // Add unique constraint for Anomaly (PartnerId, CorrelationId)
+        // This prevents race conditions during concurrent anomaly creation
+        modelBuilder.Entity<Anomaly>()
+            .HasIndex(a => new { a.PartnerId, a.CorrelationId })
+            .IsUnique();
 
         // Add indexes for TriagedEvent queries
         modelBuilder.Entity<TriagedEvent>()
@@ -214,6 +235,7 @@ public sealed class TrueCommerceDbContext(DbContextOptions<TrueCommerceDbContext
                 Id = Guid.Parse("93F1D7D4-9B84-4B0B-B7DA-7FBCB0A7D102"),
                 PartnerId = Guid.Parse("6B4E43A1-9F2A-48B7-8E2A-5D0B0D4C1E01"),
                 TriagedEventId = Guid.Parse("D3B9E97F-0DF5-4C08-8A83-6CB42E3AE201"),
+                CorrelationId = "SYNC-20260707-001",
                 AnomalyType = "MissingAcknowledgement",
                 Title = "Missing acknowledgement",
                 Description = "EDI 850 received but expected EDI 997 acknowledgement is missing.",
@@ -231,6 +253,7 @@ public sealed class TrueCommerceDbContext(DbContextOptions<TrueCommerceDbContext
                 Id = Guid.Parse("A5AE4C07-90F3-4710-AC70-70FE713A8D03"),
                 PartnerId = Guid.Parse("28C14B9B-3C5E-4B6D-8D91-6A9A9F90B8EF"),
                 TriagedEventId = Guid.Parse("F8D4A6E2-7F21-4F1F-BF89-AEAC11B0E201"),
+                CorrelationId = "SYNC-20260707-002",
                 AnomalyType = "ConnectorTimeout",
                 Title = "Connector timeout",
                 Description = "ERP connector reported repeated timeout during outbound invoice update.",
@@ -291,5 +314,17 @@ public sealed class TrueCommerceDbContext(DbContextOptions<TrueCommerceDbContext
                 CreatedAtUtc = DateTimeOffset.Parse("2026-07-07T13:55:00Z"),
                 UpdatedAtUtc = DateTimeOffset.Parse("2026-07-07T13:55:00Z")
             });
+    }
+
+    /// <summary>
+    /// Configures optimistic concurrency control for an entity type.
+    /// Marks the RowVersion property as a concurrency token.
+    /// </summary>
+    private static void ConfigureConcurrency<TEntity>(ModelBuilder modelBuilder)
+        where TEntity : AuditedEntity
+    {
+        modelBuilder.Entity<TEntity>()
+            .Property(e => e.RowVersion)
+            .IsRowVersion();
     }
 }

@@ -12,6 +12,7 @@ namespace TrueCommerce.Api.Tests.Controllers;
 /// Integration tests for OperationalController endpoints
 /// Tests HTTP routing, serialization, and basic functionality
 /// </summary>
+[Collection("API Integration Tests")]
 public class OperationalControllerIntegrationTests : IAsyncLifetime
 {
     private TestWebApplicationFactory? _factory;

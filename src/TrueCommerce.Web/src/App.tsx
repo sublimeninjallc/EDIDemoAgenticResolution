@@ -8,9 +8,11 @@ import {
   HelpCircle,
   LayoutDashboard,
   Layers3,
+  Menu,
   ShieldCheck,
   Sparkles,
   TrendingUp,
+  X,
 } from 'lucide-react'
 import logoUrl from './assets/truecommerce-logo.svg'
 import './App.css'
@@ -274,6 +276,9 @@ export default function App() {
   // Auto-refresh countdown timers
   const [dashboardCountdown, setDashboardCountdown] = useState(120)
   const [logsCountdown, setLogsCountdown] = useState(5)
+
+  // Mobile sidebar state
+  const [sidebarOpen, setSidebarOpen] = useState(false)
 
   function addLog(message: string, details?: Record<string, string>) {
     const timestamp = new Date().toLocaleTimeString()
@@ -671,7 +676,7 @@ export default function App() {
           </div>
         ))}
       </div>
-      <aside className="sidebar">
+      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="brand-block">
           <img className="brand-mark" src={logoUrl} alt="TrueCommerce" />
           <span className="brand-subtitle">Operational workspace</span>
@@ -713,6 +718,14 @@ export default function App() {
 
       <main className="shell">
         <section className="topbar">
+          <button
+            type="button"
+            className="hamburger-button"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label="Toggle menu"
+          >
+            {sidebarOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
           <div>
             <p className="eyebrow">Operational control plane</p>
             <h1>TrueCommerce anomaly resolution</h1>

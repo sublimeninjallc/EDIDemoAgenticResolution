@@ -16,6 +16,7 @@ namespace TrueCommerce.Api.Tests.Integration;
 /// Tests End-to-End: Clean data -> Generate -> Triage -> Resolve
 /// Also tests anomaly detection and tool invocation workflows
 /// </summary>
+[Collection("API Integration Tests")]
 public class WorkflowIntegrationTests : IAsyncLifetime
 {
     private TestWebApplicationFactory? _factory;

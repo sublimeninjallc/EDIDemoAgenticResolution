@@ -14,6 +14,7 @@ namespace TrueCommerce.Api.Tests.Integration;
 /// Integration tests for concurrent operations
 /// Tests multiple simultaneous requests for triage, resolution, and database operations
 /// </summary>
+[Collection("API Integration Tests")]
 public class ConcurrencyTests : IAsyncLifetime
 {
     private TestWebApplicationFactory? _factory;

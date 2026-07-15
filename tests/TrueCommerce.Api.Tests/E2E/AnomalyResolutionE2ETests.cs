@@ -17,7 +17,7 @@ public class AnomalyResolutionE2ETests
         //
         // To test:
         // 1. Start API: dotnet run (from src/TrueCommerce.Api)
-        // 2. Call: POST http://localhost:5097/events/triage
+        // 2. Call: POST http://localhost:5000/events/triage
         // 3. Verify: HTTP 200, Classification + Severity + Confidence
 
         var expectedClassifications = new[]
@@ -45,7 +45,7 @@ public class AnomalyResolutionE2ETests
         //
         // To test:
         // 1. First run Triage to get classification
-        // 2. Call: POST http://localhost:5097/anomalies/resolve
+        // 2. Call: POST http://localhost:5000/anomalies/resolve
         // 3. Verify: HTTP 200, TraceId + Tools + Confidence
 
         var expectedTools = new[]

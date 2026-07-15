@@ -2180,4 +2180,42 @@ td span {
   .doc-content h2 {
     font-size: 1.25rem;
   }
+
+  /* Mobile hamburger menu */
+  .hamburger-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #111827;
+    margin-right: 1rem;
+  }
+
+  .hamburger-button:hover {
+    background: #f3f4f6;
+    border-radius: 0.5rem;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: -280px;
+    width: 280px;
+    height: 100vh;
+    z-index: 1000;
+    transition: left 0.3s ease;
+  }
+
+  .sidebar.open {
+    left: 0;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+  }
+
+  .workspace {
+    grid-template-columns: 1fr;
+  }
 }

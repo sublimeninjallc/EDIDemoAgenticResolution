@@ -1,0 +1,370 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - img "TrueCommerce" [ref=e6]
+      - generic [ref=e7]: Operational workspace
+    - navigation [ref=e8]:
+      - button "Overview" [ref=e10] [cursor=pointer]
+      - button "Partners" [ref=e20] [cursor=pointer]
+      - button "Events" [ref=e27] [cursor=pointer]
+      - button "Anomalies" [ref=e34] [cursor=pointer]
+      - button "Agents" [ref=e41] [cursor=pointer]
+      - button "Resolution Trace" [ref=e50] [cursor=pointer]
+      - button "Operation Logs" [ref=e59] [cursor=pointer]
+      - button "API Docs" [active] [ref=e66] [cursor=pointer]
+      - button "Documentation" [ref=e73] [cursor=pointer]
+    - generic [ref=e79]: ready
+  - main [ref=e81]:
+    - generic [ref=e82]:
+      - generic [ref=e83]:
+        - paragraph [ref=e84]: Operational control plane
+        - heading "TrueCommerce anomaly resolution" [level=1] [ref=e85]
+      - generic [ref=e86]:
+        - generic [ref=e87]:
+          - generic [ref=e88]:
+            - generic [ref=e89]: API
+            - strong [ref=e90]: Healthy
+          - generic [ref=e91]:
+            - generic [ref=e92]: Partners
+            - strong [ref=e93]: "2"
+            - generic [ref=e94]: Refresh in 67s
+          - generic [ref=e95]:
+            - generic [ref=e96]: Events
+            - strong [ref=e97]: "12"
+            - generic [ref=e98]: Refresh in 67s
+          - generic [ref=e99]:
+            - generic [ref=e100]: Anomalies
+            - strong [ref=e101]: "1"
+            - generic [ref=e102]: Refresh in 67s
+          - generic [ref=e103]:
+            - generic [ref=e104]: Logs
+            - strong [ref=e105]: "200"
+            - generic [ref=e106]: Refresh in 1s
+          - generic [ref=e107]:
+            - generic [ref=e108]: Refresh
+            - strong [ref=e109]: Jul 15, 2026, 10:23 PM
+            - generic [ref=e110]: Last update
+        - generic [ref=e111]:
+          - button "Reset Data" [ref=e112] [cursor=pointer]
+          - button "Generate Mocked Events" [ref=e117] [cursor=pointer]
+          - button "Triage All Events Agent" [ref=e121] [cursor=pointer]
+          - button "Invoke Resolution Agent" [ref=e126] [cursor=pointer]
+    - text: "Detected issues requiring resolution. Click to select and resolve. Complete agent audit trail: all LLM messages sent/received, tool calls, state changes, reasoning Real-time system events: API calls, data operations, errors. Updates every 5 seconds. Step-by-step log of resolution workflow: what happened, when, and outcomes."
+    - generic [ref=e1635]:
+      - generic [ref=e1636]:
+        - heading "API Docs" [level=2] [ref=e1637]
+        - generic [ref=e1638]: Complete API specification with all endpoints
+      - iframe [ref=e1640]:
+        - generic [ref=f1e3]:
+          - generic [ref=f1e4]:
+            - search [ref=f1e5]:
+              - textbox "Search" [ref=f1e8]:
+                - /placeholder: Search...
+            - generic [ref=f1e9]:
+              - menu [ref=f1e10]:
+                - menuitem "System" [ref=f1e11]:
+                  - generic "System" [ref=f1e13] [cursor=pointer]
+                - menuitem "Operational" [ref=f1e16]:
+                  - generic "Operational" [ref=f1e18] [cursor=pointer]
+                - menuitem "Triage" [ref=f1e21]:
+                  - generic "Triage" [ref=f1e23] [cursor=pointer]
+                - menuitem "Resolution" [ref=f1e26]:
+                  - generic "Resolution" [ref=f1e28] [cursor=pointer]
+                - menuitem "History" [ref=f1e31]:
+                  - generic "History" [ref=f1e33] [cursor=pointer]
+              - link [ref=f1e37] [cursor=pointer]:
+                - /url: https://redocly.com/redoc/
+                - img "redocly logo" [ref=f1e38]
+                - text: API docs by Redocly
+          - generic [ref=f1e39]:
+            - generic [ref=f1e42]:
+              - heading "TrueCommerce Agentic Resolution API (1.0.0)" [level=1] [ref=f1e43]:
+                - text: TrueCommerce Agentic Resolution API
+                - generic [ref=f1e44]: (1.0.0)
+              - paragraph [ref=f1e45]:
+                - text: "Download OpenAPI specification:"
+                - link "Download" [ref=f1e46] [cursor=pointer]:
+                  - /url: http://localhost:5000/openapi/v1.json
+              - paragraph [ref=f1e48]: Event triage, agentic resolution, and operational orchestration platform
+            - heading [level=2] [ref=f1e52]:
+              - link "tag/System" [ref=f1e53] [cursor=pointer]:
+                - /url: "#tag/System"
+              - text: System
+            - generic [ref=f1e55]:
+              - generic [ref=f1e56]:
+                - heading [level=2] [ref=f1e57]:
+                  - link "tag/System/paths/~1health/get" [ref=f1e58] [cursor=pointer]:
+                    - /url: "#tag/System/paths/~1health/get"
+                  - text: Health Check
+                - generic [ref=f1e59]:
+                  - heading "Responses" [level=3] [ref=f1e60]
+                  - button [disabled] [ref=f1e62]:
+                    - text: —
+                    - strong [ref=f1e63]: "200"
+                    - paragraph [ref=f1e65]: API is healthy
+              - button "get /health" [ref=f1e68] [cursor=pointer]:
+                - generic [ref=f1e69]: get
+                - generic [ref=f1e70]: /health
+            - generic [ref=f1e74]:
+              - generic [ref=f1e75]:
+                - heading [level=2] [ref=f1e76]:
+                  - link "tag/System/paths/~1system~1logs/get" [ref=f1e77] [cursor=pointer]:
+                    - /url: "#tag/System/paths/~1system~1logs/get"
+                  - text: Get System Logs
+                - generic [ref=f1e78]:
+                  - heading "Responses" [level=3] [ref=f1e79]
+                  - button [disabled] [ref=f1e81]:
+                    - text: —
+                    - strong [ref=f1e82]: "200"
+                    - paragraph [ref=f1e84]: Array of log entries
+              - button "get /system/logs" [ref=f1e87] [cursor=pointer]:
+                - generic [ref=f1e88]: get
+                - generic [ref=f1e89]: /system/logs
+            - generic [ref=f1e93]:
+              - generic [ref=f1e94]:
+                - heading [level=2] [ref=f1e95]:
+                  - link "tag/System/paths/~1system~1logs~1stream/get" [ref=f1e96] [cursor=pointer]:
+                    - /url: "#tag/System/paths/~1system~1logs~1stream/get"
+                  - text: Stream System Logs (SSE)
+                - generic [ref=f1e97]:
+                  - heading "Responses" [level=3] [ref=f1e98]
+                  - button [disabled] [ref=f1e100]:
+                    - text: —
+                    - strong [ref=f1e101]: "200"
+                    - paragraph [ref=f1e103]: Server-Sent Events stream of logs
+              - button "get /system/logs/stream" [ref=f1e106] [cursor=pointer]:
+                - generic [ref=f1e107]: get
+                - generic [ref=f1e108]: /system/logs/stream
+            - heading [level=2] [ref=f1e114]:
+              - link "tag/Operational" [ref=f1e115] [cursor=pointer]:
+                - /url: "#tag/Operational"
+              - text: Operational
+            - generic [ref=f1e117]:
+              - generic [ref=f1e118]:
+                - heading [level=2] [ref=f1e119]:
+                  - link "tag/Operational/paths/~1operational~1partners/get" [ref=f1e120] [cursor=pointer]:
+                    - /url: "#tag/Operational/paths/~1operational~1partners/get"
+                  - text: Get Partners
+                - generic [ref=f1e121]:
+                  - heading "Responses" [level=3] [ref=f1e122]
+                  - button [disabled] [ref=f1e124]:
+                    - text: —
+                    - strong [ref=f1e125]: "200"
+                    - paragraph [ref=f1e127]: List of partners
+              - button "get /operational/partners" [ref=f1e130] [cursor=pointer]:
+                - generic [ref=f1e131]: get
+                - generic [ref=f1e132]: /operational/partners
+            - generic [ref=f1e136]:
+              - generic [ref=f1e137]:
+                - heading [level=2] [ref=f1e138]:
+                  - link "tag/Operational/paths/~1operational~1anomalies/get" [ref=f1e139] [cursor=pointer]:
+                    - /url: "#tag/Operational/paths/~1operational~1anomalies/get"
+                  - text: Get Anomalies
+                - generic [ref=f1e140]:
+                  - heading "Responses" [level=3] [ref=f1e141]
+                  - button [disabled] [ref=f1e143]:
+                    - text: —
+                    - strong [ref=f1e144]: "200"
+                    - paragraph [ref=f1e146]: List of anomalies
+              - button "get /operational/anomalies" [ref=f1e149] [cursor=pointer]:
+                - generic [ref=f1e150]: get
+                - generic [ref=f1e151]: /operational/anomalies
+            - generic [ref=f1e155]:
+              - generic [ref=f1e156]:
+                - heading [level=2] [ref=f1e157]:
+                  - link "tag/Operational/paths/~1operational~1events/get" [ref=f1e158] [cursor=pointer]:
+                    - /url: "#tag/Operational/paths/~1operational~1events/get"
+                  - text: Get Events
+                - generic [ref=f1e159]:
+                  - heading "Responses" [level=3] [ref=f1e160]
+                  - button [disabled] [ref=f1e162]:
+                    - text: —
+                    - strong [ref=f1e163]: "200"
+                    - paragraph [ref=f1e165]: List of events
+              - button "get /operational/events" [ref=f1e168] [cursor=pointer]:
+                - generic [ref=f1e169]: get
+                - generic [ref=f1e170]: /operational/events
+            - heading [level=2] [ref=f1e176]:
+              - link "tag/Triage" [ref=f1e177] [cursor=pointer]:
+                - /url: "#tag/Triage"
+              - text: Triage
+            - generic [ref=f1e179]:
+              - generic [ref=f1e180]:
+                - heading [level=2] [ref=f1e181]:
+                  - link "tag/Triage/paths/~1events~1triage/post" [ref=f1e182] [cursor=pointer]:
+                    - /url: "#tag/Triage/paths/~1events~1triage/post"
+                  - text: Triage Events
+                - 'heading "Request Body schema: application/json required" [level=5] [ref=f1e183]':
+                  - text: "Request Body schema: application/json"
+                  - generic [ref=f1e184]: required
+                - table [ref=f1e185]:
+                  - rowgroup [ref=f1e186]:
+                    - row [ref=f1e187]:
+                      - cell "partnerId" [ref=f1e188]
+                      - cell "string <uuid>" [ref=f1e190]:
+                        - generic [ref=f1e192]:
+                          - text: string
+                          - generic [ref=f1e193]: <uuid>
+                    - row [ref=f1e194]:
+                      - cell "correlationId" [ref=f1e195]
+                      - cell [ref=f1e197]
+                    - row [ref=f1e200]:
+                      - cell "sourceSystem" [ref=f1e201]
+                      - cell [ref=f1e203]
+                    - row [ref=f1e206]:
+                      - cell "sourceFormat" [ref=f1e207]
+                      - cell [ref=f1e209]
+                    - row [ref=f1e212]:
+                      - cell "observedAtUtc" [ref=f1e213]
+                      - cell "string <date-time>" [ref=f1e215]:
+                        - generic [ref=f1e217]:
+                          - text: string
+                          - generic [ref=f1e218]: <date-time>
+                    - row [ref=f1e219]:
+                      - cell "events" [ref=f1e220]
+                      - cell "Array of arrays" [ref=f1e222]
+                - generic [ref=f1e225]:
+                  - heading "Responses" [level=3] [ref=f1e226]
+                  - button [disabled] [ref=f1e228]:
+                    - text: —
+                    - strong [ref=f1e229]: "200"
+                    - paragraph [ref=f1e231]: Triage result with classification and severity
+              - generic [ref=f1e232]:
+                - button "post /events/triage" [ref=f1e234] [cursor=pointer]:
+                  - generic [ref=f1e235]: post
+                  - generic [ref=f1e236]: /events/triage
+                - generic [ref=f1e239]:
+                  - heading "Request samples" [level=3] [ref=f1e240]
+                  - generic [ref=f1e241]:
+                    - tablist [ref=f1e242]:
+                      - tab "Payload" [selected] [ref=f1e243] [cursor=pointer]
+                    - tabpanel "Payload" [ref=f1e244]:
+                      - generic [ref=f1e245]:
+                        - generic [ref=f1e246]:
+                          - generic [ref=f1e247]: Content type
+                          - generic [ref=f1e248]: application/json
+                        - generic [ref=f1e250]:
+                          - generic [ref=f1e251]:
+                            - button "Copy" [ref=f1e252] [cursor=pointer]
+                            - button "Expand all" [ref=f1e254] [cursor=pointer]
+                            - button "Collapse all" [ref=f1e255] [cursor=pointer]
+                          - code [ref=f1e258]:
+                            - text: "- { …"
+                            - list [ref=f1e259]:
+                              - listitem [ref=f1e260]:
+                                - generic [ref=f1e261]: "\"partnerId\": \"bf408d53-df49-40a6-8455-a34bd4360901\","
+                              - listitem [ref=f1e262]:
+                                - generic [ref=f1e263]: "\"correlationId\": \"string\","
+                              - listitem [ref=f1e264]:
+                                - generic [ref=f1e265]: "\"sourceSystem\": \"string\","
+                              - listitem [ref=f1e266]:
+                                - generic [ref=f1e267]: "\"sourceFormat\": \"string\","
+                              - listitem [ref=f1e268]:
+                                - generic [ref=f1e269]: "\"observedAtUtc\": \"2019-08-24T14:15:22Z\","
+                              - listitem [ref=f1e270]:
+                                - generic [ref=f1e271]: "\"events\": [ ]"
+                            - text: "}"
+            - heading [level=2] [ref=f1e275]:
+              - link "tag/Resolution" [ref=f1e276] [cursor=pointer]:
+                - /url: "#tag/Resolution"
+              - text: Resolution
+            - generic [ref=f1e278]:
+              - generic [ref=f1e279]:
+                - heading [level=2] [ref=f1e280]:
+                  - link "tag/Resolution/paths/~1anomalies~1resolve/post" [ref=f1e281] [cursor=pointer]:
+                    - /url: "#tag/Resolution/paths/~1anomalies~1resolve/post"
+                  - text: Resolve Anomaly
+                - 'heading "Request Body schema: application/json required" [level=5] [ref=f1e282]':
+                  - text: "Request Body schema: application/json"
+                  - generic [ref=f1e283]: required
+                - table [ref=f1e284]:
+                  - rowgroup [ref=f1e285]:
+                    - row [ref=f1e286]:
+                      - cell "anomalyId" [ref=f1e287]
+                      - cell "string <uuid>" [ref=f1e289]:
+                        - generic [ref=f1e291]:
+                          - text: string
+                          - generic [ref=f1e292]: <uuid>
+                    - row [ref=f1e293]:
+                      - cell "partnerId" [ref=f1e294]
+                      - cell "string <uuid>" [ref=f1e296]:
+                        - generic [ref=f1e298]:
+                          - text: string
+                          - generic [ref=f1e299]: <uuid>
+                    - row [ref=f1e300]:
+                      - cell "triageResult" [ref=f1e301]
+                      - cell [ref=f1e303]
+                    - row [ref=f1e306]:
+                      - cell "businessContext" [ref=f1e307]
+                      - cell [ref=f1e309]
+                - generic [ref=f1e312]:
+                  - heading "Responses" [level=3] [ref=f1e313]
+                  - button [disabled] [ref=f1e315]:
+                    - text: —
+                    - strong [ref=f1e316]: "200"
+                    - paragraph [ref=f1e318]: Resolution trace with tools invoked and final status
+              - generic [ref=f1e319]:
+                - button "post /anomalies/resolve" [ref=f1e321] [cursor=pointer]:
+                  - generic [ref=f1e322]: post
+                  - generic [ref=f1e323]: /anomalies/resolve
+                - generic [ref=f1e326]:
+                  - heading "Request samples" [level=3] [ref=f1e327]
+                  - generic [ref=f1e328]:
+                    - tablist [ref=f1e329]:
+                      - tab "Payload" [selected] [ref=f1e330] [cursor=pointer]
+                    - tabpanel "Payload" [ref=f1e331]:
+                      - generic [ref=f1e332]:
+                        - generic [ref=f1e333]:
+                          - generic [ref=f1e334]: Content type
+                          - generic [ref=f1e335]: application/json
+                        - generic [ref=f1e337]:
+                          - generic [ref=f1e338]:
+                            - button "Copy" [ref=f1e339] [cursor=pointer]
+                            - button "Expand all" [ref=f1e341] [cursor=pointer]
+                            - button "Collapse all" [ref=f1e342] [cursor=pointer]
+                          - code [ref=f1e345]:
+                            - text: "- { …"
+                            - list [ref=f1e346]:
+                              - listitem [ref=f1e347]:
+                                - generic [ref=f1e348]: "\"anomalyId\": \"347e0246-6933-4d9c-a6b3-f287697a5704\","
+                              - listitem [ref=f1e349]:
+                                - generic [ref=f1e350]: "\"partnerId\": \"bf408d53-df49-40a6-8455-a34bd4360901\","
+                              - listitem [ref=f1e351]:
+                                - generic [ref=f1e352]: "\"triageResult\": { },"
+                              - listitem [ref=f1e353]:
+                                - generic [ref=f1e354]: "\"businessContext\": { }"
+                            - text: "}"
+            - heading [level=2] [ref=f1e358]:
+              - link "tag/History" [ref=f1e359] [cursor=pointer]:
+                - /url: "#tag/History"
+              - text: History
+            - generic [ref=f1e361]:
+              - generic [ref=f1e362]:
+                - heading [level=2] [ref=f1e363]:
+                  - link "tag/History/paths/~1operational~1triage-history/get" [ref=f1e364] [cursor=pointer]:
+                    - /url: "#tag/History/paths/~1operational~1triage-history/get"
+                  - text: Get Triage History
+                - generic [ref=f1e365]:
+                  - heading "Responses" [level=3] [ref=f1e366]
+                  - button [disabled] [ref=f1e368]:
+                    - text: —
+                    - strong [ref=f1e369]: "200"
+                    - paragraph [ref=f1e371]: List of triage results
+              - button "get /operational/triage-history" [ref=f1e374] [cursor=pointer]:
+                - generic [ref=f1e375]: get
+                - generic [ref=f1e376]: /operational/triage-history
+            - generic [ref=f1e380]:
+              - generic [ref=f1e381]:
+                - heading [level=2] [ref=f1e382]:
+                  - link "tag/History/paths/~1operational~1resolution-history/get" [ref=f1e383] [cursor=pointer]:
+                    - /url: "#tag/History/paths/~1operational~1resolution-history/get"
+                  - text: Get Resolution History
+                - generic [ref=f1e384]:
+                  - heading "Responses" [level=3] [ref=f1e385]
+                  - button [disabled] [ref=f1e387]:
+                    - text: —
+                    - strong [ref=f1e388]: "200"
+                    - paragraph [ref=f1e390]: List of resolution traces
+              - button "get /operational/resolution-history" [ref=f1e393] [cursor=pointer]:
+                - generic [ref=f1e394]: get
+                - generic [ref=f1e395]: /operational/resolution-history

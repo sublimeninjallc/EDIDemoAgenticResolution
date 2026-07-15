@@ -14,6 +14,7 @@ namespace TrueCommerce.Api.Tests.Integration;
 /// Integration tests for data consistency and integrity
 /// Tests transaction handling, foreign key constraints, orphaned records, and data integrity
 /// </summary>
+[Collection("API Integration Tests")]
 public class DataConsistencyTests : IAsyncLifetime
 {
     private TestWebApplicationFactory? _factory;

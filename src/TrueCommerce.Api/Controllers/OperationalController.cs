@@ -405,8 +405,17 @@ public sealed class OperationalController(
             if (request.AnomalyId == Guid.Empty)
                 return BadRequest(new { error = "AnomalyId is required and cannot be empty" });
 
+            // Look up anomaly to get partner if not provided
+            var anomaly = await dbContext.Anomalies
+                .AsNoTracking()
+                .FirstOrDefaultAsync(a => a.Id == request.AnomalyId);
+
+            if (anomaly == null)
+                return NotFound(new { error = $"Anomaly '{request.AnomalyId}' not found" });
+
+            // Use provided partner ID or look it up from anomaly
             if (request.PartnerId == Guid.Empty)
-                return BadRequest(new { error = "PartnerId is required and cannot be empty" });
+                request.PartnerId = anomaly.PartnerId;
 
             var response = await resolutionService.ResolveAsync(request);
             logStream.Append("Information", "POST /anomalies/resolve", $"Resolution executed for anomaly {request.AnomalyId}.");
