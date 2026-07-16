@@ -80,6 +80,14 @@ type EventsTriageResponse = {
   }>
 }
 
+type AgentToolCall = {
+  ToolName: string
+  Status: string
+  Parameters: Record<string, unknown>
+  Result: Record<string, unknown>
+  ExecutedAtUtc: string
+}
+
 type AnomalyResolutionResponse = {
   TraceId: string
   FinalStatus: string
@@ -92,6 +100,7 @@ type AnomalyResolutionResponse = {
   ModelName?: string
   PromptVersion?: string
   FallbackReason?: string | null
+  ToolCalls?: AgentToolCall[]
 }
 
 type AgentAction = {
@@ -258,6 +267,10 @@ export default function App() {
   const [isTriaging, setIsTriaging] = useState(false)
   const [isResolving, setIsResolving] = useState(false)
   const [selectedAnomalyId, setSelectedAnomalyId] = useState<string | null>(null)
+  // Per-anomaly tool-call chain from the resolution agent, keyed by anomaly ID,
+  // so the "tools called" chips on a card reflect that specific anomaly's run
+  // even after other anomalies have since been resolved.
+  const [toolCallsByAnomaly, setToolCallsByAnomaly] = useState<Record<string, AgentToolCall[]>>({})
 
   // Pagination state
   const [logsPage, setLogsPage] = useState(1)
@@ -439,7 +452,7 @@ export default function App() {
   )
 
   const openCount = useMemo(
-    () => dashboard.Anomalies.filter((item) => item.ResolutionStatus !== 'Resolved').length,
+    () => dashboard.Anomalies.filter((item) => item.ResolutionStatus === 'Open').length,
     [dashboard.Anomalies],
   )
 
@@ -562,31 +575,18 @@ export default function App() {
     }
   }
 
-  async function runResolve() {
-    setErrorMessage(null)
-    setIsResolving(true)
-    // Act on the anomaly the operator actually selected — not an arbitrary
-    // first-in-list pick — and use ITS real correlation ID to find the event
-    // that really caused it, matching how the "Triggered by" card link works.
-    const anomaly = dashboard.Anomalies.find((a) => a.Id === selectedAnomalyId)
-    const partner = dashboard.Partners.find((item) => item.Id === anomaly?.PartnerId)
-    const event = dashboard.Events.find((item) => item.CorrelationId === anomaly?.CorrelationId)
+  // Runs the resolution agent for a single anomaly: builds the triage context
+  // from the anomaly's own real correlation ID (matching the "Triggered by"
+  // card link), calls the resolve endpoint, and records the tool-call chain
+  // for that specific anomaly so the UI can show it explicitly later.
+  async function resolveOneAnomaly(anomaly: AnomalySummary): Promise<AnomalyResolutionResponse> {
+    const partner = dashboard.Partners.find((item) => item.Id === anomaly.PartnerId)
+    const event = dashboard.Events.find((item) => item.CorrelationId === anomaly.CorrelationId)
 
-    if (!anomaly || !partner) {
-      setErrorMessage('Select an anomaly first.')
-      showToast('Select an anomaly on the Anomalies tab first', 'error', 3000)
-      addLog(`✗ Resolution failed: No anomaly selected`, {
-        error: 'Select an anomaly card before invoking the resolution agent',
-        action: 'Go to Anomalies tab and click a card to select it',
-        timestamp: new Date().toLocaleTimeString()
-      })
-      setIsResolving(false)
-      return
+    if (!partner) {
+      throw new Error(`No partner found for anomaly "${anomaly.Title}"`)
     }
 
-
-    setWorkflowStep('resolve')
-    const toastId = showToast('⏳ Calling Resolution Agents Now... Please wait', 'loading')
     addLog(`Resolving "${anomaly.Title}" for ${partner.PartnerName}...`, {
       anomaly: anomaly.Title,
       partner: partner.PartnerName,
@@ -597,73 +597,113 @@ export default function App() {
       timestamp: new Date().toLocaleTimeString()
     })
 
-    try {
-      const triageResult: EventsTriageResponse = {
-        PartnerId: partner.Id,
-        CorrelationId: anomaly.CorrelationId,
-        Classification: anomaly.AnomalyType || anomaly.Title,
-        Severity: anomaly.Severity,
-        Remediation: anomaly.Summary,
-        AiStatus: 'Success',
-        FallbackReason: null,
-        NormalizedEvents: []
-      }
-      const response = await apiPost<AnomalyResolutionResponse>('/anomalies/resolve', {
-        AnomalyId: anomaly.Id,
-        PartnerId: partner.Id,
-        TriageResult: triageResult,
-        BusinessContext: {
-          PartnerTier: partner.PartnerTier,
-          DocumentType: event?.SourceFormat ?? '',
-          ExpectedCadence: partner.ExpectedCadence,
-          HistoricalSyncPatterns: `Expected ${partner.ExpectedCadence} syncs; last successful sync ${formatUtc(partner.LastSuccessfulSyncUtc)}`,
-          LastKnownStatus: partner.IsActive ? 'Active' : 'Inactive',
-        },
-        OperatorInstructions: 'Use the current working set and record the recommended action.',
-      })
-
-      removeToast(toastId)
-
-      // The provider metadata tells us truthfully whether the LLM agent produced
-      // this resolution or the deterministic rules engine did.
-      const isDeterministicFallback = response.ProviderName === 'DeterministicRules'
-        || (!!response.FallbackReason && response.FallbackReason !== 'None')
-
-      if (isDeterministicFallback) {
-        setFallbackNotice(response.FallbackReason && response.FallbackReason !== 'None'
-          ? response.FallbackReason
-          : 'The AI agent was not available; the deterministic rules engine produced this resolution.')
-        showToast('⚠️ Resolved via deterministic fallback', 'warning', 3000)
-      }
-
-      showToast(`✓ Resolution: ${response.FinalStatus}`, 'success', 3000)
-      addLog(`✓ Resolution complete: ${response.FinalStatus}${isDeterministicFallback ? ' (Fallback)' : ''}`, {
-        status: response.FinalStatus,
-        partner: partner.PartnerName,
-        anomaly: anomaly.Title,
-        toolsUsed: response.ToolsInvoked.join(' → '),
-        confidence: `${(response.Confidence * 100).toFixed(0)}%`,
-        requiresReview: response.EscalationFlag ? 'Yes' : 'No',
-        summary: response.ReasoningSummary,
-        fallback: isDeterministicFallback ? 'Yes' : 'No',
-        timestamp: new Date().toLocaleTimeString()
-      })
-      setActionState((current) => ({ ...current, Resolution: response }))
-
-      // Load agent actions (what tools were called)
-      await loadAnomalyAgentActions(anomaly.Id)
-    } catch (error) {
-      removeToast(toastId)
-      setErrorMessage(error instanceof Error ? error.message : 'Resolution failed')
-      showToast('✗ Resolution failed', 'error', 3000)
-      addLog(`✗ Resolution failed for ${partner.PartnerName}`, {
-        error: error instanceof Error ? error.message : 'Unknown error',
-        anomaly: anomaly.Title,
-        timestamp: new Date().toLocaleTimeString()
-      })
-    } finally {
-      setIsResolving(false)
+    const triageResult: EventsTriageResponse = {
+      PartnerId: partner.Id,
+      CorrelationId: anomaly.CorrelationId,
+      Classification: anomaly.AnomalyType || anomaly.Title,
+      Severity: anomaly.Severity,
+      Remediation: anomaly.Summary,
+      AiStatus: 'Success',
+      FallbackReason: null,
+      NormalizedEvents: []
     }
+    const response = await apiPost<AnomalyResolutionResponse>('/anomalies/resolve', {
+      AnomalyId: anomaly.Id,
+      PartnerId: partner.Id,
+      TriageResult: triageResult,
+      BusinessContext: {
+        PartnerTier: partner.PartnerTier,
+        DocumentType: event?.SourceFormat ?? '',
+        ExpectedCadence: partner.ExpectedCadence,
+        HistoricalSyncPatterns: `Expected ${partner.ExpectedCadence} syncs; last successful sync ${formatUtc(partner.LastSuccessfulSyncUtc)}`,
+        LastKnownStatus: partner.IsActive ? 'Active' : 'Inactive',
+      },
+      OperatorInstructions: 'Use the current working set and record the recommended action.',
+    })
+
+    // The provider metadata tells us truthfully whether the LLM agent produced
+    // this resolution or the deterministic rules engine did.
+    const isDeterministicFallback = response.ProviderName === 'DeterministicRules'
+      || (!!response.FallbackReason && response.FallbackReason !== 'None')
+
+    if (isDeterministicFallback) {
+      setFallbackNotice(response.FallbackReason && response.FallbackReason !== 'None'
+        ? response.FallbackReason
+        : 'The AI agent was not available; the deterministic rules engine produced this resolution.')
+    }
+
+    addLog(`✓ Resolution complete: ${response.FinalStatus}${isDeterministicFallback ? ' (Fallback)' : ''}`, {
+      status: response.FinalStatus,
+      partner: partner.PartnerName,
+      anomaly: anomaly.Title,
+      toolsUsed: response.ToolsInvoked.join(' → '),
+      confidence: `${(response.Confidence * 100).toFixed(0)}%`,
+      requiresReview: response.EscalationFlag ? 'Yes' : 'No',
+      summary: response.ReasoningSummary,
+      fallback: isDeterministicFallback ? 'Yes' : 'No',
+      timestamp: new Date().toLocaleTimeString()
+    })
+
+    setActionState((current) => ({ ...current, Resolution: response }))
+    setToolCallsByAnomaly((current) => ({ ...current, [anomaly.Id]: response.ToolCalls ?? [] }))
+
+    return response
+  }
+
+  // Invoked from the main toolbar: runs the resolution agent across every
+  // still-Open anomaly (mirrors "Triage All Events Agent" — one click drives
+  // the whole open workqueue instead of requiring a card to be pre-selected).
+  async function runResolve() {
+    setErrorMessage(null)
+
+    const openAnomalies = dashboard.Anomalies.filter((a) => a.ResolutionStatus === 'Open')
+    if (openAnomalies.length === 0) {
+      showToast('No open anomalies to resolve', 'info', 2500)
+      return
+    }
+
+    setIsResolving(true)
+    setWorkflowStep('resolve')
+    const toastId = showToast(
+      `⏳ Calling Resolution Agent on ${openAnomalies.length} open anomal${openAnomalies.length === 1 ? 'y' : 'ies'}... Please wait`,
+      'loading'
+    )
+
+    let resolvedCount = 0
+    let escalatedCount = 0
+    let failedCount = 0
+
+    for (const anomaly of openAnomalies) {
+      try {
+        const response = await resolveOneAnomaly(anomaly)
+        if (response.EscalationFlag) escalatedCount++
+        else resolvedCount++
+      } catch (error) {
+        failedCount++
+        addLog(`✗ Resolution failed for anomaly "${anomaly.Title}"`, {
+          error: error instanceof Error ? error.message : 'Unknown error',
+          timestamp: new Date().toLocaleTimeString()
+        })
+      }
+    }
+
+    removeToast(toastId)
+
+    if (failedCount === 0) {
+      showToast(`✓ Resolved ${resolvedCount}, escalated ${escalatedCount}`, 'success', 4000)
+    } else {
+      setErrorMessage(`${failedCount} anomal${failedCount === 1 ? 'y' : 'ies'} failed to resolve — see Operation Logs`)
+      showToast(`⚠️ Resolved ${resolvedCount}, escalated ${escalatedCount}, ${failedCount} failed`, 'warning', 4000)
+    }
+
+    if (selectedAnomalyId) {
+      await loadAnomalyAgentActions(selectedAnomalyId)
+    }
+
+    // Reflect the new ResolutionStatus on every card immediately instead of
+    // waiting for the 2-minute background polling interval.
+    await refreshDashboard()
+    setIsResolving(false)
   }
 
   async function loadAnomalyAgentActions(anomalyId: string) {
@@ -929,7 +969,7 @@ export default function App() {
                 type="button"
                 onClick={() => void runResolve()}
                 disabled={isResolving}
-                title={selectedAnomalyId ? undefined : 'Select an anomaly on the Anomalies tab first, or this will show an error'}
+                title={`Runs the resolution agent (plan + tools) against every Open anomaly (${dashboard.Anomalies.filter((a) => a.ResolutionStatus === 'Open').length} currently open)`}
                 style={{ opacity: isResolving ? 0.6 : 1, cursor: isResolving ? 'wait' : 'pointer' }}
               >
                 <ShieldCheck size={16} />
@@ -1106,7 +1146,7 @@ export default function App() {
                               {anomaly.ResolutionOutcome}
                             </span>
                           )}
-                          {anomaly.ResolutionStatus !== 'Resolved' && isSelected && (
+                          {anomaly.ResolutionStatus === 'Open' && isSelected && (
                             <button
                               onClick={(e) => {
                                 e.stopPropagation()
@@ -1205,13 +1245,34 @@ export default function App() {
                         <div>
                           <dt>Status</dt>
                           <dd>
-                            <span className={`status-badge ${anomaly?.Status.toLowerCase() || 'unknown'}`}>
-                              {anomaly?.Status || 'Unknown'}
+                            <span className={`status-badge ${anomaly?.ResolutionStatus.toLowerCase() || 'unknown'}`}>
+                              {anomaly?.ResolutionStatus || 'Unknown'}
                             </span>
+                            {anomaly?.ResolutionOutcome && (
+                              <span style={{ marginLeft: '0.5rem', fontSize: '0.8rem', color: '#059669', fontWeight: 600 }}>
+                                {anomaly.ResolutionOutcome}
+                              </span>
+                            )}
                           </dd>
                         </div>
                       </dl>
                     </section>
+
+                    {selectedAnomalyId && toolCallsByAnomaly[selectedAnomalyId] && toolCallsByAnomaly[selectedAnomalyId].length > 0 && (
+                      <section className="context-section">
+                        <h3>Tools Called by Resolution Agent</h3>
+                        <div className="tool-chip-row">
+                          {toolCallsByAnomaly[selectedAnomalyId].map((call, index) => (
+                            <span key={`${call.ToolName}-${index}`} className="tool-chip-wrap">
+                              {index > 0 && <span className="tool-chip-arrow">→</span>}
+                              <span className={`tool-chip ${call.Status.toLowerCase()}`} title={typeof call.Result?.summary === 'string' ? call.Result.summary : undefined}>
+                                {call.ToolName} {call.Status === 'Succeeded' ? '✓' : '✗'}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      </section>
+                    )}
 
                     {relatedEvents.length > 0 && (
                       <section className="context-section">
@@ -1467,7 +1528,7 @@ export default function App() {
                         </span>
                       )}
                       <span className="age-badge">{ageDisplay}</span>
-                      {anomaly.ResolutionStatus !== 'Resolved' && (
+                      {anomaly.ResolutionStatus === 'Open' && (
                         <button
                           onClick={() => openResolutionOutcomeModal(anomaly.Id)}
                           style={{
@@ -1492,6 +1553,22 @@ export default function App() {
                       </p>
                     )}
                     <p className="business-impact"><strong>Recommended action:</strong> {anomaly.Summary}</p>
+
+                    {toolCallsByAnomaly[anomaly.Id] && toolCallsByAnomaly[anomaly.Id].length > 0 && (
+                      <div className="tool-calls-chain">
+                        <strong>Tools called by the resolution agent:</strong>
+                        <div className="tool-chip-row">
+                          {toolCallsByAnomaly[anomaly.Id].map((call, index) => (
+                            <span key={`${call.ToolName}-${index}`} className="tool-chip-wrap">
+                              {index > 0 && <span className="tool-chip-arrow">→</span>}
+                              <span className={`tool-chip ${call.Status.toLowerCase()}`} title={typeof call.Result?.summary === 'string' ? call.Result.summary : undefined}>
+                                {call.ToolName} {call.Status === 'Succeeded' ? '✓' : '✗'}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
                     <dl className="anomaly-detail-grid">
                       <div>
