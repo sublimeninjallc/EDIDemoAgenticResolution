@@ -343,7 +343,7 @@ public class E2EWorkflowTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task E2EWorkflow_ResetData_ShouldClearAllData()
+    public async Task E2EWorkflow_ClearData_ShouldClearAllData()
     {
         // Arrange - Generate some data
         await _client!.PostAsync("/admin/generate-events", null);
@@ -351,11 +351,11 @@ public class E2EWorkflowTests : IAsyncLifetime
 
         var statsBefore = await GetStatsAsync();
         var eventCountBefore = statsBefore?.TotalEvents ?? 0;
-        Assert.True(eventCountBefore > 0, "Should have events before reset");
+        Assert.True(eventCountBefore > 0, "Should have events before clearing");
 
-        // Act - Reset data
-        var resetResponse = await _client.PostAsync("/admin/reset-data", null);
-        Assert.Equal(System.Net.HttpStatusCode.OK, resetResponse.StatusCode);
+        // Act - Clear data (reset-data intentionally clears AND regenerates sample events)
+        var clearResponse = await _client.PostAsync("/admin/clear-data", null);
+        Assert.Equal(System.Net.HttpStatusCode.OK, clearResponse.StatusCode);
 
         // Assert - Verify data is cleared
         var statsAfter = await GetStatsAsync();

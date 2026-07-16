@@ -53,6 +53,8 @@ public sealed class AnomalyResolutionService(
             ExpectedCadence = request.BusinessContext.ExpectedCadence
         };
 
+        var startedAtUtc = DateTimeOffset.UtcNow;
+
         // Log resolution planning
         var planPromptJson = System.Text.Json.JsonSerializer.Serialize(new { anomaly.Title, partner.PartnerName, toolContext.PartnerTier, toolContext.Severity });
         var plan = await agentProvider.CreatePlanAsync(toolContext, cancellationToken).ConfigureAwait(false);
@@ -71,10 +73,13 @@ public sealed class AnomalyResolutionService(
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         var toolResults = new List<OperationalToolResult>(plan.ToolNames.Count);
+        var toolTimings = new List<(DateTimeOffset StartedAtUtc, DateTimeOffset CompletedAtUtc)>(plan.ToolNames.Count);
         foreach (var toolName in plan.ToolNames)
         {
+            var toolStartedAtUtc = DateTimeOffset.UtcNow;
             var toolResult = await toolRegistry.ExecuteAsync(toolName, toolContext, cancellationToken).ConfigureAwait(false);
             toolResults.Add(toolResult);
+            toolTimings.Add((toolStartedAtUtc, DateTimeOffset.UtcNow));
 
             // Log tool invocation
             await auditLogService.LogToolInvocationAsync(
@@ -92,8 +97,7 @@ public sealed class AnomalyResolutionService(
 
         var actionsTaken = toolResults.Select(result => result.Summary).ToList();
         var toolsInvoked = toolResults.Select(result => result.ToolName).ToList();
-        var startedAtUtc = DateTimeOffset.UtcNow;
-        var completedAtUtc = startedAtUtc.AddSeconds(Math.Max(toolResults.Count, 1));
+        var completedAtUtc = DateTimeOffset.UtcNow;
         var traceId = Guid.NewGuid();
 
         var trace = new ResolutionTrace
@@ -119,8 +123,7 @@ public sealed class AnomalyResolutionService(
         for (var index = 0; index < toolResults.Count; index++)
         {
             var toolResult = toolResults[index];
-            var toolStartedAtUtc = startedAtUtc.AddSeconds(index);
-            var toolCompletedAtUtc = toolStartedAtUtc.AddSeconds(1);
+            var (toolStartedAtUtc, toolCompletedAtUtc) = toolTimings[index];
 
             dbContext.ToolCallRecords.Add(new ToolCallRecord
             {
@@ -175,6 +178,25 @@ public sealed class AnomalyResolutionService(
             "SaveResolutionTraceWithTransaction",
             "ResolutionTrace");
 
+        var toolCalls = toolResults.Select((toolResult, index) => new AgentToolCall
+        {
+            ToolName = toolResult.ToolName,
+            Status = toolResult.Status.ToString(),
+            Parameters = new Dictionary<string, object>
+            {
+                ["partnerId"] = toolContext.PartnerId,
+                ["anomalyId"] = toolContext.AnomalyId,
+                ["partnerName"] = toolContext.PartnerName,
+                ["partnerTier"] = toolContext.PartnerTier.ToString()
+            },
+            Result = new Dictionary<string, object>
+            {
+                ["summary"] = toolResult.Summary,
+                ["status"] = toolResult.Status.ToString()
+            },
+            ExecutedAtUtc = toolTimings[index].CompletedAtUtc
+        }).ToList();
+
         return new AnomalyResolutionResponse
         {
             TraceId = traceId,
@@ -188,7 +210,8 @@ public sealed class AnomalyResolutionService(
             ModelName = plan.ProviderMetadata.ModelName,
             ModelVersion = plan.ProviderMetadata.ModelVersion,
             PromptVersion = plan.ProviderMetadata.PromptVersion,
-            FallbackReason = plan.ProviderMetadata.FallbackReason
+            FallbackReason = plan.ProviderMetadata.FallbackReason,
+            ToolCalls = toolCalls
         };
     }
 

@@ -1705,6 +1705,12 @@ td span {
   border-left: 4px solid #3b82f6;
 }
 
+.toast-warning {
+  background: #fef3c7;
+  color: #92400e;
+  border-left: 4px solid #f59e0b;
+}
+
 .toast-loading {
   background: #f3f4f6;
   color: #374151;

@@ -7,11 +7,11 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/health': 'http://localhost:5097',
-      '/operational': 'http://localhost:5097',
-      '/events': 'http://localhost:5097',
-      '/anomalies': 'http://localhost:5097',
-      '/system': 'http://localhost:5097',
+      '/health': 'http://localhost:5000',
+      '/operational': 'http://localhost:5000',
+      '/events': 'http://localhost:5000',
+      '/anomalies': 'http://localhost:5000',
+      '/system': 'http://localhost:5000',
     },
   },
 })

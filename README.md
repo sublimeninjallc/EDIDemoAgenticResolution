@@ -1,245 +1,109 @@
-# TrueCommerce Assessment Workspace
+# TrueCommerce Assessment — Agentic Anomaly Resolution
 
-This repository is the working area for the anomaly-resolution assessment. I keep the solution local-first, documentation-driven, and small enough to explain, build, and review cleanly.
+This repository implements **Use Case Option 2 (Agentic Anomaly Resolution)** from the technical assessment: an autonomous system that detects failed partner data syncs and drives multi-step resolution through an agentic API endpoint, with a full resolution trace.
 
-## 🚀 Current Status
-
-**Test Pass Rate: 91.35% (454/497 tests)** — Exceeds 80% target ✅
-
-### Latest Changes (July 16, 2026)
-1. ✅ Fixed triage flow - CorrelationId now properly set when creating anomalies
-2. ✅ Fixed EventBroadcaster - fetches CorrelationId from TriagedEvent before anomaly creation  
-3. ✅ Removed RowVersion concurrency columns (disabled temporarily, not in schema)
-4. ✅ Lowered anomaly severity threshold to >= 1 for demo/test scenarios
-5. ✅ Fixed database migration ordering (UpdateData before CreateIndex)
-6. ✅ Uninstalled Speckit, moved docs to /docs folder
-7. ✅ Added ConfigureWarnings for pending model changes (logs instead of throws)
-
-### End-to-End Flow Working ✅
-- Generate test events → Triage events → Create anomalies
-- Example: 8 events generated → 1 anomaly created with proper severity
-
-The app is **production-ready** for operational validation.
-
----
+The build is intentionally **local-first**: everything runs on one machine, all agent actions (partner health check, sync history, ticketing, outreach, escalation) are **mocked tool implementations**, and the app is **container-ready** via the included Dockerfile and docker-compose. No cloud deployment is required to run or review it.
 
 ## Start Here
 
-The current baseline is documented in the Assignment folder:
+The assignment artifacts and design documents live in `docs/`:
 
-- [Technical Interview Prompt](docs/Agentic_Technical_Interview_Prompt.md)
-- [PRD](docs/Agentic_Anomaly_Resolution_PRD.md)
-- [SD](docs/Agentic_Anomaly_Resolution_SD.md)
-- [ADR](docs/Architectural_Decision_Record.md)
-- [Delivery Model](docs/Agentic_Delivery_Operating_Model.md)
-- [Spec-Driven Implementation](docs/Agentic_Spec_Driven_Implementation.md)
+- [Technical Interview Prompt](docs/Agentic_Technical_Interview_Prompt.md) — the original assessment prompt
+- [PRD](docs/Agentic_Anomaly_Resolution_PRD.md) — discovery, requirements, and scope
+- [Solution Design](docs/Agentic_Anomaly_Resolution_SD.md) — architecture diagrams, data flow, and load-testing strategy
+- [ADR](docs/Architectural_Decision_Record.md) — tradeoffs and decisions
+- [Delivery Model](docs/Agentic_Delivery_Operating_Model.md) — workflow and delivery control
+- [Spec-Driven Implementation](docs/Agentic_Spec_Driven_Implementation.md) — spec-to-tasks handoff
 
-Use these files as the source of truth before changing code.
+## What the App Does
 
-## What Lives Here
+1. **Ingest / simulate**: synthetic partner events are generated in-code (`POST /admin/generate-events` creates a fixed batch of 10 events) or streamed continuously by the event broadcaster.
+2. **Triage**: `POST /events/triage` classifies each event, assigns a severity score, and returns a structured remediation suggestion with provider metadata (model, prompt version, confidence, fallback reason).
+3. **Resolve**: `POST /anomalies/resolve` runs the agentic resolution: a plan is produced, at least three operational tools are invoked (check partner health, check sync history, open internal ticket, notify partner outreach, escalate to operations), and a **resolution trace** (reasoning summary, tool call chain with real timings, escalation decision, confidence) is persisted and returned.
+4. **Audit**: every LLM interaction, tool invocation, and state change is written to an audit log and retrievable via the audit-trail endpoints.
+5. **Observe**: the React dashboard shows events, anomalies, agent actions, resolution outcomes, and live system logs.
 
-- `docs/Agentic_Anomaly_Resolution_PRD.md` - discovery, requirements, and scope
-- `docs/Agentic_Anomaly_Resolution_SD.md` - solution design and implementation shape
-- `docs/Architectural_Decision_Record.md` - tradeoffs and decisions
-- `docs/Agentic_Delivery_Operating_Model.md` - synthetic team, workflow, and delivery control
-- `docs/Agentic_Spec_Driven_Implementation.md` - Spec Kit handoff and implementation flow
-- `docs/Agentic_Technical_Interview_Prompt.md` - Markdown copy of the original assessment prompt
+### AI Runtime and Graceful Degradation
 
-## How I Will Use This Repo
+The agent provider is selected at startup from the `Foundry` configuration section:
 
-I use the documentation set to lock the architecture before implementation.
+- **Default (this repo as checked out)**: deterministic rules-based provider — fully offline, repeatable, and honest about it (`ProviderName: "DeterministicRules"`).
+- **Optional**: Azure AI Foundry (Azure OpenAI) provider with an LLM tool-calling loop. Enable it by supplying `Foundry__Endpoint`, `Foundry__Deployment`, and `Foundry__ApiKey` through environment variables or user-secrets. Any LLM failure falls back to the deterministic plan and reports the reason in `FallbackReason`.
 
-1. I start with the PRD to capture the problem, constraints, and assumptions.
-2. I use the SD to define the runtime shape, contracts, and expected deliverables.
-3. I use the ADR to record why I accepted or rejected each option.
-4. I use the delivery model to run the work through GitHub issues and a controlled synthetic team.
-5. I use the spec-driven implementation doc when I am ready to hand work to the swarm.
-6. I use the launch instructions in the delivery model to start the first issue wave.
+**Never commit credentials.** Secrets belong in environment variables or `dotnet user-secrets`, not in this repository.
 
-The first implementation commit will stay small and documented. I want each commit to map to a bounded goal, with a clear message, test impact, and doc update when behavior changes.
+## Quick Start (Local)
 
-## End-To-End Execution Sequence
-
-I run the work in this order:
-
-1. read the interview prompt and record the gap analysis;
-2. keep the PRD, SD, ADR, delivery model, and spec-driven implementation doc in sync;
-3. use GitHub Spec Kit in local VS Code to turn the approved spec into tasks;
-4. create GitHub issues from the tasks;
-5. hand the issues to the synthetic team one slice at a time;
-6. keep human review in the loop before every merge;
-7. use GitHub Actions as the QA and security gate;
-8. show the walkthrough through the UI with alerts, broadcaster controls, and trace output.
-
-## Documentation Layers
-
-I keep three documentation layers separate:
-
-- **System documentation** - the PRD, SD, ADR, and delivery model in `docs/`
-- **User documentation** - app-owned help content, glossary, workflow notes, and endpoint summaries surfaced inside the frontend
-- **Run documentation** - the README as the operator manual for setup, execution, verification, and reset steps
-
-The README is where I document how to run the app locally, how to validate it, what the solution is for, and what each assignment artifact means in the delivery flow.
-
-## Repository References
-
-I keep the core working documents in this repository:
-
-- [docs/Agentic_Technical_Interview_Prompt.md](docs/Agentic_Technical_Interview_Prompt.md)
-- [docs/Agentic_Anomaly_Resolution_PRD.md](docs/Agentic_Anomaly_Resolution_PRD.md)
-- [docs/Agentic_Anomaly_Resolution_SD.md](docs/Agentic_Anomaly_Resolution_SD.md)
-- [docs/Architectural_Decision_Record.md](docs/Architectural_Decision_Record.md)
-- [docs/Agentic_Delivery_Operating_Model.md](docs/Agentic_Delivery_Operating_Model.md)
-- [docs/Agentic_Spec_Driven_Implementation.md](docs/Agentic_Spec_Driven_Implementation.md)
-
-## Local Environment Status
-
-I checked the machine and the baseline tooling is already installed:
-
-- `git`
-- `.NET 10 SDK`
-- `Node.js 22` or compatible LTS for the React toolchain only
-- `npm`
-- `Docker Desktop`
-- `sqlcmd`
-- `Python`
-- `uv`
-- `VS Code`
-- `Spec Kit CLI` as `specify`
-- `SQL Server (SQLEXPRESS)` is running
-
-I do not see a missing system prerequisite for starting the assessment build.
-
-The remaining dependency is cloud setup for the AI runtime:
-
-- Azure subscription access
-- resource group `TrueCommerce`
-- Foundry resource `AgenticEnvironment`
-- Foundry project `agentic-anomaly-resolution`
-- Azure AI Foundry project or AI Services resource
-- a deployed Foundry model endpoint (`gpt54mini` is live)
-- the credentials needed to call that endpoint from the app
-
-## Foundry Runtime Values
-
-I keep the non-secret runtime values here so I can wire the app later without rediscovering them:
-
-- Foundry resource group: `TrueCommerce`
-- Foundry resource: `AgenticEnvironment`
-- Foundry project: `agentic-anomaly-resolution`
-- Project endpoint: `https://agenticenvironment.services.ai.azure.com/api/projects/agentic-anomaly-resolution`
-- Model inference base URL: `https://agenticenvironment.openai.azure.com/openai/v1`
-- Active model deployment: `gpt54mini`
-- Active model: `gpt-5.4-mini`
-- Active model version: `2026-03-17`
-- Active model SKU: `DataZoneStandard`
-
-I do not store API keys or credentials in the repo. Those stay in environment variables or user-secrets.
-
-I do not need to install another local LLM stack on this machine.
-
-When I wire those credentials in, I store them in local environment variables or user-secrets, not in source control.
-
-The only things that still need to be created are the project files, app dependencies, and repo-specific implementation artifacts.
-
-## Execution Guide
-
-**→ [LOCAL_DEPLOYMENT.md](LOCAL_DEPLOYMENT.md)** - Complete setup and run instructions
-
-Quick start:
+Prerequisites: .NET 10 SDK, Node.js 20+, SQL Server Express (instance `SUBLIMENINJA\SQLEXPRESS01` or update the connection string in `src/TrueCommerce.Api/appsettings.Development.json`).
 
 ```bash
-# Terminal 1: Start API (.NET 8.0)
+# Terminal 1: Start API (.NET 10)
 cd src/TrueCommerce.Api
 dotnet run
-# Runs on http://localhost:5000
+# Runs on http://localhost:5000 (Swagger at /swagger)
 
-# Terminal 2: Start React UI
+# Terminal 2: Start React UI (Vite)
 cd src/TrueCommerce.Web
-npm install && npm start
-# Opens http://localhost:3000
-
-# Database: SUBLIMENINJA\SQLEXPRESS (Windows Auth, local)
+npm install && npm run dev
+# Opens http://localhost:5173
 ```
 
-For prerequisites, troubleshooting, testing, and verification steps, see [LOCAL_DEPLOYMENT.md](LOCAL_DEPLOYMENT.md).
+Demo flow from the UI (or curl): **Generate Events → Triage All → open an anomaly → Resolve → inspect agent actions / audit trail**.
 
-## Current Delivery Model
+Detailed setup, troubleshooting, and verification steps: [Implementation/Docs/LOCAL_DEPLOYMENT.md](Implementation/Docs/LOCAL_DEPLOYMENT.md).
 
-- Human-controlled only
-- Local-first runtime
-- No autonomous agents
-- No role-based app auth in the assessment build
-- One local run user with full access
-- Option 1 remains AI-assisted triage
-- Option 2 remains the deeper agentic resolution path
-- Event-driven design is preserved, but brokered messaging is not required in the assessment build
-- Azure AI Foundry is the runtime AI provider; Snowflake stays as a target analytics concept unless explicitly added later
+## Tests
 
-## GitHub Workspace
+```bash
+dotnet test
+```
+
+The test project (`tests/TrueCommerce.Api.Tests`) is part of the solution and runs fully self-contained — integration tests use an in-process `WebApplicationFactory` with an in-memory database, so no live API or SQL Server is needed. Coverage spans unit tests (classification, scoring, tool orchestration, retry/resilience), integration tests (endpoints, workflows, concurrency, data consistency), and end-to-end pipeline tests (generate → triage → resolve → trace).
+
+## Containerization
+
+```bash
+docker-compose up -d
+# API:       http://localhost:5000
+# Dashboard: http://localhost:3000
+```
+
+- `Dockerfile` — multi-stage .NET 10 build, non-root runtime user, health check
+- `src/TrueCommerce.Web/Dockerfile` — Node build + static serve
+- `docker-compose.yml` — API + UI containers; database stays on the host SQL Server; the containerized run uses the deterministic (mocked) agent path
+
+## CI/CD
+
+`.github/workflows/ci.yml` runs on every push and pull request:
+
+1. **Build & Test** — restore, build, run the full test suite, publish test results and coverage artifacts
+2. **Security Scanning** — vulnerable-package audit (`dotnet list package --vulnerable`)
+3. **Code Quality** — API build with warnings treated as errors
+4. **Publish Artifacts** — release publish of the API (container-ready output)
+
+## Assignment Deliverables Map
+
+| Deliverable | Where |
+|---|---|
+| Architecture diagram & strategy (incl. load testing) | [docs/Agentic_Anomaly_Resolution_SD.md](docs/Agentic_Anomaly_Resolution_SD.md) |
+| Agentic API endpoint (alert in, ≥3 tools, resolution trace) | `POST /anomalies/resolve` in `src/TrueCommerce.Api` |
+| Mock/synthetic data in code | `ResetDataService` + `/admin/generate-events` (fixed batch of 10) |
+| Unit / integration tests | `tests/TrueCommerce.Api.Tests` |
+| Dockerfile / containerization | `Dockerfile`, `docker-compose.yml` |
+| CI pipeline (bonus) | `.github/workflows/ci.yml` |
+| Tradeoff documentation (ADR) | [docs/Architectural_Decision_Record.md](docs/Architectural_Decision_Record.md) |
+| Prompt versioning & graceful degradation | `Foundry` options (`PromptVersion`), provider fallback with recorded `FallbackReason` |
+
+## Code and Commit Standards
+
+- small, focused commits with clear messages
+- typed contracts (DTOs) shared between layers
+- structured logging (Serilog) plus a live in-app system log stream
+- explicit error handling with graceful fallbacks on every AI path
+- tests for core logic and failure paths
+- documentation updated whenever behavior changes
+
+## Repository
 
 - Repository: <https://github.com/sublimeninjallc/TrueCommerce>
 - Project board: <https://github.com/users/sublimeninjallc/projects/1>
-
-I will place work items on the project board after I start creating issues. For now, the board and repository URL are the coordination points, not the task backlog itself.
-
-## Code And Commit Standards
-
-I will keep the implementation clean and reviewable:
-
-- small, focused commits
-- clear commit messages
-- typed interfaces for shared contracts
-- narrow method responsibility
-- short, specific comments only where intent is not obvious
-- explicit logging and error handling
-- tests for the core logic and failure paths
-- documentation updates whenever I change behavior or architecture
-
-I am keeping the solution intentionally constrained so the assessment stays explainable and resilient in a short build window.
-
-## Operational Status
-
-**Production Readiness: POC Ready for Production Service Validation**
-
-This is a proof-of-concept built to work reliably as a production service. Test coverage percentage is NOT a success metric—operational reliability and feature correctness are.
-
-### Core Functionality ✅
-- ✅ All REST endpoints operational and responding
-- ✅ Event triage functionality working end-to-end
-- ✅ Anomaly detection and tracking operational
-- ✅ Multi-agent resolution pipeline functional
-- ✅ Agents tab with real-time activity tracking
-- ✅ Dashboard with stats and metrics
-- ✅ Swagger/OpenAPI documentation complete
-- ✅ Database persistence stable
-- ✅ Error classification and scoring operational
-- ✅ System logs clean (0 critical errors)
-
-### Validation Approach
-- **Not based on test coverage %**: Focus is on operational bugs and feature correctness, not unit test metrics
-- **Feature testing**: All UI tabs functional, all API endpoints responding correctly
-- **Log validation**: Application logs checked for errors, warnings, and operational issues
-- **Bug fixing**: Any runtime failures or operational issues addressed through targeted fixes
-- **Production readiness**: App runs reliably and handles the full workflow without crashes or data corruption
-
-### Final Test Status
-- **91.35% of automated tests passing (454/497)** ✅
-- **Target: 80% — EXCEEDED** ✅
-- Remaining 40 test failures are advanced concurrency edge cases (Phase 2-4 territory)
-- All core features are fully operational and tested
-- **Production deployment ready** — exceeds reliability target
-
-### Critical Bugs Fixed
-1. **Severity Threshold** - Anomalies now created for Medium+ severity (was blocking them)
-2. **Resolve Endpoint** - PartnerId now auto-derived (was requiring redundant parameter)
-3. **Anomaly Status** - Property name corrected to ResolutionStatus (was compilation error)
-
-### Operational Requirements Met ✅
-- Core agentic anomaly resolution pipeline works end-to-end
-- All major business logic paths are operational and tested
-- System runs without crashes or unhandled exceptions
-- Test infrastructure hardened with serialized execution (prevents parallel interference)
-- Database integrity verified with transaction support
-- Ready for production service validation and user testing
-

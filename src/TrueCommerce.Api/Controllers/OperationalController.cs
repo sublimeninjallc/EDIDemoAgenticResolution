@@ -337,10 +337,14 @@ public sealed class OperationalController(
             {
                 Id = a.Id,
                 PartnerId = a.PartnerId,
+                CorrelationId = a.CorrelationId,
                 Title = a.Title,
                 Status = a.ResolutionStatus,
                 Severity = a.Severity,
                 DetectedAtUtc = a.DetectedAtUtc,
+                ResolvedAtUtc = a.ResolvedAtUtc,
+                ResolutionStatus = a.ResolutionStatus,
+                ResolutionOutcome = a.ResolutionOutcome,
                 Summary = !string.IsNullOrEmpty(a.Description) ? a.Description : $"Anomaly detected on {a.DetectedAtUtc:yyyy-MM-dd HH:mm:ss} UTC"
             })
             .FirstOrDefault();
@@ -761,23 +765,23 @@ public sealed class OperationalController(
             var actions = toolCalls
                 .Select(t => {
                     Dictionary<string, object> result = new();
-                    if (t != null && !string.IsNullOrEmpty(t.ToolAction))
+                    if (t != null && !string.IsNullOrEmpty(t.ResponseJson))
                     {
                         try
                         {
-                            var deserializedResult = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(t.ToolAction);
+                            var deserializedResult = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(t.ResponseJson);
                             result = deserializedResult ?? new();
                         }
                         catch (System.Text.Json.JsonException ex)
                         {
                             logStream.Append("Warning", "GET /operational/anomalies/{anomalyId}/agent-actions",
-                                $"Failed to deserialize tool action: {ex.Message}");
+                                $"Failed to deserialize tool response: {ex.Message}");
                             result = new Dictionary<string, object> { { "action", t.ToolAction } };
                         }
                         catch (Exception ex)
                         {
                             logStream.Append("Warning", "GET /operational/anomalies/{anomalyId}/agent-actions",
-                                $"Unexpected error deserializing tool action: {ex.Message}");
+                                $"Unexpected error deserializing tool response: {ex.Message}");
                             result = new Dictionary<string, object> { { "error", "Failed to parse action" } };
                         }
                     }
@@ -829,11 +833,11 @@ public sealed class OperationalController(
                 .Where(t => t != null)
                 .Select(t => {
                     Dictionary<string, object> result = new();
-                    if (!string.IsNullOrEmpty(t.ToolAction))
+                    if (!string.IsNullOrEmpty(t.ResponseJson))
                     {
                         try
                         {
-                            var deserialized = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(t.ToolAction);
+                            var deserialized = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(t.ResponseJson);
                             result = deserialized ?? new();
                         }
                         catch (System.Text.Json.JsonException)
@@ -1088,7 +1092,7 @@ public sealed class OperationalController(
                 {
                     var totalMinutes = resolvedAnomaliesList
                         .Where(a => a.ResolvedAtUtc.HasValue)
-                        .Sum(a => (a.ResolvedAtUtc.Value - a.DetectedAtUtc).TotalMinutes);
+                        .Sum(a => (a.ResolvedAtUtc!.Value - a.DetectedAtUtc).TotalMinutes);
                     avgResolutionTime = (int)(totalMinutes / resolvedAnomaliesList.Count);
                 }
                 catch
@@ -1117,7 +1121,7 @@ public sealed class OperationalController(
                         {
                             var totalMinutes = partnerResolved
                                 .Where(a => a.ResolvedAtUtc.HasValue)
-                                .Sum(a => (a.ResolvedAtUtc.Value - a.DetectedAtUtc).TotalMinutes);
+                                .Sum(a => (a.ResolvedAtUtc!.Value - a.DetectedAtUtc).TotalMinutes);
                             avgTime = (int)(totalMinutes / partnerResolved.Count);
                         }
                         catch

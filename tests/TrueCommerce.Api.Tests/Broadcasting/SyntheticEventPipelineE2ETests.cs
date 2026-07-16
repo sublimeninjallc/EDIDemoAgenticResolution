@@ -150,8 +150,7 @@ public class SyntheticEventPipelineE2ETests : IDisposable
     {
         // Arrange
         var resolutionCallCount = 0;
-        await SetupTriageHttpMockWithClassification("997Missing", 3);
-        await SetupResolutionHttpMock(() => resolutionCallCount++, 3);
+        await SetupResolutionHttpMock(() => resolutionCallCount++, 3, "997Missing");
         await SeedCanonicalEventForCorrelation("SYN-test003");
 
         // Act
@@ -169,8 +168,7 @@ public class SyntheticEventPipelineE2ETests : IDisposable
     {
         // Arrange
         var resolutionCallCount = 0;
-        await SetupTriageHttpMockWithClassification("AuthFailure", 3);
-        await SetupResolutionHttpMock(() => resolutionCallCount++, 3);
+        await SetupResolutionHttpMock(() => resolutionCallCount++, 3, "AuthFailure");
         await SeedCanonicalEventForCorrelation("SYN-test004");
 
         // Act
@@ -188,8 +186,7 @@ public class SyntheticEventPipelineE2ETests : IDisposable
     {
         // Arrange
         var resolutionCallCount = 0;
-        await SetupTriageHttpMockWithClassification("ConnectorTimeout", 3);
-        await SetupResolutionHttpMock(() => resolutionCallCount++, 3);
+        await SetupResolutionHttpMock(() => resolutionCallCount++, 3, "ConnectorTimeout");
         await SeedCanonicalEventForCorrelation("SYN-test005");
 
         // Act
@@ -444,24 +441,10 @@ public class SyntheticEventPipelineE2ETests : IDisposable
         await Task.CompletedTask;
     }
 
-    private async Task SetupTriageHttpMockWithClassification(string classification, int severity)
-    {
-        var httpClient = new HttpClient(new MockHttpMessageHandler(request =>
-        {
-            return MockHttpMessageHandler.CreateTriageResponseWithClassification(classification, severity);
-        }))
-        {
-            BaseAddress = new Uri("http://localhost:5000")
-        };
-
-        _mockHttpClientFactory
-            .Setup(f => f.CreateClient(It.IsAny<string>()))
-            .Returns(httpClient);
-
-        await Task.CompletedTask;
-    }
-
-    private async Task SetupResolutionHttpMock(Action? onCall = null, int triageSeverity = 4)
+    // NOTE: This mock replaces any previously configured triage mock (last Moq setup wins),
+    // so it must also produce the triage response. Pass the classification explicitly for
+    // severity-3 scenarios because only specific classifications trigger resolution at 3.
+    private async Task SetupResolutionHttpMock(Action? onCall = null, int triageSeverity = 4, string classification = "MissingAcknowledgement")
     {
         var httpClient = new HttpClient(new MockHttpMessageHandler(request =>
         {
@@ -470,7 +453,7 @@ public class SyntheticEventPipelineE2ETests : IDisposable
                 onCall?.Invoke();
                 return MockHttpMessageHandler.CreateResolutionResponse();
             }
-            return MockHttpMessageHandler.CreateTriageResponse(triageSeverity);
+            return MockHttpMessageHandler.CreateTriageResponseWithClassification(classification, triageSeverity);
         }))
         {
             BaseAddress = new Uri("http://localhost:5000")

@@ -1,5 +1,5 @@
-# Multi-stage build for TrueCommerce API
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS builder
+# Multi-stage build for TrueCommerce API (.NET 10)
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS builder
 
 WORKDIR /src
 
@@ -16,9 +16,14 @@ COPY ["src/TrueCommerce.Api/", "src/TrueCommerce.Api/"]
 RUN dotnet publish "src/TrueCommerce.Api/TrueCommerce.Api.csproj" -c Release -o /app/publish --no-restore
 
 # Runtime image
-FROM mcr.microsoft.com/dotnet/aspnet:8.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 
 WORKDIR /app
+
+# curl is required by the container health check (not present in the base image)
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user
 RUN groupadd -r dotnetuser && useradd -r -g dotnetuser dotnetuser

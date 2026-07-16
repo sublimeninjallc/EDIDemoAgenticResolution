@@ -30,6 +30,7 @@ public class TriageServiceTests : IDisposable
     private readonly RetryPolicy _retryPolicy;
     private readonly PersistenceFailureHandler _failureHandler;
     private readonly DatabaseOperationLogger _dbOperationLogger;
+    private readonly AuditLogService _auditLogService;
 
     public TriageServiceTests()
     {
@@ -68,11 +69,14 @@ public class TriageServiceTests : IDisposable
         _failureHandler = new PersistenceFailureHandler(_mockFailureLogger.Object);
         _dbOperationLogger = new DatabaseOperationLogger(_mockDbLogger.Object);
 
+        _auditLogService = new AuditLogService(_dbContext, Mock.Of<ILogger<AuditLogService>>());
+
         _service = new EventsTriageService(
             _mockProvider.Object,
             _dbContext,
             _retryPolicy,
-            _failureHandler);
+            _failureHandler,
+            _auditLogService);
     }
 
     private void SetupDefaultMocks()

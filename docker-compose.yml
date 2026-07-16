@@ -14,6 +14,11 @@
 #   Dashboard: http://localhost:3000
 #   API: http://localhost:5000
 #   Swagger: http://localhost:5000/swagger
+#
+# The containerized run uses the deterministic (mocked) agent path.
+# To use a real Azure AI Foundry deployment, supply Foundry__Endpoint,
+# Foundry__Deployment and Foundry__ApiKey as environment variables here
+# (config section is "Foundry"; never commit credentials).
 
 services:
   api:
@@ -25,13 +30,10 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:5000
       ConnectionStrings__DefaultConnection: "Server=host.docker.internal,1433;Database=TrueCommerce;User Id=docker_app;Password=DockerApp@2024!Secure;TrustServerCertificate=true;Encrypt=false;"
-      FoundryRuntimeOptions__Endpoint: "https://AgenticEnvironment.services.ai.azure.com/openai/v1"
-      FoundryRuntimeOptions__Deployment: "gpt54mini"
-      FoundryRuntimeOptions__FallbackMode: "Deterministic"
+      Foundry__Endpoint: ""
+      Foundry__FallbackMode: "Deterministic"
     ports:
       - "5000:5000"
-    depends_on:
-      - web
     networks:
       - truecommerce-network
     restart: unless-stopped
@@ -47,10 +49,10 @@ services:
       context: ./src/TrueCommerce.Web
       dockerfile: Dockerfile
     container_name: truecommerce-web
-    environment:
-      REACT_APP_API_URL: http://api:5000
     ports:
       - "3000:3000"
+    depends_on:
+      - api
     networks:
       - truecommerce-network
     restart: unless-stopped

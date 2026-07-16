@@ -23,7 +23,8 @@ public sealed class CheckPartnerHealthTool : IOperationalTool
             {
                 context.PartnerId,
                 context.PartnerName,
-                context.PartnerTier
+                // The endpoint contract expects the tier name, not the enum's numeric value
+                PartnerTier = context.PartnerTier.ToString()
             };
 
             var content = new StringContent(

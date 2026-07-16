@@ -182,7 +182,7 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
             if (!IsConfigured())
             {
                 _logger.LogWarning("Azure OpenAI not configured, using deterministic plan");
-                return await _fallbackProvider.CreatePlanAsync(context, cancellationToken);
+                return await CreateFallbackPlanAsync("Azure OpenAI endpoint not configured", context, cancellationToken);
             }
 
             var sw = Stopwatch.StartNew();
@@ -230,8 +230,19 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
         catch (Exception ex)
         {
             _logger.LogError(ex, "Agentic orchestration failed, falling back to deterministic plan");
-            return await _fallbackProvider.CreatePlanAsync(context, cancellationToken);
+            return await CreateFallbackPlanAsync($"LLM orchestration failed: {ex.Message}", context, cancellationToken);
         }
+    }
+
+    /// <summary>
+    /// Delegates to the deterministic provider and records why the LLM path was not used,
+    /// so responses and traces report the fallback truthfully.
+    /// </summary>
+    private async Task<ResolutionPlan> CreateFallbackPlanAsync(string reason, OperationalToolContext context, CancellationToken cancellationToken)
+    {
+        var plan = await _fallbackProvider.CreatePlanAsync(context, cancellationToken);
+        plan.ProviderMetadata.FallbackReason = reason;
+        return plan;
     }
 
     /// <summary>
@@ -256,6 +267,7 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
     {
         var result = new AgenticOrchestrationResult();
         var toolExecutionHistory = new List<(string toolName, ToolCall toolCall)>();
+        var reasoningChain = new List<string>();
         var iteration = 0;
 
         var initialPrompt = BuildAgenticInitialPrompt(context);
@@ -268,7 +280,11 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
 
             // Parse LLM response for tool calls and next action
             var (toolCalls, nextAction, reasoning) = ParseAgenticResponse(llmResponse);
-            result.ReasoningSummary = reasoning;
+            if (!string.IsNullOrWhiteSpace(reasoning))
+            {
+                reasoningChain.Add($"Step {iteration}: {reasoning}");
+            }
+            result.ReasoningSummary = string.Join(" → ", reasoningChain);
 
             if (nextAction == "done" || nextAction == "escalate" || nextAction == "resolve")
             {
@@ -304,7 +320,10 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
             else
             {
                 // No tools to invoke or invalid response
-                result.ReasoningSummary = reasoning ?? "Unable to determine next action";
+                if (reasoningChain.Count == 0)
+                {
+                    result.ReasoningSummary = "Unable to determine next action";
+                }
                 break;
             }
         }
@@ -415,6 +434,8 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
 
             var requestBody = new
             {
+                // The v1 chat-completions API requires the deployment name as "model"
+                model = _options.Deployment,
                 messages = new object[]
                 {
                     new { role = "system", content = PlanningSystemPrompt },

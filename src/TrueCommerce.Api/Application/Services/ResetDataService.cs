@@ -14,6 +14,9 @@ public class ResetDataService(
 {
     private readonly Random _random = new();
 
+    // Fixed batch size so demo runs are repeatable and the UI count is predictable.
+    private const int SyntheticEventCount = 10;
+
     private static readonly string[] MessageTypes =
     {
         "InventorySync",
@@ -93,7 +96,7 @@ public class ResetDataService(
             partnerCount = dbContext.Partners.Count();
         }
 
-        var count = _random.Next(5, 15); // 5-15 random events
+        var count = SyntheticEventCount;
         var events = GenerateRandomEvents(count);
 
         if (events == null || events.Count == 0)
@@ -322,7 +325,7 @@ public class ResetDataService(
         await ClearTransactionalDataAsync();
 
         // Generate random messages
-        var count = _random.Next(5, 15); // 5-15 random events
+        var count = SyntheticEventCount;
         var events = GenerateRandomEvents(count);
 
         dbContext.RawEvents.AddRange(events);
@@ -470,25 +473,21 @@ public class ResetDataService(
 
         for (int i = 0; i < count; i++)
         {
-            // Safely select a random partner
             if (partners.Count == 0)
             {
                 break;
             }
 
-            var partnerIndex = _random.Next(partners.Count);
-            if (partnerIndex < 0 || partnerIndex >= partners.Count)
-            {
-                break;
-            }
-
-            var partner = partners[partnerIndex];
+            // Round-robin partners and message types instead of random draws so every
+            // batch covers all event types. This guarantees at least one event that
+            // classifies at anomaly-triggering severity, keeping demo runs repeatable.
+            var partner = partners[i % partners.Count];
             if (partner == null)
             {
                 continue;
             }
 
-            var messageType = MessageTypes[_random.Next(MessageTypes.Length)];
+            var messageType = MessageTypes[i % MessageTypes.Length];
             if (string.IsNullOrEmpty(messageType) || !EventTitles.TryGetValue(messageType, out var titles) || titles == null || titles.Length == 0)
             {
                 continue;

@@ -30,6 +30,7 @@ public class ResolutionServiceTests : IDisposable
     private readonly RetryPolicy _retryPolicy;
     private readonly PersistenceFailureHandler _failureHandler;
     private readonly DatabaseOperationLogger _dbOperationLogger;
+    private readonly AuditLogService _auditLogService;
 
     public ResolutionServiceTests()
     {
@@ -96,12 +97,15 @@ public class ResolutionServiceTests : IDisposable
         _failureHandler = new PersistenceFailureHandler(_mockFailureLogger.Object);
         _dbOperationLogger = new DatabaseOperationLogger(_mockDbLogger.Object);
 
+        _auditLogService = new AuditLogService(_dbContext, Mock.Of<ILogger<AuditLogService>>());
+
         _service = new AnomalyResolutionService(
             _mockProvider.Object,
             _mockToolRegistry.Object,
             _dbContext,
             _retryPolicy,
-            _failureHandler);
+            _failureHandler,
+            _auditLogService);
     }
 
     private void SetupDefaultMocks()

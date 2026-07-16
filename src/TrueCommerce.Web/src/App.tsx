@@ -144,7 +144,7 @@ type SystemLogEntry = {
 type Toast = {
   id: string
   message: string
-  type: 'info' | 'success' | 'error' | 'loading'
+  type: 'info' | 'success' | 'error' | 'warning' | 'loading'
   duration?: number
 }
 
@@ -182,7 +182,7 @@ const navigation = [
   { label: 'Documentation', icon: BookOpen, group: 'reference' },
 ]
 
-const API_BASE_URL = import.meta.env.REACT_APP_API_URL || `${window.location.protocol}//${window.location.hostname}:5000`
+const API_BASE_URL = import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:5000`
 
 async function apiGet<T>(path: string): Promise<T> {
   const url = `${API_BASE_URL}${path}`
@@ -291,7 +291,7 @@ export default function App() {
     setResolutionLogs((prev) => [...prev.slice(-24), logEntry])
   }
 
-  function showToast(message: string, type: 'info' | 'success' | 'error' | 'loading' = 'info', duration = 3000) {
+  function showToast(message: string, type: 'info' | 'success' | 'error' | 'warning' | 'loading' = 'info', duration = 3000) {
     const id = Math.random().toString(36).substr(2, 9)
     const toast: Toast = { id, message, type, duration }
     setToasts((prev) => [...prev, toast])
@@ -648,18 +648,9 @@ export default function App() {
           try {
             logs = await apiGet<AuditLogEntry[]>(`/operational/audit-trail?limit=1000`)
           } catch (error) {
+            // AnomalySummary does not carry a TriagedEventId, so there is no
+            // per-event fallback here; surface the failure and leave the list empty.
             console.error('Failed to load audit trail:', error)
-            // Strategy 2: If first anomaly exists, use its triagedEventId
-            if (dashboard.Anomalies.length > 0) {
-              const anomaly = dashboard.Anomalies[0]
-              if (anomaly.TriagedEventId) {
-                try {
-                  logs = await apiGet<AuditLogEntry[]>(`/operational/triage/${anomaly.TriagedEventId}/audit-trail`)
-                } catch (e) {
-                  console.error('Fallback endpoint also failed:', e)
-                }
-              }
-            }
           }
 
           setAuditLogs(logs.slice(0, 500)) // Take 500 most recent

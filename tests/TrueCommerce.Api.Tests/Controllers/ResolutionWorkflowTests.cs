@@ -2,52 +2,50 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Xunit;
 using TrueCommerce.Api.Application;
-using TrueCommerce.Api.Application.DTOs;
+using TrueCommerce.Api.Tests.Infrastructure;
 
 namespace TrueCommerce.Api.Tests.Controllers;
 
 /// <summary>
 /// Comprehensive resolution workflow tests for anomaly resolution.
 /// Tests mark-resolved endpoint, status transitions, and data consistency.
-/// Requires running API at http://localhost:5000
+/// Uses TestWebApplicationFactory for isolated, in-process testing (no external API dependency).
 /// </summary>
 [Collection("API Integration Tests")]
 public class ResolutionWorkflowTests : IAsyncLifetime
 {
-    private static readonly HttpClient Client = new();
-    private const string BaseUrl = "http://localhost:5000";
+    private TestWebApplicationFactory? _factory;
+    private HttpClient? _client;
 
     public async Task InitializeAsync()
     {
+        _factory = new TestWebApplicationFactory();
+        _client = _factory.CreateClient();
+        await _factory.EnsureDatabaseCreatedAsync();
+
         // Reset data before each test for clean state
         try
         {
-            await Client.PostAsync($"{BaseUrl}/admin/reset-data", null);
+            await _client.PostAsync("/admin/reset-data", null);
         }
         catch
         {
-            // API may not be ready yet
+            // Ignore setup errors
         }
     }
 
     public async Task DisposeAsync()
     {
-        // Reset data after each test to avoid interference
-        try
-        {
-            await Client.PostAsync($"{BaseUrl}/admin/reset-data", null);
-        }
-        catch
-        {
-            // Ignore cleanup errors
-        }
+        _client?.Dispose();
+        _factory?.Dispose();
+        await Task.CompletedTask;
     }
 
     private async Task<List<AnomalySummary>> GetAnomaliesAsync(int minimumCount = 0, int maxRetries = 5)
     {
         for (int i = 0; i < maxRetries; i++)
         {
-            var response = await Client.GetAsync($"{BaseUrl}/operational/anomalies");
+            var response = await _client!.GetAsync("/operational/anomalies");
             if (!response.IsSuccessStatusCode)
             {
                 await Task.Delay(100);
@@ -73,8 +71,8 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     public async Task MarkResolved_WithValidId_ShouldReturn200()
     {
         // Arrange
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
-        await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/triage-all-events", null);
         var anomalies = await GetAnomaliesAsync();
 
         if (anomalies.Count == 0) return;
@@ -83,7 +81,7 @@ public class ResolutionWorkflowTests : IAsyncLifetime
         var request = new { Outcome = "Manual-Resolved" };
 
         // Act
-        var response = await Client.PostAsJsonAsync($"{BaseUrl}/anomalies/{anomalyId}/mark-resolved", request);
+        var response = await _client.PostAsJsonAsync($"/anomalies/{anomalyId}/mark-resolved", request);
 
         // Assert
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
@@ -100,7 +98,7 @@ public class ResolutionWorkflowTests : IAsyncLifetime
         var request = new { Outcome = "Test" };
 
         // Act
-        var response = await Client.PostAsJsonAsync($"{BaseUrl}/anomalies/{invalidId}/mark-resolved", request);
+        var response = await _client!.PostAsJsonAsync($"/anomalies/{invalidId}/mark-resolved", request);
 
         // Assert
         Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
@@ -110,8 +108,8 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     public async Task MarkResolved_WithDefaultOutcome_ShouldUseDefaultValue()
     {
         // Arrange
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
-        await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/triage-all-events", null);
         var anomalies = await GetAnomaliesAsync();
 
         if (anomalies.Count == 0) return;
@@ -120,7 +118,7 @@ public class ResolutionWorkflowTests : IAsyncLifetime
         var request = new { };
 
         // Act
-        var response = await Client.PostAsJsonAsync($"{BaseUrl}/anomalies/{anomalyId}/mark-resolved", request);
+        var response = await _client.PostAsJsonAsync($"/anomalies/{anomalyId}/mark-resolved", request);
 
         // Assert
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
@@ -137,8 +135,8 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     public async Task MarkResolved_ShouldUpdateAnomalyStatus()
     {
         // Arrange
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
-        await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/triage-all-events", null);
         var anomalies = await GetAnomaliesAsync();
 
         if (anomalies.Count == 0) return;
@@ -147,15 +145,15 @@ public class ResolutionWorkflowTests : IAsyncLifetime
         var request = new { Outcome = "Test-Resolved" };
 
         // Act
-        var response = await Client.PostAsJsonAsync($"{BaseUrl}/anomalies/{anomalyId}/mark-resolved", request);
+        var response = await _client.PostAsJsonAsync($"/anomalies/{anomalyId}/mark-resolved", request);
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
 
-        // Assert - Verify status changed
-        var detailResponse = await Client.GetAsync($"{BaseUrl}/operational/anomalies/{anomalyId}");
+        // Assert - Verify resolution status changed
+        var detailResponse = await _client.GetAsync($"/operational/anomalies/{anomalyId}");
         var detailContent = await detailResponse.Content.ReadAsStringAsync();
         var resolvedAnomaly = JsonSerializer.Deserialize<AnomalySummary>(detailContent);
         Assert.NotNull(resolvedAnomaly);
-        Assert.Equal("Resolved", resolvedAnomaly.Status);
+        Assert.Equal("Resolved", resolvedAnomaly.ResolutionStatus);
     }
 
     #endregion
@@ -166,8 +164,8 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     public async Task MarkResolved_ShouldSucceedWithMultipleAnomalies()
     {
         // Arrange
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
-        await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/triage-all-events", null);
         var anomalies = await GetAnomaliesAsync();
 
         if (anomalies.Count < 2) return;
@@ -176,22 +174,22 @@ public class ResolutionWorkflowTests : IAsyncLifetime
         var request = new { Outcome = "Test-Resolved" };
 
         // Act - Resolve first anomaly
-        var response = await Client.PostAsJsonAsync($"{BaseUrl}/anomalies/{anomalyId1}/mark-resolved", request);
+        var response = await _client.PostAsJsonAsync($"/anomalies/{anomalyId1}/mark-resolved", request);
 
         // Assert - Verify first anomaly was resolved
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
-        var detail1 = await Client.GetAsync($"{BaseUrl}/operational/anomalies/{anomalyId1}");
+        var detail1 = await _client.GetAsync($"/operational/anomalies/{anomalyId1}");
         var content1 = await detail1.Content.ReadAsStringAsync();
         var resolved1 = JsonSerializer.Deserialize<AnomalySummary>(content1);
-        Assert.Equal("Resolved", resolved1?.Status);
+        Assert.Equal("Resolved", resolved1?.ResolutionStatus);
     }
 
     [Fact]
     public async Task MarkResolved_WithCustomOutcome_ShouldBePreserved()
     {
         // Arrange
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
-        await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/triage-all-events", null);
         var anomalies = await GetAnomaliesAsync();
 
         if (anomalies.Count == 0) return;
@@ -201,7 +199,7 @@ public class ResolutionWorkflowTests : IAsyncLifetime
         var request = new { Outcome = customOutcome };
 
         // Act
-        var response = await Client.PostAsJsonAsync($"{BaseUrl}/anomalies/{anomalyId}/mark-resolved", request);
+        var response = await _client.PostAsJsonAsync($"/anomalies/{anomalyId}/mark-resolved", request);
 
         // Assert
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
@@ -218,8 +216,8 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     public async Task MarkResolved_CanBeCalledMultipleTimes()
     {
         // Arrange
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
-        await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/triage-all-events", null);
         var anomalies = await GetAnomaliesAsync();
 
         if (anomalies.Count == 0) return;
@@ -229,8 +227,8 @@ public class ResolutionWorkflowTests : IAsyncLifetime
         var request2 = new { Outcome = "Second-Resolution" };
 
         // Act
-        var response1 = await Client.PostAsJsonAsync($"{BaseUrl}/anomalies/{anomalyId}/mark-resolved", request1);
-        var response2 = await Client.PostAsJsonAsync($"{BaseUrl}/anomalies/{anomalyId}/mark-resolved", request2);
+        var response1 = await _client.PostAsJsonAsync($"/anomalies/{anomalyId}/mark-resolved", request1);
+        var response2 = await _client.PostAsJsonAsync($"/anomalies/{anomalyId}/mark-resolved", request2);
 
         // Assert
         Assert.Equal(System.Net.HttpStatusCode.OK, response1.StatusCode);
@@ -249,8 +247,8 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     public async Task MarkResolved_ConcurrentRequests_ShouldHandleGracefully()
     {
         // Arrange
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
-        await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/triage-all-events", null);
         var anomalies = await GetAnomaliesAsync(minimumCount: 3);
 
         if (anomalies.Count < 3) return;
@@ -262,7 +260,7 @@ public class ResolutionWorkflowTests : IAsyncLifetime
         foreach (var id in anomalyIds)
         {
             var request = new { Outcome = $"Concurrent-{id}" };
-            tasks.Add(Client.PostAsJsonAsync($"{BaseUrl}/anomalies/{id}/mark-resolved", request));
+            tasks.Add(_client.PostAsJsonAsync($"/anomalies/{id}/mark-resolved", request));
         }
 
         var responses = await Task.WhenAll(tasks);
@@ -273,10 +271,10 @@ public class ResolutionWorkflowTests : IAsyncLifetime
         // Verify all were resolved
         foreach (var id in anomalyIds)
         {
-            var detail = await Client.GetAsync($"{BaseUrl}/operational/anomalies/{id}");
+            var detail = await _client.GetAsync($"/operational/anomalies/{id}");
             var detailContent = await detail.Content.ReadAsStringAsync();
             var anomaly = JsonSerializer.Deserialize<AnomalySummary>(detailContent);
-            Assert.Equal("Resolved", anomaly?.Status);
+            Assert.Equal("Resolved", anomaly?.ResolutionStatus);
         }
     }
 
@@ -288,12 +286,12 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     public async Task MarkResolved_ShouldReflectInDashboardStats()
     {
         // Arrange
-        await Client.PostAsync($"{BaseUrl}/admin/generate-events", null);
-        await Client.PostAsync($"{BaseUrl}/admin/triage-all-events", null);
+        await _client!.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/triage-all-events", null);
 
-        var statsBefore = await Client.GetAsync($"{BaseUrl}/operational/stats");
+        var statsBefore = await _client.GetAsync("/operational/stats");
         var contentBefore = await statsBefore.Content.ReadAsStringAsync();
-        var statsBefore_Obj = JsonSerializer.Deserialize<DashboardStatsDto>(contentBefore);
+        var statsBefore_Obj = JsonSerializer.Deserialize<TrueCommerce.Api.Application.DTOs.DashboardStatsDto>(contentBefore);
         var resolvedBefore = statsBefore_Obj?.ResolvedAnomalies ?? 0;
 
         var anomalies = await GetAnomaliesAsync();
@@ -303,12 +301,12 @@ public class ResolutionWorkflowTests : IAsyncLifetime
         var request = new { Outcome = "Stats-Test" };
 
         // Act
-        await Client.PostAsJsonAsync($"{BaseUrl}/anomalies/{anomalyId}/mark-resolved", request);
+        await _client.PostAsJsonAsync($"/anomalies/{anomalyId}/mark-resolved", request);
 
         // Assert
-        var statsAfter = await Client.GetAsync($"{BaseUrl}/operational/stats");
+        var statsAfter = await _client.GetAsync("/operational/stats");
         var contentAfter = await statsAfter.Content.ReadAsStringAsync();
-        var statsAfter_Obj = JsonSerializer.Deserialize<DashboardStatsDto>(contentAfter);
+        var statsAfter_Obj = JsonSerializer.Deserialize<TrueCommerce.Api.Application.DTOs.DashboardStatsDto>(contentAfter);
         var resolvedAfter = statsAfter_Obj?.ResolvedAnomalies ?? 0;
 
         Assert.True(resolvedAfter >= resolvedBefore, "Resolved anomalies should increase or stay same");

@@ -333,8 +333,10 @@ public class WorkflowIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ResolveAnomaly_WithMissingPartnerId_ShouldReturn400()
+    public async Task ResolveAnomaly_WithUnknownAnomalyAndMissingPartnerId_ShouldReturn404()
     {
+        // PartnerId is auto-derived from the anomaly, so a missing partner is not a
+        // validation error; an unknown anomaly is reported as 404.
         var resolutionRequest = new AnomalyResolutionRequest
         {
             AnomalyId = Guid.NewGuid(),
@@ -343,7 +345,7 @@ public class WorkflowIntegrationTests : IAsyncLifetime
         };
 
         var response = await _client!.PostAsJsonAsync("/anomalies/resolve", resolutionRequest);
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]

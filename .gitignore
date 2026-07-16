@@ -10,3 +10,9 @@ tests/TrueCommerce.Api.Tests/bin/
 tests/TrueCommerce.Api.Tests/obj/
 **/bin/
 **/obj/
+
+# Runtime and tooling artifacts
+*.log
+.playwright-mcp/
+src/TrueCommerce.Web/ui-test-results*.json
+**/TestResults/
