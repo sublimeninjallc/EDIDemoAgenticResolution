@@ -197,6 +197,11 @@ builder.Host.UseSerilog((context, serviceProvider, loggerConfig) =>
 
 var app = builder.Build();
 
+// CORS must run before any middleware that serves cross-origin content —
+// the UI's API Docs tab fetches the OpenAPI document from a sandboxed iframe,
+// which fails without Access-Control-Allow-Origin on the response.
+app.UseCors("Web");
+
 // API documentation is a deliverable of this POC, so the generated OpenAPI
 // document and Swagger UI are served in every environment (including the
 // container, which runs as Production). /swagger/v1/swagger.json is the single
@@ -213,8 +218,6 @@ app.UseSwaggerUI(options =>
     options.DocExpansion(Swashbuckle.AspNetCore.SwaggerUI.DocExpansion.List);
     options.DefaultModelsExpandDepth(2);
 });
-
-app.UseCors("Web");
 
 using (var scope = app.Services.CreateScope())
 {
