@@ -68,6 +68,18 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
                     .UseInMemoryDatabase(_databaseName)
                     .EnableSensitiveDataLogging(), // Enable for debugging queries
                 ServiceLifetime.Scoped);
+
+            // STEP 3: Route the "TrueCommerceApi" named HttpClient (used by the
+            // operational tools and the broadcaster for API self-calls) through the
+            // in-process TestServer. Without this, tools try to reach a real
+            // http://localhost:5000, which doesn't exist during tests — every tool
+            // call fails and burns time on dead TCP connection attempts.
+            services.AddHttpClient("TrueCommerceApi", client =>
+            {
+                client.BaseAddress = new Uri("http://localhost");
+                client.Timeout = TimeSpan.FromSeconds(30);
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => Server.CreateHandler());
         });
 
         builder.ConfigureAppConfiguration((context, config) =>

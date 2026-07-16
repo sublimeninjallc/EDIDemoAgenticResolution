@@ -448,9 +448,9 @@ export default function App() {
     const toastId = showToast('Calling Triage Agents...', 'loading')
 
     try {
-      const result = await apiPost<{EventsTriaged: number; AnomaliesCreated: number}>('/admin/triage-all-events', {})
+      const result = await apiPost<{EventsTriaged: number; AnomaliesCreated: number; AnomaliesAutoResolved: number}>('/admin/triage-all-events', {})
       removeToast(toastId)
-      showToast(`✓ ${result.EventsTriaged} events triaged, ${result.AnomaliesCreated} anomalies created`, 'success', 2000)
+      showToast(`✓ ${result.EventsTriaged} events triaged, ${result.AnomaliesCreated} anomalies created, ${result.AnomaliesAutoResolved ?? 0} auto-resolved`, 'success', 3000)
 
       // Refresh the dashboard to show anomalies
       setTimeout(() => void refreshDashboard(), 500)
@@ -999,7 +999,7 @@ export default function App() {
                               {anomaly.ResolutionOutcome}
                             </span>
                           )}
-                          {anomaly.ResolutionStatus === 'Open' && isSelected && (
+                          {anomaly.ResolutionStatus !== 'Resolved' && isSelected && (
                             <button
                               onClick={(e) => {
                                 e.stopPropagation()
@@ -1303,7 +1303,7 @@ export default function App() {
                         </span>
                       )}
                       <span className="age-badge">{ageDisplay}</span>
-                      {anomaly.ResolutionStatus === 'Open' && (
+                      {anomaly.ResolutionStatus !== 'Resolved' && (
                         <button
                           onClick={() => openResolutionOutcomeModal(anomaly.Id)}
                           style={{
@@ -1979,7 +1979,7 @@ export default function App() {
                   </style>
                 </head>
                 <body>
-                  <redoc spec-url='http://localhost:5000/openapi/v1.json'></redoc>
+                  <redoc spec-url='${API_BASE_URL}/swagger/v1/swagger.json'></redoc>
                   <script src="https://cdn.jsdelivr.net/npm/redoc@latest/bundles/redoc.standalone.js"></script>
                 </body>
                 </html>
@@ -2362,7 +2362,7 @@ Step 5: Complete
                     <p><strong>Problem:</strong> Can't resolve an anomaly</p>
                     <p><strong>Causes:</strong></p>
                     <ul>
-                      <li>Anomaly is already "Resolved" (button only shows for "Open")</li>
+                      <li>Anomaly is already "Resolved" (button shows for "Open" and "Escalated")</li>
                       <li>UI hasn't loaded properly</li>
                     </ul>
                     <p><strong>Solution:</strong> Refresh page or click different anomaly</p>

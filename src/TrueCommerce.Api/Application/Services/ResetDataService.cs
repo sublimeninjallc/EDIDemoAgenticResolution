@@ -9,6 +9,8 @@ namespace TrueCommerce.Api.Application.Services;
 public class ResetDataService(
     TrueCommerceDbContext dbContext,
     IResolutionAgentProvider agentProvider,
+    IAnomalyResolutionService resolutionService,
+    OperationalCatalog catalog,
     IAuditLogService auditLogService,
     ILogger<ResetDataService> logger)
 {
@@ -160,6 +162,7 @@ public class ResetDataService(
         var triaged = 0;
         var anomaliesCreated = 0;
         var now = DateTimeOffset.UtcNow;
+        var createdAnomalies = new List<(Guid AnomalyId, RawEvent RawEvent, Partner Partner, EventsTriageResponse Triage)>();
 
         foreach (var rawEvent in rawEvents)
         {
@@ -295,6 +298,7 @@ public class ResetDataService(
                         success: true);
 
                     anomaliesCreated++;
+                    createdAnomalies.Add((anomalyId.Value, rawEvent, partner, triageResponse));
                 }
 
                 // Mark the raw event as triaged
@@ -314,9 +318,49 @@ public class ResetDataService(
         }
 
         await dbContext.SaveChangesAsync();
-        logger.LogInformation("[BATCH_TRIAGE] ✓ Batch triage complete: {EventsTriaged} events triaged, {AnomaliesCreated} anomalies created",
-            triaged, anomaliesCreated);
-        return new BatchTriageResult { EventsTriaged = triaged, AnomaliesCreated = anomaliesCreated };
+
+        // Autonomously resolve the anomalies we just created (assignment goal: reduce
+        // resolution latency without human intervention). Each resolution runs the full
+        // agentic plan-and-tools pipeline and persists a trace. Failures leave the
+        // anomaly Open so an operator can still resolve it manually from the UI.
+        var anomaliesAutoResolved = 0;
+        foreach (var created in createdAnomalies)
+        {
+            try
+            {
+                var profile = catalog.FindPartner(created.Partner.Id);
+                var resolutionRequest = new AnomalyResolutionRequest
+                {
+                    AnomalyId = created.AnomalyId,
+                    PartnerId = created.Partner.Id,
+                    TriageResult = created.Triage,
+                    BusinessContext = new BusinessContext
+                    {
+                        PartnerTier = created.Partner.PartnerTier ?? string.Empty,
+                        DocumentType = created.RawEvent.SourceFormat ?? string.Empty,
+                        ExpectedCadence = profile?.ExpectedCadence ?? string.Empty,
+                        HistoricalSyncPatterns = profile is null
+                            ? string.Empty
+                            : $"Expected {profile.ExpectedCadence} syncs; last successful sync {(DateTimeOffset.UtcNow - profile.LastSuccessfulSyncUtc).TotalHours:F0}h ago",
+                        LastKnownStatus = created.Partner.IsActive ? "Active" : "Inactive"
+                    }
+                };
+
+                var resolution = await resolutionService.ResolveAsync(resolutionRequest);
+                anomaliesAutoResolved++;
+                logger.LogInformation("[AUTO_RESOLVE] ✓ Anomaly {AnomalyId} auto-resolved: {FinalStatus} via {ToolCount} tools",
+                    created.AnomalyId, resolution.FinalStatus, resolution.ToolsInvoked.Count);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "[AUTO_RESOLVE] ✗ Automatic resolution failed for anomaly {AnomalyId}; it remains Open for manual resolution",
+                    created.AnomalyId);
+            }
+        }
+
+        logger.LogInformation("[BATCH_TRIAGE] ✓ Batch triage complete: {EventsTriaged} events triaged, {AnomaliesCreated} anomalies created, {AnomaliesAutoResolved} auto-resolved",
+            triaged, anomaliesCreated, anomaliesAutoResolved);
+        return new BatchTriageResult { EventsTriaged = triaged, AnomaliesCreated = anomaliesCreated, AnomaliesAutoResolved = anomaliesAutoResolved };
     }
 
     public async Task<ResetDataResult> ResetDataAsync()
@@ -569,6 +613,7 @@ public class BatchTriageResult
 {
     public int EventsTriaged { get; set; }
     public int AnomaliesCreated { get; set; }
+    public int AnomaliesAutoResolved { get; set; }
 }
 
 public class ResetDataResult
