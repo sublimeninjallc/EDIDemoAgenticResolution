@@ -103,13 +103,15 @@ type AnomalyResolutionResponse = {
   ToolCalls?: AgentToolCall[]
 }
 
-type AgentAction = {
-  Id: string
-  ToolName: string
-  Status: string
-  ExecutedAtUtc: string
-  DurationMs: number
-  Result: Record<string, unknown>
+// One grouped "story" on the Agents tab: every audit entry sharing a
+// CorrelationId belongs to the same event → triage → anomaly → resolution
+// chain, so the operator can read exactly what happened per case.
+type AuditGroup = {
+  correlationId: string
+  steps: AuditLogEntry[]
+  lastActivityUtc: string
+  event?: OperationalEventRecord
+  anomaly?: AnomalySummary
 }
 
 type PartnerStats = {
@@ -183,6 +185,38 @@ type AuditLogEntry = {
   ErrorMessage?: string
   ExecutedAtUtc: string
   CreatedAtUtc: string
+}
+
+// Which operator action ("button") produced an audit entry, so grouped
+// timelines can label each phase with its trigger.
+function auditStage(log: AuditLogEntry): 'Triage' | 'Resolution' {
+  return log.EventType.startsWith('TRIAGE') || log.EventType === 'ANOMALY_CREATED' ? 'Triage' : 'Resolution'
+}
+
+const AUDIT_STAGE_TRIGGER: Record<'Triage' | 'Resolution', string> = {
+  Triage: 'Triage All Events Agent',
+  Resolution: 'Invoke Resolution Agent',
+}
+
+// Human-readable one-liner for each internal audit step; raw LLM/tool payloads
+// stay available behind a per-step expander.
+function describeAuditStep(log: AuditLogEntry): { icon: string; title: string; summary?: string } {
+  switch (log.EventType) {
+    case 'TRIAGE_CLASSIFICATION':
+      return { icon: '📊', title: 'Triage agent classified the event', summary: log.Reasoning }
+    case 'TRIAGE_STATE_CHANGE':
+      return { icon: '🔄', title: `Event status: ${log.InitialState ?? '?'} → ${log.FinalState ?? '?'}`, summary: log.Reasoning }
+    case 'ANOMALY_CREATED':
+      return { icon: '⚠️', title: 'Anomaly created', summary: log.Reasoning }
+    case 'RESOLUTION_PLANNING':
+      return { icon: '🎯', title: 'Resolution agent produced a plan', summary: log.Reasoning }
+    case 'TOOL_INVOCATION':
+      return { icon: '🔧', title: `Tool called: ${log.ToolName ?? 'unknown'} ${log.Success === false ? '✗ failed' : '✓'}`, summary: log.ToolOutput }
+    case 'RESOLUTION_STATE_CHANGE':
+      return { icon: log.FinalState === 'Resolved' ? '✅' : '🚨', title: `Anomaly status: ${log.InitialState ?? 'Open'} → ${log.FinalState ?? '?'}`, summary: log.Reasoning }
+    default:
+      return { icon: '•', title: log.EventType, summary: log.Reasoning }
+  }
 }
 
 const navigation = [
@@ -281,9 +315,6 @@ export default function App() {
   // Operation Logs filter
   const [showAllLogs, setShowAllLogs] = useState(false)
 
-  // Agent actions state
-  const [agentActions, setAgentActions] = useState<AgentAction[]>([])
-
   // Dashboard stats state
   const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(null)
 
@@ -331,7 +362,6 @@ export default function App() {
   const [anomaliesPage, setAnomaliesPage] = useState(1)
   const [agentLogFilter, setAgentLogFilter] = useState<'All' | 'Triage' | 'Anomalies' | 'Resolution' | 'Tools'>('All')
   const [agentLogsPage, setAgentLogsPage] = useState(1)
-  const [agentActionsPage, setAgentActionsPage] = useState(1)
 
   function addLog(message: string, details?: Record<string, string>) {
     const timestamp = new Date().toLocaleTimeString()
@@ -418,22 +448,43 @@ export default function App() {
       default: return auditLogs
     }
   }, [auditLogs, agentLogFilter])
-  const agentLogsPageCount = Math.max(1, Math.ceil(filteredAuditLogs.length / PAGE_SIZE))
-  const pagedAuditLogs = useMemo(
-    () => filteredAuditLogs.slice((agentLogsPage - 1) * PAGE_SIZE, agentLogsPage * PAGE_SIZE),
-    [filteredAuditLogs, agentLogsPage],
-  )
-  const agentActionsPageCount = Math.max(1, Math.ceil(agentActions.length / PAGE_SIZE))
-  const pagedAgentActions = useMemo(
-    () => agentActions.slice((agentActionsPage - 1) * PAGE_SIZE, agentActionsPage * PAGE_SIZE),
-    [agentActions, agentActionsPage],
+
+  // Group filtered audit entries by CorrelationId so the Agents tab reads as
+  // one collapsible story per case (event → triage → anomaly → resolution),
+  // newest activity first, steps in chronological order inside each case.
+  const auditGroups = useMemo<AuditGroup[]>(() => {
+    const byCorrelation = new Map<string, AuditLogEntry[]>()
+    for (const log of filteredAuditLogs) {
+      const key = log.CorrelationId || 'uncorrelated'
+      const bucket = byCorrelation.get(key)
+      if (bucket) bucket.push(log)
+      else byCorrelation.set(key, [log])
+    }
+    return Array.from(byCorrelation.entries())
+      .map(([correlationId, logs]) => {
+        const steps = [...logs].sort((a, b) => new Date(a.ExecutedAtUtc).getTime() - new Date(b.ExecutedAtUtc).getTime())
+        return {
+          correlationId,
+          steps,
+          lastActivityUtc: steps[steps.length - 1].ExecutedAtUtc,
+          event: dashboard.Events.find((e) => e.CorrelationId === correlationId),
+          anomaly: dashboard.Anomalies.find((a) => a.CorrelationId === correlationId),
+        }
+      })
+      .sort((a, b) => new Date(b.lastActivityUtc).getTime() - new Date(a.lastActivityUtc).getTime())
+  }, [filteredAuditLogs, dashboard.Events, dashboard.Anomalies])
+
+  const GROUP_PAGE_SIZE = 5
+  const agentLogsPageCount = Math.max(1, Math.ceil(auditGroups.length / GROUP_PAGE_SIZE))
+  const pagedAuditGroups = useMemo(
+    () => auditGroups.slice((agentLogsPage - 1) * GROUP_PAGE_SIZE, agentLogsPage * GROUP_PAGE_SIZE),
+    [auditGroups, agentLogsPage],
   )
 
   // Keep the current page valid when filters change or lists shrink
   useEffect(() => { if (eventsPage > eventsPageCount) setEventsPage(1) }, [eventsPage, eventsPageCount])
   useEffect(() => { if (anomaliesPage > anomaliesPageCount) setAnomaliesPage(1) }, [anomaliesPage, anomaliesPageCount])
   useEffect(() => { if (agentLogsPage > agentLogsPageCount) setAgentLogsPage(1) }, [agentLogsPage, agentLogsPageCount])
-  useEffect(() => { if (agentActionsPage > agentActionsPageCount) setAgentActionsPage(1) }, [agentActionsPage, agentActionsPageCount])
 
   function renderPager(page: number, pageCount: number, setPage: (page: number) => void) {
     if (pageCount <= 1) return null
@@ -474,15 +525,6 @@ export default function App() {
     }
   }
 
-  async function loadAgentActions() {
-    try {
-      const actions = await apiGet<AgentAction[]>('/operational/agent-actions?limit=200')
-      setAgentActions(actions)
-    } catch (error) {
-      console.error('Failed to load agent actions:', error)
-    }
-  }
-
   async function refreshDashboard() {
     setLoadState('loading')
     setErrorMessage(null)
@@ -500,8 +542,8 @@ export default function App() {
       setLoadState('ready')
       setLastRefreshUtc(new Date().toISOString())
 
-      // Load dashboard stats and agent actions
-      await Promise.all([loadDashboardStats(), loadAgentActions()])
+      // Load dashboard stats
+      await loadDashboardStats()
     } catch (error) {
       setLoadState('error')
       setErrorMessage(error instanceof Error ? error.message : 'Unable to load live data.')
@@ -513,9 +555,11 @@ export default function App() {
     setErrorMessage(null)
     setLoadState('loading')
     const toastId = showToast('Clearing data...', 'loading')
-    // Clear resolution and system logs when resetting data
+    // Clear resolution, system, and agent-audit logs when resetting data so
+    // the Agents tab doesn't keep showing cases that no longer exist.
     setResolutionLogs([])
     setSystemLogs([])
+    setAuditLogs([])
 
     try {
       await apiPost<{Timestamp: string; Message: string}>('/admin/clear-data', {})
@@ -696,24 +740,10 @@ export default function App() {
       showToast(`⚠️ Resolved ${resolvedCount}, escalated ${escalatedCount}, ${failedCount} failed`, 'warning', 4000)
     }
 
-    if (selectedAnomalyId) {
-      await loadAnomalyAgentActions(selectedAnomalyId)
-    }
-
     // Reflect the new ResolutionStatus on every card immediately instead of
     // waiting for the 2-minute background polling interval.
     await refreshDashboard()
     setIsResolving(false)
-  }
-
-  async function loadAnomalyAgentActions(anomalyId: string) {
-    try {
-      const actions = await apiGet<AgentAction[]>(`/operational/anomalies/${anomalyId}/agent-actions`)
-      setAgentActions(actions)
-    } catch (error) {
-      console.error('Failed to load agent actions:', error)
-      setAgentActions([])
-    }
   }
 
   async function loadAuditTrail(anomalyId: string) {
@@ -784,9 +814,11 @@ export default function App() {
     }
   }, [selectedAnomalyId])
 
-  // When on Agents tab, automatically load recent audit logs
+  // When on Agents tab, load recent audit logs — and re-fetch every time the
+  // anomaly set changes (triage, resolve, reset) so the tab never shows stale
+  // cases that were cleared from the backend.
   useEffect(() => {
-    if (activeSection === 'Agents' && auditLogs.length === 0) {
+    if (activeSection === 'Agents') {
       // Load recent audit logs - try multiple strategies
       const loadRecentLogs = async () => {
         try {
@@ -1661,7 +1693,7 @@ export default function App() {
                 <HelpCircle size={16} />
               </span>
             </h2>
-            <span className="subtle">Full conversation log with LLM and tool orchestration ({filteredAuditLogs.length} / {auditLogs.length} events)</span>
+            <span className="subtle">Grouped per case: what each button press did, step by step ({auditGroups.length} cases · {filteredAuditLogs.length} steps)</span>
           </div>
 
           {/* Workflow-stage chips over the audit log */}
@@ -1689,114 +1721,112 @@ export default function App() {
             })}
           </div>
 
-          {auditLogs.length === 0 && agentActions.length === 0 ? (
+          {auditLogs.length === 0 ? (
             <div style={{ padding: '24px', textAlign: 'center', color: '#666' }}>
               <p>No agent activities recorded yet. Run the triage and resolve workflow to see agentic activities and complete message log.</p>
             </div>
+          ) : auditGroups.length === 0 ? (
+            <div style={{ padding: '24px', textAlign: 'center', color: '#666' }}>
+              <p>No {agentLogFilter.toLowerCase()} activity recorded yet.</p>
+            </div>
           ) : (
             <div className="stack">
-              {/* Audit Trail - Full Message Log */}
-              {filteredAuditLogs.length > 0 && (
-                <div style={{ marginBottom: '24px', borderTop: '2px solid #3b82f6', paddingTop: '16px' }}>
-                  <h3 style={{ marginBottom: '16px', color: '#1f2937', fontSize: '1rem' }}>📋 Complete Message Log ({filteredAuditLogs.length} events)</h3>
-                  {pagedAuditLogs.map((log) => (
-                    <div key={log.Id} style={{ marginBottom: '20px', borderLeft: '4px solid #3b82f6', paddingLeft: '16px', background: '#f9fafb', padding: '16px', borderRadius: '4px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                        <strong style={{ color: '#1f2937' }}>
-                          {log.EventType === 'TRIAGE_CLASSIFICATION' && '📊 Triage: LLM Classification'}
-                          {log.EventType === 'TRIAGE_STATE_CHANGE' && '✓ Triage Complete'}
-                          {log.EventType === 'ANOMALY_CREATED' && '⚠️ Anomaly Created'}
-                          {log.EventType === 'RESOLUTION_PLANNING' && '🎯 Resolution: LLM Plan'}
-                          {log.EventType === 'TOOL_INVOCATION' && `🔧 Tool: ${log.ToolName}`}
-                          {log.EventType === 'RESOLUTION_STATE_CHANGE' && `${log.FinalState === 'Resolved' ? '✅' : '🚨'} Resolution Complete`}
-                        </strong>
-                        <span style={{ fontSize: '12px', color: '#666' }}>{formatUtc(log.ExecutedAtUtc)}</span>
+              {pagedAuditGroups.map((group) => {
+                // Audit entries carry their own PartnerId, so the partner can
+                // still be named even if the source event/anomaly were cleared.
+                const partner = dashboard.Partners.find((p) => p.Id === (group.event?.PartnerId ?? group.anomaly?.PartnerId ?? group.steps[0]?.PartnerId))
+                // Tracks the operator action (triage vs resolution) as we walk
+                // the timeline so each phase gets a "triggered by" divider.
+                let previousStage: string | null = null
+                return (
+                  <details className="audit-group" key={group.correlationId}>
+                    <summary className="audit-group-summary">
+                      <div className="audit-group-title">
+                        <strong>{group.event?.EventType ?? group.anomaly?.AnomalyType ?? 'Pipeline'}</strong>
+                        <span className="event-partner">{partner?.PartnerName ?? 'Unknown partner'}</span>
+                        <p>{group.event?.NormalizedSummary ?? group.anomaly?.Title ?? `Correlation ${group.correlationId}`}</p>
                       </div>
-
-                      {log.LlmPromptSent && (
-                        <div style={{ marginBottom: '12px' }}>
-                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#1f2937', marginBottom: '8px', background: '#dbeafe', padding: '4px 8px', borderRadius: '4px', display: 'inline-block' }}>💬 Message Sent to LLM:</div>
-                          <pre style={{ fontSize: '12px', background: '#fff', border: '1px solid #e5e7eb', padding: '12px', borderRadius: '4px', overflow: 'auto', color: '#1f2937', fontFamily: 'monospace' }}>
-                            {log.LlmPromptSent}
-                          </pre>
-                        </div>
-                      )}
-
-                      {log.LlmResponseReceived && (
-                        <div style={{ marginBottom: '12px' }}>
-                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#1f2937', marginBottom: '8px', background: '#dcfce7', padding: '4px 8px', borderRadius: '4px', display: 'inline-block' }}>📨 Response from LLM:</div>
-                          <pre style={{ fontSize: '12px', background: '#fff', border: '1px solid #e5e7eb', padding: '12px', borderRadius: '4px', overflow: 'auto', color: '#1f2937', fontFamily: 'monospace' }}>
-                            {log.LlmResponseReceived}
-                          </pre>
-                        </div>
-                      )}
-
-                      {log.ToolInput && (
-                        <div style={{ marginBottom: '12px' }}>
-                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#1f2937', marginBottom: '8px', background: '#fef3c7', padding: '4px 8px', borderRadius: '4px', display: 'inline-block' }}>📤 Tool Input:</div>
-                          <pre style={{ fontSize: '12px', background: '#fff', border: '1px solid #e5e7eb', padding: '12px', borderRadius: '4px', overflow: 'auto', color: '#1f2937', fontFamily: 'monospace' }}>
-                            {log.ToolInput}
-                          </pre>
-                        </div>
-                      )}
-
-                      {log.ToolOutput && (
-                        <div style={{ marginBottom: '12px' }}>
-                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#1f2937', marginBottom: '8px', background: '#e9d5ff', padding: '4px 8px', borderRadius: '4px', display: 'inline-block' }}>📥 Tool Output:</div>
-                          <pre style={{ fontSize: '12px', background: '#fff', border: '1px solid #e5e7eb', padding: '12px', borderRadius: '4px', overflow: 'auto', color: '#1f2937', fontFamily: 'monospace' }}>
-                            {log.ToolOutput}
-                          </pre>
-                        </div>
-                      )}
-
-                      {log.Reasoning && (
-                        <div style={{ marginBottom: '12px' }}>
-                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#1f2937', marginBottom: '8px', background: '#cffafe', padding: '4px 8px', borderRadius: '4px', display: 'inline-block' }}>💭 Reasoning:</div>
-                          <div style={{ fontSize: '12px', color: '#1f2937', background: '#fff', border: '1px solid #e5e7eb', padding: '12px', borderRadius: '4px' }}>
-                            {log.Reasoning}
+                      <div className="audit-group-meta">
+                        {group.anomaly && (
+                          <span className={`status-badge ${group.anomaly.ResolutionStatus.toLowerCase()}`}>
+                            {group.anomaly.ResolutionStatus}
+                          </span>
+                        )}
+                        <span className="audit-step-count">{group.steps.length} steps</span>
+                        <span className="audit-corr">corr {group.correlationId.slice(0, 8)}</span>
+                      </div>
+                    </summary>
+                    <div className="audit-timeline">
+                      {group.steps.map((log) => {
+                        const stage = auditStage(log)
+                        const showTrigger = stage !== previousStage
+                        previousStage = stage
+                        const step = describeAuditStep(log)
+                        // Long multi-step LLM reasoning becomes a wall of text;
+                        // clamp the inline summary and keep the full version
+                        // inside the per-step expander.
+                        const SUMMARY_LIMIT = 220
+                        const fullSummary = step.summary ?? ''
+                        const summaryTruncated = fullSummary.length > SUMMARY_LIMIT
+                        const displaySummary = summaryTruncated ? `${fullSummary.slice(0, SUMMARY_LIMIT).trimEnd()}…` : fullSummary
+                        const hasRaw = !!(log.LlmPromptSent || log.LlmResponseReceived || log.ToolInput || log.ToolOutput || summaryTruncated)
+                        return (
+                          <div className="audit-step-wrap" key={log.Id}>
+                            {showTrigger && (
+                              <div className={`audit-trigger ${stage.toLowerCase()}`}>
+                                ▶ {stage} run — triggered by “{AUDIT_STAGE_TRIGGER[stage]}”
+                              </div>
+                            )}
+                            <div className={`audit-step ${log.Success === false ? 'failed' : ''}`}>
+                              <span className="audit-step-time">{formatUtc(log.ExecutedAtUtc)}</span>
+                              <div className="audit-step-body">
+                                <div className="audit-step-title">{step.icon} {step.title}</div>
+                                {displaySummary && <p className="audit-step-summary">{displaySummary}</p>}
+                                {hasRaw && (
+                                  <details className="audit-raw">
+                                    <summary>View full details</summary>
+                                    {summaryTruncated && (
+                                      <div className="audit-raw-block">
+                                        <div className="audit-raw-label reasoning">💭 Full reasoning</div>
+                                        <pre>{fullSummary}</pre>
+                                      </div>
+                                    )}
+                                    {log.LlmPromptSent && (
+                                      <div className="audit-raw-block">
+                                        <div className="audit-raw-label sent">💬 Message sent to LLM</div>
+                                        <pre>{log.LlmPromptSent}</pre>
+                                      </div>
+                                    )}
+                                    {log.LlmResponseReceived && (
+                                      <div className="audit-raw-block">
+                                        <div className="audit-raw-label received">📨 LLM response</div>
+                                        <pre>{log.LlmResponseReceived}</pre>
+                                      </div>
+                                    )}
+                                    {log.ToolInput && (
+                                      <div className="audit-raw-block">
+                                        <div className="audit-raw-label tool-in">📤 Tool input</div>
+                                        <pre>{log.ToolInput}</pre>
+                                      </div>
+                                    )}
+                                    {log.ToolOutput && (
+                                      <div className="audit-raw-block">
+                                        <div className="audit-raw-label tool-out">📥 Tool output</div>
+                                        <pre>{log.ToolOutput}</pre>
+                                      </div>
+                                    )}
+                                  </details>
+                                )}
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      )}
-
-                      {log.InitialState && log.FinalState && (
-                        <div>
-                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#1f2937', marginBottom: '4px', background: '#fbcfe8', padding: '4px 8px', borderRadius: '4px', display: 'inline-block' }}>🔄 Status Changed:</div>
-                          <div style={{ fontSize: '12px', color: '#1f2937', marginTop: '4px' }}>
-                            <strong>{log.InitialState}</strong> → <strong>{log.FinalState}</strong>
-                          </div>
-                        </div>
-                      )}
+                        )
+                      })}
                     </div>
-                  ))}
-                  {renderPager(agentLogsPage, agentLogsPageCount, setAgentLogsPage)}
-                </div>
-              )}
-
-              {/* Tool Actions Summary */}
-              {agentActions.length > 0 && (
-                <div style={{ borderTop: '2px solid #8b5cf6', paddingTop: '16px' }}>
-                  <h3 style={{ marginBottom: '16px', color: '#1f2937', fontSize: '1rem' }}>🔧 Tool Actions Summary ({agentActions.length} calls)</h3>
-                  {pagedAgentActions.map((action, idx) => (
-                    <div key={idx} style={{ padding: '12px 16px', marginBottom: '8px', borderBottom: '1px solid #e5e7eb', background: idx % 2 === 0 ? '#f9fafb' : '#fff' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '8px' }}>
-                        <div style={{ fontWeight: 600, color: '#1f2937' }}>{action.ToolName}</div>
-                        <div style={{ fontSize: '12px', color: '#666', background: action.Status === 'Completed' ? '#dcfce7' : '#fef3c7', padding: '2px 8px', borderRadius: '4px' }}>
-                          {action.Status}
-                        </div>
-                      </div>
-                      <div style={{ fontSize: '12px', color: '#666', marginBottom: '8px' }}>
-                        <span>{formatUtc(action.ExecutedAtUtc)}</span> · <span>{action.DurationMs}ms</span>
-                      </div>
-                      {Object.keys(action.Result || {}).length > 0 && (
-                        <pre style={{ fontSize: '11px', background: '#fff', border: '1px solid #e5e7eb', padding: '8px', borderRadius: '4px', overflow: 'auto', marginTop: '8px', fontFamily: 'monospace' }}>
-                          {JSON.stringify(action.Result, null, 2)}
-                        </pre>
-                      )}
-                    </div>
-                  ))}
-                  {renderPager(agentActionsPage, agentActionsPageCount, setAgentActionsPage)}
-                </div>
-              )}
+                  </details>
+                )
+              })}
+              {renderPager(agentLogsPage, agentLogsPageCount, setAgentLogsPage)}
             </div>
           )}
         </section>
