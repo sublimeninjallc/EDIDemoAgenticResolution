@@ -127,54 +127,6 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
         }
     }
 
-    public async Task<AnomalyResolutionResponse> ResolveAsync(AnomalyResolutionRequest request, CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var classification = Enum.Parse<ErrorCategory>(request.TriageResult.Classification, ignoreCase: true);
-            var tierString = (request.BusinessContext?.PartnerTier ?? "Tier2") ?? "Tier2";
-            var partnerTier = Enum.Parse<PartnerTier>(tierString.Replace("Tier", ""), ignoreCase: true);
-
-            var context = new OperationalToolContext
-            {
-                PartnerId = request.PartnerId,
-                AnomalyId = request.AnomalyId,
-                CorrelationId = request.TriageResult.CorrelationId,
-                PartnerName = request.PartnerId.ToString(),
-                PartnerTier = partnerTier,
-                ErrorCategory = classification,
-                Severity = request.TriageResult.Severity,
-                DocumentType = request.BusinessContext?.DocumentType ?? string.Empty,
-                ExpectedCadence = request.BusinessContext?.ExpectedCadence ?? string.Empty
-            };
-
-            var plan = await CreatePlanAsync(context, cancellationToken);
-
-            var response = new AnomalyResolutionResponse
-            {
-                TraceId = Guid.NewGuid(),
-                FinalStatus = plan.FinalStatus.ToString(),
-                ActionsTaken = plan.ToolNames,
-                ToolsInvoked = plan.ToolNames,
-                ReasoningSummary = plan.Summary,
-                EscalationFlag = plan.Escalate,
-                Confidence = plan.Confidence,
-                ProviderName = plan.ProviderMetadata.ProviderName,
-                ModelName = plan.ProviderMetadata.ModelName,
-                ModelVersion = plan.ProviderMetadata.ModelVersion,
-                PromptVersion = plan.ProviderMetadata.PromptVersion,
-                FallbackReason = plan.ProviderMetadata.FallbackReason
-            };
-
-            return response;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Resolution failed, falling back to deterministic provider");
-            return await _fallbackProvider.ResolveAsync(request, cancellationToken);
-        }
-    }
-
     public async Task<ResolutionPlan> CreatePlanAsync(OperationalToolContext context, CancellationToken cancellationToken = default)
     {
         try

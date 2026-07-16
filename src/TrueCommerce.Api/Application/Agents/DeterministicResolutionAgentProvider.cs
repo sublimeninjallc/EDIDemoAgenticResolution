@@ -48,67 +48,6 @@ public sealed class DeterministicResolutionAgentProvider : IResolutionAgentProvi
         return Task.FromResult(response);
     }
 
-    public async Task<AnomalyResolutionResponse> ResolveAsync(AnomalyResolutionRequest request, CancellationToken cancellationToken = default)
-    {
-        ErrorCategory classification;
-        try
-        {
-            classification = Enum.Parse<ErrorCategory>(request.TriageResult.Classification, ignoreCase: true);
-        }
-        catch (ArgumentException)
-        {
-            classification = ErrorCategory.Unknown;
-        }
-        catch (Exception)
-        {
-            classification = ErrorCategory.Unknown;
-        }
-
-        var tierString = (request.BusinessContext?.PartnerTier ?? "Tier2") ?? "Tier2";
-        PartnerTier partnerTier;
-        try
-        {
-            partnerTier = Enum.Parse<PartnerTier>(tierString.Replace("Tier", ""), ignoreCase: true);
-        }
-        catch
-        {
-            partnerTier = PartnerTier.Tier3;
-        }
-
-        var context = new OperationalToolContext
-        {
-            PartnerId = request.PartnerId,
-            AnomalyId = request.AnomalyId,
-            CorrelationId = request.TriageResult.CorrelationId,
-            PartnerName = request.PartnerId.ToString(),
-            PartnerTier = partnerTier,
-            ErrorCategory = classification,
-            Severity = request.TriageResult.Severity,
-            DocumentType = request.BusinessContext?.DocumentType ?? string.Empty,
-            ExpectedCadence = request.BusinessContext?.ExpectedCadence ?? string.Empty
-        };
-
-        var plan = await CreatePlanAsync(context, cancellationToken);
-
-        var response = new AnomalyResolutionResponse
-        {
-            TraceId = Guid.NewGuid(),
-            FinalStatus = plan.FinalStatus.ToString(),
-            ActionsTaken = plan.ToolNames,
-            ToolsInvoked = plan.ToolNames,
-            ReasoningSummary = plan.Summary,
-            EscalationFlag = plan.Escalate,
-            Confidence = plan.Confidence,
-            ProviderName = plan.ProviderMetadata.ProviderName,
-            ModelName = plan.ProviderMetadata.ModelName,
-            ModelVersion = plan.ProviderMetadata.ModelVersion,
-            PromptVersion = plan.ProviderMetadata.PromptVersion,
-            FallbackReason = plan.ProviderMetadata.FallbackReason
-        };
-
-        return response;
-    }
-
     private string GetRemediationForCategory(ErrorCategory category)
     {
         return category switch

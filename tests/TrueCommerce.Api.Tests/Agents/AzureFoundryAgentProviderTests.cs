@@ -63,15 +63,6 @@ public class AzureFoundryAgentProviderTests : IDisposable
             });
 
         _mockFallback
-            .Setup(f => f.ResolveAsync(It.IsAny<AnomalyResolutionRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new AnomalyResolutionResponse
-            {
-                TraceId = Guid.NewGuid(),
-                FinalStatus = "Resolved",
-                ProviderName = "Deterministic"
-            });
-
-        _mockFallback
             .Setup(f => f.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ResolutionPlan
             {
@@ -239,101 +230,6 @@ public class AzureFoundryAgentProviderTests : IDisposable
         response.AiStatus.Should().Be("Fallback");
         response.FallbackReason.Should().Be("LLM unavailable");
         _mockFallback.Verify(f => f.TriageAsync(It.IsAny<EventsTriageRequest>(), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    #endregion
-
-    #region Resolution Tests
-
-    [Fact]
-    public async Task ResolveAsync_WithValidRequest_CallsFallbackProvider()
-    {
-        var request = new AnomalyResolutionRequest
-        {
-            AnomalyId = Guid.NewGuid(),
-            PartnerId = Guid.NewGuid(),
-            TriageResult = new EventsTriageResponse
-            {
-                PartnerId = Guid.NewGuid(),
-                CorrelationId = "resolve-001",
-                Classification = "ConnectorTimeout",
-                Severity = 5
-            },
-            BusinessContext = new BusinessContext
-            {
-                PartnerTier = "Tier2",
-                DocumentType = "PO",
-                ExpectedCadence = "Daily"
-            }
-        };
-
-        var response = await _provider.ResolveAsync(request);
-
-        response.Should().NotBeNull();
-        response.FinalStatus.Should().Be("Resolved");
-    }
-
-    [Fact]
-    public async Task ResolveAsync_ParsesTriageResultCorrectly()
-    {
-        var request = new AnomalyResolutionRequest
-        {
-            AnomalyId = Guid.NewGuid(),
-            PartnerId = Guid.NewGuid(),
-            TriageResult = new EventsTriageResponse
-            {
-                PartnerId = Guid.NewGuid(),
-                CorrelationId = "resolve-002",
-                Classification = "AuthenticationFailure",
-                Severity = 8
-            },
-            BusinessContext = new BusinessContext
-            {
-                PartnerTier = "Tier1",
-                DocumentType = "Invoice",
-                ExpectedCadence = "Hourly"
-            }
-        };
-
-        var response = await _provider.ResolveAsync(request);
-
-        response.ProviderName.Should().NotBeEmpty();
-        _mockFallback.Verify(
-            f => f.CreatePlanAsync(
-                It.Is<OperationalToolContext>(c => c.ErrorCategory == ErrorCategory.AuthenticationFailure),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
-    }
-
-    [Fact]
-    public async Task ResolveAsync_WhenExceptionThrown_FallsBack()
-    {
-        _mockFallback
-            .Setup(f => f.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new TimeoutException("LLM timeout"));
-
-        var request = new AnomalyResolutionRequest
-        {
-            AnomalyId = Guid.NewGuid(),
-            PartnerId = Guid.NewGuid(),
-            TriageResult = new EventsTriageResponse
-            {
-                PartnerId = Guid.NewGuid(),
-                CorrelationId = "resolve-003",
-                Classification = "ConnectorTimeout",
-                Severity = 5
-            },
-            BusinessContext = new BusinessContext
-            {
-                PartnerTier = "Tier2",
-                DocumentType = "PO",
-                ExpectedCadence = "Daily"
-            }
-        };
-
-        // Should not throw, should fall back
-        var response = await _provider.ResolveAsync(request);
-        response.Should().NotBeNull();
     }
 
     #endregion
@@ -510,50 +406,6 @@ public class AzureFoundryAgentProviderTests : IDisposable
         var response = await _provider.TriageAsync(request);
 
         response.AiStatus.Should().Be("Fallback");
-    }
-
-    [Fact]
-    public async Task ResolveAsync_WithAuthenticationFailure_FallsBack()
-    {
-        _mockFallback
-            .Setup(f => f.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new UnauthorizedAccessException("Invalid credentials"));
-
-        var request = new AnomalyResolutionRequest
-        {
-            AnomalyId = Guid.NewGuid(),
-            PartnerId = Guid.NewGuid(),
-            TriageResult = new EventsTriageResponse
-            {
-                PartnerId = Guid.NewGuid(),
-                CorrelationId = "error-002",
-                Classification = "AuthenticationFailure",
-                Severity = 8
-            },
-            BusinessContext = new BusinessContext
-            {
-                PartnerTier = "Tier1",
-                DocumentType = "Invoice",
-                ExpectedCadence = "Hourly"
-            }
-        };
-
-        // Reset to allow fallback
-        _mockFallback
-            .Setup(f => f.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ResolutionPlan
-            {
-                FinalStatus = ResolutionStatus.Resolved,
-                Escalate = false,
-                Confidence = 0.80m,
-                Summary = "Fallback",
-                ToolNames = new List<string>(),
-                ProviderMetadata = new ProviderMetadata { ProviderName = "Deterministic" }
-            });
-
-        var response = await _provider.ResolveAsync(request);
-
-        response.Should().NotBeNull();
     }
 
     [Fact]
