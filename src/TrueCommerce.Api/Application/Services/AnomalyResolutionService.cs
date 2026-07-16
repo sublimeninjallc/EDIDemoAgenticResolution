@@ -267,6 +267,7 @@ public sealed class AnomalyResolutionService(
                 Id = request.AnomalyId,
                 PartnerId = request.PartnerId,
                 CorrelationId = request.TriageResult.CorrelationId,
+                AnomalyType = request.TriageResult.Classification,
                 Title = $"{request.TriageResult.Classification}: Auto-created for resolution",
                 Status = "Open",
                 Severity = request.TriageResult.Severity,

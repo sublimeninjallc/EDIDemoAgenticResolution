@@ -16,8 +16,12 @@ public class ResetDataService(
 {
     private readonly Random _random = new();
 
-    // Fixed batch size so demo runs are repeatable and the UI count is predictable.
-    private const int SyntheticEventCount = 10;
+    // One event per generation by default: the demo walks the pipeline one event
+    // at a time (generate -> triage -> resolve), which mirrors how real operational
+    // events arrive and keeps each LLM resolution within the demo deployment's
+    // rate limit. Bulk generation stays available via the count parameter.
+    private const int SyntheticEventCount = 1;
+    private const int MaxSyntheticEventCount = 50;
 
     private static readonly string[] MessageTypes =
     {
@@ -25,49 +29,90 @@ public class ResetDataService(
         "PurchaseOrder",
         "ShipmentNotification",
         "InvoicePayment",
-        "EDIAcknowledgement"
+        "EDIAcknowledgement",
+        "ConnectionTimeout",
+        "PartnerAuthSync"
     };
 
-    private static readonly Dictionary<string, string[]> EventTitles = new()
+    /// <summary>
+    /// A generated event's story: a human-readable title and, when it represents a
+    /// real problem, a FaultDetail describing what actually went wrong. FaultDetail
+    /// is null for "happy path" scenarios where nothing needs resolving, and its
+    /// wording is chosen to trip the same keywords ErrorClassifier looks for, so the
+    /// synthetic payload and the eventual classification agree with each other.
+    /// </summary>
+    private sealed record EventScenario(string Title, string? FaultDetail);
+
+    private static readonly Dictionary<string, EventScenario[]> EventScenarios = new()
     {
         {
             "InventorySync", new[]
             {
-                "Walmart missing daily inventory sync for 12+ hours",
-                "Amazon inventory levels not updating",
-                "Synchronization delay detected"
+                new EventScenario("Daily inventory sync completed successfully", null),
+                new EventScenario("Missing daily inventory sync for 12+ hours",
+                    "Inventory feed service unreachable; sync has not completed in over 12 hours"),
+                new EventScenario("Inventory levels not updating",
+                    "Inventory sync failed: required stock-on-hand field missing for 340 SKUs"),
             }
         },
         {
             "PurchaseOrder", new[]
             {
-                "Purchase order acknowledgement delayed",
-                "Missing PO receipt confirmation",
-                "Order validation failed"
+                new EventScenario("Purchase order acknowledged successfully", null),
+                new EventScenario("Missing PO receipt confirmation",
+                    "No receipt acknowledgement received within the 4-hour SLA window"),
+                new EventScenario("Order validation failed",
+                    "Order validation failed: missing required field 'shipToAddress'"),
             }
         },
         {
             "ShipmentNotification", new[]
             {
-                "Shipment tracking not received",
-                "Missing delivery confirmation",
-                "Carrier update timeout"
+                new EventScenario("Shipment notification delivered on schedule", null),
+                new EventScenario("Shipment tracking not received",
+                    "Carrier has not returned a tracking number 6 hours after pickup; carrier service unreachable"),
+                new EventScenario("Carrier update timeout",
+                    "Carrier status API request timeout after 30 seconds"),
             }
         },
         {
             "InvoicePayment", new[]
             {
-                "Invoice processing error detected",
-                "Payment gateway timeout",
-                "Billing data mismatch"
+                new EventScenario("Invoice payment processed successfully", null),
+                new EventScenario("Payment gateway timeout",
+                    "Payment gateway did not respond; request timeout after 45 seconds"),
+                new EventScenario("Billing data mismatch",
+                    "Billing data mismatch: invalid data in line item total (expected $1,204.50, received $1,240.50)"),
             }
         },
         {
             "EDIAcknowledgement", new[]
             {
-                "EDI 997 acknowledgement missing",
-                "EDI transaction rejected",
-                "Functional group error"
+                new EventScenario("EDI 997 acknowledgement received on time", null),
+                new EventScenario("EDI 997 acknowledgement missing",
+                    "Expected EDI 997 functional acknowledgement not received within 4 hours of transmission"),
+                new EventScenario("EDI transaction rejected",
+                    "EDI 997 indicates transaction rejected: segment count validation failed"),
+            }
+        },
+        {
+            "ConnectionTimeout", new[]
+            {
+                new EventScenario("Partner endpoint sync completed on schedule", null),
+                new EventScenario("Partner endpoint connection timed out",
+                    "Connection timeout after 60000ms while reaching partner gateway"),
+                new EventScenario("Gateway request timeout during nightly sync",
+                    "Gateway request timeout after 90000ms during scheduled nightly sync job"),
+            }
+        },
+        {
+            "PartnerAuthSync", new[]
+            {
+                new EventScenario("Partner API authentication succeeded", null),
+                new EventScenario("Partner API credentials rejected (401 Unauthorized)",
+                    "Unauthorized - invalid credentials or expired token"),
+                new EventScenario("OAuth token refresh failed for partner connection",
+                    "OAuth token refresh failed: refresh token expired or revoked; access denied"),
             }
         }
     };
@@ -82,7 +127,7 @@ public class ResetDataService(
         };
     }
 
-    public async Task<ResetDataResult> GenerateTestEventsAsync()
+    public async Task<ResetDataResult> GenerateTestEventsAsync(int count = SyntheticEventCount)
     {
         if (dbContext?.RawEvents == null)
         {
@@ -98,7 +143,7 @@ public class ResetDataService(
             partnerCount = dbContext.Partners.Count();
         }
 
-        var count = SyntheticEventCount;
+        count = Math.Clamp(count, 1, MaxSyntheticEventCount);
         var events = GenerateRandomEvents(count);
 
         if (events == null || events.Count == 0)
@@ -319,48 +364,20 @@ public class ResetDataService(
 
         await dbContext.SaveChangesAsync();
 
-        // Autonomously resolve the anomalies we just created (assignment goal: reduce
-        // resolution latency without human intervention). Each resolution runs the full
-        // agentic plan-and-tools pipeline and persists a trace. Failures leave the
-        // anomaly Open so an operator can still resolve it manually from the UI.
-        var anomaliesAutoResolved = 0;
-        foreach (var created in createdAnomalies)
+        // Triage only classifies and creates anomalies; it deliberately does NOT
+        // auto-resolve them. Resolution is a separate, operator-driven step (the
+        // "Invoke/Re-run Resolution Agent" button or per-card "Mark Resolved"),
+        // so a demo can pause on a freshly detected anomaly before resolving it.
+        logger.LogInformation("[BATCH_TRIAGE] ✓ Batch triage complete: {EventsTriaged} events triaged, {AnomaliesCreated} anomalies created (left Open for manual resolution)",
+            triaged, anomaliesCreated);
+        return new BatchTriageResult
         {
-            try
-            {
-                var profile = catalog.FindPartner(created.Partner.Id);
-                var resolutionRequest = new AnomalyResolutionRequest
-                {
-                    AnomalyId = created.AnomalyId,
-                    PartnerId = created.Partner.Id,
-                    TriageResult = created.Triage,
-                    BusinessContext = new BusinessContext
-                    {
-                        PartnerTier = created.Partner.PartnerTier ?? string.Empty,
-                        DocumentType = created.RawEvent.SourceFormat ?? string.Empty,
-                        ExpectedCadence = profile?.ExpectedCadence ?? string.Empty,
-                        HistoricalSyncPatterns = profile is null
-                            ? string.Empty
-                            : $"Expected {profile.ExpectedCadence} syncs; last successful sync {(DateTimeOffset.UtcNow - profile.LastSuccessfulSyncUtc).TotalHours:F0}h ago",
-                        LastKnownStatus = created.Partner.IsActive ? "Active" : "Inactive"
-                    }
-                };
-
-                var resolution = await resolutionService.ResolveAsync(resolutionRequest);
-                anomaliesAutoResolved++;
-                logger.LogInformation("[AUTO_RESOLVE] ✓ Anomaly {AnomalyId} auto-resolved: {FinalStatus} via {ToolCount} tools",
-                    created.AnomalyId, resolution.FinalStatus, resolution.ToolsInvoked.Count);
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "[AUTO_RESOLVE] ✗ Automatic resolution failed for anomaly {AnomalyId}; it remains Open for manual resolution",
-                    created.AnomalyId);
-            }
-        }
-
-        logger.LogInformation("[BATCH_TRIAGE] ✓ Batch triage complete: {EventsTriaged} events triaged, {AnomaliesCreated} anomalies created, {AnomaliesAutoResolved} auto-resolved",
-            triaged, anomaliesCreated, anomaliesAutoResolved);
-        return new BatchTriageResult { EventsTriaged = triaged, AnomaliesCreated = anomaliesCreated, AnomaliesAutoResolved = anomaliesAutoResolved };
+            EventsTriaged = triaged,
+            AnomaliesCreated = anomaliesCreated,
+            AnomaliesAutoResolved = 0,
+            ResolutionFallbackUsed = false,
+            ResolutionFallbackReason = null
+        };
     }
 
     public async Task<ResetDataResult> ResetDataAsync()
@@ -515,6 +532,11 @@ public class ResetDataService(
         var events = new List<RawEvent>();
         var now = DateTimeOffset.UtcNow;
 
+        // Rotate partners and message types deterministically ACROSS calls (offset by
+        // how many events already exist), so single-event generation still cycles the
+        // whole scenario catalog: each click produces the next event type in order.
+        var rotationOffset = dbContext.RawEvents.Count();
+
         for (int i = 0; i < count; i++)
         {
             if (partners.Count == 0)
@@ -522,22 +544,19 @@ public class ResetDataService(
                 break;
             }
 
-            // Round-robin partners and message types instead of random draws so every
-            // batch covers all event types. This guarantees at least one event that
-            // classifies at anomaly-triggering severity, keeping demo runs repeatable.
-            var partner = partners[i % partners.Count];
+            var partner = partners[(rotationOffset + i) % partners.Count];
             if (partner == null)
             {
                 continue;
             }
 
-            var messageType = MessageTypes[i % MessageTypes.Length];
-            if (string.IsNullOrEmpty(messageType) || !EventTitles.TryGetValue(messageType, out var titles) || titles == null || titles.Length == 0)
+            var messageType = MessageTypes[(rotationOffset + i) % MessageTypes.Length];
+            if (string.IsNullOrEmpty(messageType) || !EventScenarios.TryGetValue(messageType, out var scenarios) || scenarios == null || scenarios.Length == 0)
             {
                 continue;
             }
 
-            var title = titles[_random.Next(titles.Length)];
+            var scenario = scenarios[_random.Next(scenarios.Length)];
 
             var rawEvent = new RawEvent
             {
@@ -550,8 +569,9 @@ public class ResetDataService(
                 ExternalReference = $"REF-{Guid.NewGuid().ToString().Substring(0, 8).ToUpper()}",
                 ObservedAtUtc = now.AddMinutes(-_random.Next(0, 120)),
                 ReceivedAtUtc = now.AddMinutes(-_random.Next(0, 60)),
-                PayloadJson = GenerateSamplePayload(messageType, partner.PartnerCode ?? string.Empty),
+                PayloadJson = GenerateSamplePayload(messageType, partner.PartnerCode ?? string.Empty, scenario.FaultDetail),
                 PayloadHash = string.Empty,
+                Description = scenario.Title,
                 Status = "Pending",
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now
@@ -563,40 +583,119 @@ public class ResetDataService(
         return events;
     }
 
-    private string GenerateSamplePayload(string messageType, string partnerCode)
+    /// <summary>
+    /// Builds a realistic JSON payload for the event. When <paramref name="faultDetail"/>
+    /// is set, the payload includes an "error" field carrying that text (and flips any
+    /// status field to a failed state) so the payload content actually substantiates the
+    /// event's Description instead of always looking like a successful sync.
+    /// </summary>
+    private string GenerateSamplePayload(string messageType, string partnerCode, string? faultDetail)
     {
+        var isFault = !string.IsNullOrWhiteSpace(faultDetail);
+
         return messageType switch
         {
-            "InventorySync" => $@"{{
+            "InventorySync" => isFault
+                ? $@"{{
+  ""partner"": ""{partnerCode}"",
+  ""inventory"": [],
+  ""error"": ""{faultDetail}"",
+  ""timestamp"": ""{DateTimeOffset.UtcNow:O}""
+}}"
+                : $@"{{
   ""partner"": ""{partnerCode}"",
   ""inventory"": [
     {{""sku"": ""SKU123"", ""quantity"": {_random.Next(100, 1000)}}}
   ],
   ""timestamp"": ""{DateTimeOffset.UtcNow:O}""
 }}",
-            "PurchaseOrder" => $@"{{
+            "PurchaseOrder" => isFault
+                ? $@"{{
   ""partner"": ""{partnerCode}"",
   ""poNumber"": ""PO-{_random.Next(10000, 99999)}"",
   ""orderDate"": ""{DateTimeOffset.UtcNow:O}"",
-  ""items"": {_random.Next(1, 10)}
+  ""items"": {_random.Next(1, 10)},
+  ""status"": ""Failed"",
+  ""error"": ""{faultDetail}""
+}}"
+                : $@"{{
+  ""partner"": ""{partnerCode}"",
+  ""poNumber"": ""PO-{_random.Next(10000, 99999)}"",
+  ""orderDate"": ""{DateTimeOffset.UtcNow:O}"",
+  ""items"": {_random.Next(1, 10)},
+  ""status"": ""Acknowledged""
 }}",
-            "ShipmentNotification" => $@"{{
+            "ShipmentNotification" => isFault
+                ? $@"{{
+  ""partner"": ""{partnerCode}"",
+  ""shipmentId"": ""SHIP-{_random.Next(10000, 99999)}"",
+  ""carrier"": ""{new[] { "FedEx", "UPS", "DHL" }[_random.Next(3)]}"",
+  ""estimatedDelivery"": null,
+  ""error"": ""{faultDetail}""
+}}"
+                : $@"{{
   ""partner"": ""{partnerCode}"",
   ""shipmentId"": ""SHIP-{_random.Next(10000, 99999)}"",
   ""carrier"": ""{new[] { "FedEx", "UPS", "DHL" }[_random.Next(3)]}"",
   ""estimatedDelivery"": ""{DateTimeOffset.UtcNow.AddDays(_random.Next(1, 7)):O}""
 }}",
-            "InvoicePayment" => $@"{{
+            "InvoicePayment" => isFault
+                ? $@"{{
   ""partner"": ""{partnerCode}"",
   ""invoiceNumber"": ""INV-{_random.Next(10000, 99999)}"",
   ""amount"": {_random.Next(1000, 100000)},
-  ""dueDate"": ""{DateTimeOffset.UtcNow.AddDays(30):O}""
+  ""status"": ""Failed"",
+  ""error"": ""{faultDetail}""
+}}"
+                : $@"{{
+  ""partner"": ""{partnerCode}"",
+  ""invoiceNumber"": ""INV-{_random.Next(10000, 99999)}"",
+  ""amount"": {_random.Next(1000, 100000)},
+  ""dueDate"": ""{DateTimeOffset.UtcNow.AddDays(30):O}"",
+  ""status"": ""Paid""
 }}",
-            "EDIAcknowledgement" => $@"{{
+            "EDIAcknowledgement" => isFault
+                ? $@"{{
   ""partner"": ""{partnerCode}"",
   ""controlNumber"": ""{_random.Next(1000000, 9999999)}"",
   ""functionalGroup"": ""{new[] { "PO", "SH", "IN" }[_random.Next(3)]}"",
-  ""status"": ""{new[] { "Accepted", "Rejected" }[_random.Next(2)]}""
+  ""status"": ""Rejected"",
+  ""error"": ""{faultDetail}""
+}}"
+                : $@"{{
+  ""partner"": ""{partnerCode}"",
+  ""controlNumber"": ""{_random.Next(1000000, 9999999)}"",
+  ""functionalGroup"": ""{new[] { "PO", "SH", "IN" }[_random.Next(3)]}"",
+  ""status"": ""Accepted""
+}}",
+            "ConnectionTimeout" => isFault
+                ? $@"{{
+  ""partner"": ""{partnerCode}"",
+  ""endpoint"": ""https://api.partner-gateway.com/v2/sync"",
+  ""error"": ""{faultDetail}"",
+  ""retryAttempts"": {_random.Next(1, 4)},
+  ""lastAttemptUtc"": ""{DateTimeOffset.UtcNow:O}""
+}}"
+                : $@"{{
+  ""partner"": ""{partnerCode}"",
+  ""endpoint"": ""https://api.partner-gateway.com/v2/sync"",
+  ""status"": ""Completed"",
+  ""durationMs"": {_random.Next(200, 4000)},
+  ""completedAtUtc"": ""{DateTimeOffset.UtcNow:O}""
+}}",
+            "PartnerAuthSync" => isFault
+                ? $@"{{
+  ""partner"": ""{partnerCode}"",
+  ""endpoint"": ""https://api.partner-gateway.com/v2/oauth/token"",
+  ""httpStatus"": 401,
+  ""error"": ""{faultDetail}""
+}}"
+                : $@"{{
+  ""partner"": ""{partnerCode}"",
+  ""endpoint"": ""https://api.partner-gateway.com/v2/oauth/token"",
+  ""httpStatus"": 200,
+  ""status"": ""Authenticated"",
+  ""tokenExpiresUtc"": ""{DateTimeOffset.UtcNow.AddHours(1):O}""
 }}",
             _ => "{}"
         };
@@ -614,6 +713,8 @@ public class BatchTriageResult
     public int EventsTriaged { get; set; }
     public int AnomaliesCreated { get; set; }
     public int AnomaliesAutoResolved { get; set; }
+    public bool ResolutionFallbackUsed { get; set; }
+    public string? ResolutionFallbackReason { get; set; }
 }
 
 public class ResetDataResult

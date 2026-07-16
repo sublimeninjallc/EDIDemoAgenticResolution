@@ -1,16 +1,20 @@
 # Build stage
+# NOTE: build context is the REPO ROOT (see docker-compose.yml) so the canonical
+# assignment/ documents are available to the Vite build, which bundles them into
+# dist/assignment for the in-app Deliverables viewer.
 FROM node:20-alpine AS builder
 
-WORKDIR /app
+WORKDIR /repo/src/TrueCommerce.Web
 
 # Copy package files
-COPY package*.json ./
+COPY src/TrueCommerce.Web/package*.json ./
 
 # Install dependencies
 RUN npm ci
 
-# Copy source
-COPY . .
+# Copy web source and the canonical assignment documents
+COPY src/TrueCommerce.Web/ ./
+COPY assignment/ /repo/assignment/
 
 # Build React app
 RUN npm run build
@@ -24,7 +28,7 @@ WORKDIR /app
 RUN npm install -g serve
 
 # Copy built app from builder
-COPY --from=builder /app/dist ./dist
+COPY --from=builder /repo/src/TrueCommerce.Web/dist ./dist
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \

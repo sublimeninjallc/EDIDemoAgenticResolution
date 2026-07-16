@@ -221,7 +221,7 @@ public class DataConsistencyTests : IAsyncLifetime
         events.Should().BeEmpty();
 
         // Generate
-        await _client.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/generate-events?count=10", null);
 
         // Verify generated
         eventsResponse = await _client.GetAsync("/operational/events");

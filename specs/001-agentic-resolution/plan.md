@@ -117,7 +117,7 @@ tests/TrueCommerce.Api.Tests/                  # Unit + Integration tests (to be
     ├── ResolutionEndpointTests.cs
     └── DatabaseIntegrationTests.cs
 
-Implementation/Docs/
+implementation/
 ├── API_DOCUMENTATION.md                       # Comprehensive API reference (30+ endpoints)
 └── [ADR, PRD, SD documents from prior work]
 ```

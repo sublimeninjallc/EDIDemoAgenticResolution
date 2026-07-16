@@ -388,7 +388,9 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
 
             var requestBody = new
             {
-                // The v1 chat-completions API requires the deployment name as "model"
+                // The v1 chat-completions API requires the deployment name as "model".
+                // This model family rejects the legacy max_tokens/top_p parameters, so
+                // only max_completion_tokens is sent (verified against the live endpoint).
                 model = _options.Deployment,
                 messages = new object[]
                 {
@@ -396,24 +398,40 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
                     new { role = "user", content = userPrompt }
                 },
                 temperature = 0.2,
-                max_tokens = 300,
-                top_p = 0.95
+                max_completion_tokens = 800
             };
 
-            var request = new HttpRequestMessage(HttpMethod.Post, url)
-            {
-                Content = new StringContent(
-                    JsonSerializer.Serialize(requestBody),
-                    System.Text.Encoding.UTF8,
-                    "application/json")
-            };
-
-            // Use API key as Bearer token
-            request.Headers.Add("api-key", token);
-
+            var requestJson = JsonSerializer.Serialize(requestBody);
             _logger.LogInformation("Calling LLM: {Url}", url);
 
-            var response = await client.SendAsync(request, cts.Token);
+            // Azure OpenAI throttles bursts (429). Honor Retry-After and retry a
+            // couple of times before surfacing the failure to the fallback path.
+            const int maxAttempts = 3;
+            HttpResponseMessage response = null!;
+            for (var attempt = 1; attempt <= maxAttempts; attempt++)
+            {
+                var request = new HttpRequestMessage(HttpMethod.Post, url)
+                {
+                    Content = new StringContent(requestJson, System.Text.Encoding.UTF8, "application/json")
+                };
+                request.Headers.Add("api-key", token);
+
+                response = await client.SendAsync(request, cts.Token);
+
+                if (response.StatusCode != System.Net.HttpStatusCode.TooManyRequests || attempt == maxAttempts)
+                {
+                    break;
+                }
+
+                // The demo deployment is provisioned at 1 request/minute, so waits of up
+                // to a full renewal window are expected; default to 30s when Azure does
+                // not send Retry-After.
+                var retryAfterSeconds = response.Headers.RetryAfter?.Delta?.TotalSeconds ?? 30;
+                var delay = TimeSpan.FromSeconds(Math.Clamp(retryAfterSeconds, 1, 65));
+                _logger.LogWarning("LLM rate limited (429); retrying in {DelaySeconds}s (attempt {Attempt}/{MaxAttempts})",
+                    delay.TotalSeconds, attempt, maxAttempts);
+                await Task.Delay(delay, cts.Token);
+            }
 
             if (!response.IsSuccessStatusCode)
             {

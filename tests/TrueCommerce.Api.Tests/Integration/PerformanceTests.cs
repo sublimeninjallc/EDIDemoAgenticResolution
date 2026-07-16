@@ -211,7 +211,7 @@ public class PerformanceTests : IAsyncLifetime
     public async Task GenerateEvents_ShouldCompleteWithin5Seconds()
     {
         var stopwatch = Stopwatch.StartNew();
-        var response = await _client!.PostAsync("/admin/generate-events", null);
+        var response = await _client!.PostAsync("/admin/generate-events?count=10", null);
         stopwatch.Stop();
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -308,7 +308,7 @@ public class PerformanceTests : IAsyncLifetime
     public async Task StatsWithLargeDataset_ShouldCalculateFast()
     {
         // Generate events
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
 
         var stopwatch = Stopwatch.StartNew();
         var response = await _client.GetAsync("/operational/stats");

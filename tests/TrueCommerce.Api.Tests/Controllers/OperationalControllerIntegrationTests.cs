@@ -355,7 +355,7 @@ public class OperationalControllerIntegrationTests : IAsyncLifetime
         var countBefore = statsBefore_Obj?.TotalEvents ?? 0;
 
         // Act
-        var response = await _client.PostAsync("/admin/generate-events", null);
+        var response = await _client.PostAsync("/admin/generate-events?count=10", null);
 
         // Assert
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);

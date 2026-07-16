@@ -6,18 +6,22 @@ The build is intentionally **local-first**: everything runs on one machine, all 
 
 ## Start Here
 
-The assignment artifacts and design documents live in `docs/`:
+The assignment's own artifacts and the required deliverables live in `assignment/`:
 
-- [Technical Interview Prompt](docs/Agentic_Technical_Interview_Prompt.md) — the original assessment prompt
-- [PRD](docs/Agentic_Anomaly_Resolution_PRD.md) — discovery, requirements, and scope
-- [Solution Design](docs/Agentic_Anomaly_Resolution_SD.md) — architecture diagrams, data flow, and load-testing strategy
-- [ADR](docs/Architectural_Decision_Record.md) — tradeoffs and decisions
-- [Delivery Model](docs/Agentic_Delivery_Operating_Model.md) — workflow and delivery control
-- [Spec-Driven Implementation](docs/Agentic_Spec_Driven_Implementation.md) — spec-to-tasks handoff
+- [Technical Interview Prompt](assignment/Agentic_Technical_Interview_Prompt.md) — the original assessment prompt
+- [PRD](assignment/Agentic_Anomaly_Resolution_PRD.md) — discovery, requirements, and scope
+- [Solution Design](assignment/Agentic_Anomaly_Resolution_SD.md) — architecture diagrams, data flow, and load-testing strategy
+- [ADR](assignment/Architectural_Decision_Record.md) — tradeoff documentation (required deliverable)
+
+Supporting reference material — not assignment deliverables, just notes on how the work itself was run — lives in `implementation/`:
+
+- [Delivery Model](implementation/Agentic_Delivery_Operating_Model.md) — workflow and delivery control
+- [Spec-Driven Implementation](implementation/Agentic_Spec_Driven_Implementation.md) — spec-to-tasks handoff
+- [Local Deployment](implementation/LOCAL_DEPLOYMENT.md), [User Guide](implementation/USER_GUIDE.md), [Azure Configuration](implementation/AZURE_CONFIGURATION.md)
 
 ## What the App Does
 
-1. **Ingest / simulate**: synthetic partner events are generated in-code (`POST /admin/generate-events` creates a fixed batch of 10 events) or streamed continuously by the event broadcaster.
+1. **Ingest / simulate**: synthetic partner events are generated in-code. `POST /admin/generate-events` creates **one event per call**, deterministically cycling through seven realistic scenarios (inventory sync, purchase order, shipment, invoice, EDI 997 acknowledgement, connection timeout, authentication failure) so the demo can walk the pipeline one event at a time; `?count=N` generates a bulk batch. The event broadcaster can also stream events continuously.
 2. **Triage**: `POST /events/triage` classifies each event, assigns a severity score, and returns a structured remediation suggestion with provider metadata (model, prompt version, confidence, fallback reason).
 3. **Resolve**: `POST /anomalies/resolve` runs the agentic resolution. The alert carries contextual metadata (partner tier, historical sync patterns, last known status) that feeds the agent's reasoning; a plan is produced, at least three operational tools are invoked (check partner health, check sync history, open internal ticket, notify partner outreach, escalate to operations), and a **resolution trace** (reasoning summary, tool call chain with real timings, escalation decision, confidence, prompt version) is persisted and returned.
 4. **Audit**: every LLM interaction, tool invocation, and state change is written to an audit log and retrievable via the audit-trail endpoints.
@@ -27,8 +31,8 @@ The assignment artifacts and design documents live in `docs/`:
 
 The agent provider is selected at startup from the `Foundry` configuration section:
 
-- **Default (this repo as checked out)**: deterministic rules-based provider — fully offline, repeatable, and honest about it (`ProviderName: "DeterministicRules"`).
-- **Optional**: Azure AI Foundry (Azure OpenAI) provider with an LLM tool-calling loop. Enable it by supplying `Foundry__Endpoint`, `Foundry__Deployment`, and `Foundry__ApiKey` through environment variables or user-secrets. Any LLM failure falls back to the deterministic plan and reports the reason in `FallbackReason`.
+- **Agentic (local default)**: Azure AI Foundry (Azure OpenAI, `gpt-5.4-mini`) drives resolution planning with an LLM tool-calling loop, and LLM classification backs triage. The endpoint and deployment are configured in `appsettings.Development.json`; the API key comes from **.NET user-secrets** (`dotnet user-secrets set "Foundry:ApiKey" "<key>"`) and is never committed.
+- **Deterministic fallback**: if the LLM is unreachable, rate-limited, or unconfigured, every flow degrades to the deterministic rules engine, the response records the true `FallbackReason`, and the **UI shows a popup informing the operator** that the resolution was rules-produced. Containers and tests run deterministic by default.
 
 **Never commit credentials.** Secrets belong in environment variables or `dotnet user-secrets`, not in this repository.
 
@@ -48,9 +52,9 @@ npm install && npm run dev
 # Opens http://localhost:5173
 ```
 
-Demo flow from the UI (or curl): **Generate Events → Triage All → open an anomaly → Resolve → inspect agent actions / audit trail**.
+Demo flow from the UI (or curl), one event at a time: **Generate Mocked Event → Triage All → the agent auto-resolves or escalates → inspect the resolution trace, agent actions, and audit trail**. Each click of Generate produces the next scenario type, so repeating the loop walks every anomaly class end to end.
 
-Detailed setup, troubleshooting, and verification steps: [Implementation/Docs/LOCAL_DEPLOYMENT.md](Implementation/Docs/LOCAL_DEPLOYMENT.md).
+Detailed setup, troubleshooting, and verification steps: [implementation/LOCAL_DEPLOYMENT.md](implementation/LOCAL_DEPLOYMENT.md). End-user walkthrough: [implementation/USER_GUIDE.md](implementation/USER_GUIDE.md).
 
 ## Tests
 
@@ -85,13 +89,13 @@ docker-compose up -d
 
 | Deliverable | Where |
 |---|---|
-| Architecture diagram & strategy (incl. load testing) | [docs/Agentic_Anomaly_Resolution_SD.md](docs/Agentic_Anomaly_Resolution_SD.md) |
+| Architecture diagram & strategy (incl. load testing) | [assignment/Agentic_Anomaly_Resolution_SD.md](assignment/Agentic_Anomaly_Resolution_SD.md) |
 | Agentic API endpoint (alert in, ≥3 tools, resolution trace) | `POST /anomalies/resolve` in `src/TrueCommerce.Api` |
-| Mock/synthetic data in code | `ResetDataService` + `/admin/generate-events` (fixed batch of 10) |
+| Mock/synthetic data in code | `ResetDataService` + `/admin/generate-events` (one event per call, cycling 7 scenario types; `?count=N` for bulk) |
 | Unit / integration tests | `tests/TrueCommerce.Api.Tests` |
 | Dockerfile / containerization | `Dockerfile`, `docker-compose.yml` |
 | CI pipeline (bonus) | `.github/workflows/ci.yml` |
-| Tradeoff documentation (ADR) | [docs/Architectural_Decision_Record.md](docs/Architectural_Decision_Record.md) |
+| Tradeoff documentation (ADR) | [assignment/Architectural_Decision_Record.md](assignment/Architectural_Decision_Record.md) |
 | Prompt versioning & graceful degradation | `Foundry` options (`PromptVersion`), persisted on every `ResolutionTrace`/`TriagedEvent`; provider fallback with recorded `FallbackReason` |
 
 ## Code and Commit Standards

@@ -226,8 +226,8 @@ All work has been completed to make the agentic anomaly resolution POC interview
 
 **Architecture Documentation** (Pre-existing):
 - `Architectural_Decision_Record.md` (15 ADRs)
-- `Assignment/Agentic_Anomaly_Resolution_SD.md` (Solution Design)
-- `Assignment/Agentic_Anomaly_Resolution_PRD.md` (Product Requirements)
+- `assignment/Agentic_Anomaly_Resolution_SD.md` (Solution Design)
+- `assignment/Agentic_Anomaly_Resolution_PRD.md` (Product Requirements)
 
 ---
 

@@ -71,7 +71,7 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     public async Task MarkResolved_WithValidId_ShouldReturn200()
     {
         // Arrange
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
         await _client.PostAsync("/admin/triage-all-events", null);
         var anomalies = await GetAnomaliesAsync();
 
@@ -108,7 +108,7 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     public async Task MarkResolved_WithDefaultOutcome_ShouldUseDefaultValue()
     {
         // Arrange
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
         await _client.PostAsync("/admin/triage-all-events", null);
         var anomalies = await GetAnomaliesAsync();
 
@@ -135,7 +135,7 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     public async Task MarkResolved_ShouldUpdateAnomalyStatus()
     {
         // Arrange
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
         await _client.PostAsync("/admin/triage-all-events", null);
         var anomalies = await GetAnomaliesAsync();
 
@@ -164,7 +164,7 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     public async Task MarkResolved_ShouldSucceedWithMultipleAnomalies()
     {
         // Arrange
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
         await _client.PostAsync("/admin/triage-all-events", null);
         var anomalies = await GetAnomaliesAsync();
 
@@ -188,7 +188,7 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     public async Task MarkResolved_WithCustomOutcome_ShouldBePreserved()
     {
         // Arrange
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
         await _client.PostAsync("/admin/triage-all-events", null);
         var anomalies = await GetAnomaliesAsync();
 
@@ -216,7 +216,7 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     public async Task MarkResolved_CanBeCalledMultipleTimes()
     {
         // Arrange
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
         await _client.PostAsync("/admin/triage-all-events", null);
         var anomalies = await GetAnomaliesAsync();
 
@@ -247,7 +247,7 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     public async Task MarkResolved_ConcurrentRequests_ShouldHandleGracefully()
     {
         // Arrange
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
         await _client.PostAsync("/admin/triage-all-events", null);
         var anomalies = await GetAnomaliesAsync(minimumCount: 3);
 
@@ -286,7 +286,7 @@ public class ResolutionWorkflowTests : IAsyncLifetime
     public async Task MarkResolved_ShouldReflectInDashboardStats()
     {
         // Arrange
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
         await _client.PostAsync("/admin/triage-all-events", null);
 
         var statsBefore = await _client.GetAsync("/operational/stats");

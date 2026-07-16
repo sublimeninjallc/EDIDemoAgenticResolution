@@ -19,7 +19,7 @@
 | Field | Value |
 | --- | --- |
 | Document Type | Solution design document |
-| Source Artifact | Markdown document in `Assignment/Agentic_Anomaly_Resolution_SD.md` |
+| Source Artifact | Markdown document in `assignment/Agentic_Anomaly_Resolution_SD.md` |
 | Intended Audience | Architecture reviewers, engineering leaders, implementation team, and delivery stakeholders |
 | Review Format | Architecture review with working implementation walkthrough |
 | Primary Assessment Deliverable | Use Case Option 2: Agentic Anomaly Resolution |
@@ -28,7 +28,7 @@
 | Implementation Goal | Working ASP.NET Core REST API, working React UI, SQL Server persistence, tests, Dockerfile, CI workflow, architecture diagram, and tradeoff documentation |
 | Future Package | Industry-standard solution document for an agentic development cycle |
 | Repository Workflow | GitHub issues, small scoped commits, ADRs, AI-assisted implementation with human review gates |
-| Discovery Companion | Stack discovery and evidence are maintained separately in `Assignment/Agentic_Anomaly_Resolution_PRD.md` |
+| Discovery Companion | Stack discovery and evidence are maintained separately in `assignment/Agentic_Anomaly_Resolution_PRD.md` |
 | Document Workflow | Maintain Markdown first; generate presentation or Word/PDF artifacts only after the architecture content is stable |
 
 ---
@@ -680,7 +680,7 @@ Expected daily data syncs from major enterprise partners occasionally fail silen
 
 ## 3.1 Technology Direction
 
-I keep the implementation stack intentionally concise in this design document. Technical discovery details and stack rationale are maintained in `Assignment/Agentic_Anomaly_Resolution_PRD.md`.
+I keep the implementation stack intentionally concise in this design document. Technical discovery details and stack rationale are maintained in `assignment/Agentic_Anomaly_Resolution_PRD.md`.
 
 | Layer | Selected Technology |
 | --- | --- |
@@ -2228,11 +2228,11 @@ I can load test the assessment implementation conceptually and locally. I test t
 
 ## 19. Delivery Operating Model
 
-I keep the detailed agentic SDLC, synthetic team roles, model selection, GitHub Project states, and review gates in [Agentic_Delivery_Operating_Model.md](Agentic_Delivery_Operating_Model.md).
+I keep the detailed agentic SDLC, synthetic team roles, model selection, GitHub Project states, and review gates in [Agentic_Delivery_Operating_Model.md](../implementation/Agentic_Delivery_Operating_Model.md).
 
 ## 20. Initial GitHub Project Plan
 
-I keep the milestone-level project plan in [Agentic_Delivery_Operating_Model.md](Agentic_Delivery_Operating_Model.md) as well. The SD only needs to state that I plan the work through GitHub Project issues with explicit human review gates.
+I keep the milestone-level project plan in [Agentic_Delivery_Operating_Model.md](../implementation/Agentic_Delivery_Operating_Model.md) as well. The SD only needs to state that I plan the work through GitHub Project issues with explicit human review gates.
 
 ---
 

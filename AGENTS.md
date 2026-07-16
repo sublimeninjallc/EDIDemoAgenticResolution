@@ -227,7 +227,8 @@ TrueCommerce.Solution/
    - `AGENTS.md` (this rules file)
    - `Dockerfile` (container build)
    - `.github/workflows/*` (CI/CD pipelines)
-   - **ALL other files → `Implementation/` subfolder**
+   - **Assignment source docs (PRD/SD/prompt/delivery model) → `assignment/` subfolder**
+   - **ALL other files → `implementation/` subfolder**
    - **NEVER create unnecessary documentation/scripts in root**
 
 ### The Loop

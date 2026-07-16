@@ -136,6 +136,7 @@ public sealed class TrueCommerceDbContext(DbContextOptions<TrueCommerceDbContext
                 ReceivedAtUtc = DateTimeOffset.Parse("2026-07-07T14:00:10Z"),
                 PayloadJson = "ISA*00*...",
                 PayloadHash = "F5F3E1D9EFC84C5A87E1B5B2F4BE3F01",
+                Description = "Expected EDI 997 functional acknowledgement not received within 4 hours of transmission",
                 CanonicalEventId = Guid.Parse("D3B9E97F-0DF5-4C08-8A83-6CB42E3AE101"),
                 CreatedAtUtc = DateTimeOffset.Parse("2026-07-07T14:00:10Z"),
                 UpdatedAtUtc = DateTimeOffset.Parse("2026-07-07T14:00:10Z")
@@ -153,6 +154,7 @@ public sealed class TrueCommerceDbContext(DbContextOptions<TrueCommerceDbContext
                 ReceivedAtUtc = DateTimeOffset.Parse("2026-07-07T14:02:05Z"),
                 PayloadJson = "{ \"status\": \"timeout\" }",
                 PayloadHash = "79F5E8A1F5A84F4DB0DD5E0B3A6A4C02",
+                Description = "Payment gateway did not respond; request timeout after 45 seconds",
                 CanonicalEventId = Guid.Parse("F8D4A6E2-7F21-4F1F-BF89-AEAC11B0E102"),
                 CreatedAtUtc = DateTimeOffset.Parse("2026-07-07T14:02:05Z"),
                 UpdatedAtUtc = DateTimeOffset.Parse("2026-07-07T14:02:05Z")

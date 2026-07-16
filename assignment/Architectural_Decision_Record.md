@@ -13,10 +13,10 @@ I use this document to record the architecture tradeoffs that I want available t
 | Messaging | Event-driven design with direct application flow and local persistence | Redpanda / Kafka / Service Bus as required infrastructure in the assessment build | I keep the solution event-driven, but I do not add a broker to the assessment build because the local run must stay simple, fast to implement, and deterministic. For a fully distributed production system, I would reintroduce brokered messaging and choose Kafka, Azure Event Hubs, or Service Bus based on the final deployment architecture. |
 | UI visibility | React over persisted application data | Direct broker UI integration | The reviewer sees triage, traces, and message state in the app. I do not expose broker internals in the assessment build. |
 | UX layout | Responsive web dashboard with mobile-friendly breakpoints | Native mobile app or mobile-first workflow | The review surface needs to work on a laptop first, but responsive layout gives me a cleaner experience on smaller screens without building a separate mobile app. I do not add a separate mobile application to the assessment scope. |
-| AI provider | Azure AI Foundry hosted agent or model deployment | Local LLM / local model provider | I do not have local LLM capacity on this machine, so I use Foundry as the runtime agent/model provider. The app still keeps a deterministic fallback path for validation and failure handling, but the reasoning path itself is Foundry-backed. |
+| AI provider | Azure AI Foundry hosted agent or model deployment | Local LLM / local model provider | I do not have local LLM capacity on this machine, so I use Foundry as the runtime agent/model provider. The app still keeps a deterministic fallback path for validation and failure handling, but the reasoning path itself is Foundry-backed. When any flow degrades to the deterministic engine, the UI raises an explicit fallback popup so degradation is never silent. |
 | Runtime contracts | Versioned prompt metadata, structured output schemas, and deterministic fallback reasons | Unstructured model replies | The app needs stable schemas so the agent and triage layers can be validated and tested without guessing. |
 | Persistence | SQL Server locally; Azure SQL target | Cloud database not required for the local run | Local SQL Server proves the architecture and supports the local run. Azure SQL remains the target architecture. |
-| Data generation | Small deterministic synthetic fixtures | Large generated warehouse | The assessment only needs enough data to prove the workflow, fallback, and traceability. |
+| Data generation | One synthetic event per request, deterministically cycling seven scenario types (bulk available via count parameter) | Large generated warehouse or fixed multi-event batches | One-by-one generation mirrors how operational events really arrive, lets the reviewer follow each event through triage, anomaly, and agentic resolution individually, and keeps each LLM resolution inside the demo deployment's rate limit. |
 | Frontend state | React component state and an NSwag-generated typed client | Redux / TanStack Query on the first pass | The UI workflow is narrow, so extra client-state tooling would add explanation cost without proving the architecture. |
 | API typing | OpenAPI plus NSwag client generation | Hand-written client layers only | Typed contracts reduce drift and help the UI stay small. NSwag is the standard client-generation path for the React app so the frontend stays synchronized with the API contract. |
 | Naming convention | PascalCase for .NET types, DTOs, endpoints, database objects, and JSON payloads | Mixed naming styles or per-layer naming drift | A single convention keeps the repo easier to read under time pressure and avoids translation overhead between layers. |
@@ -177,3 +177,23 @@ I use a native local SQL Server instance for development and assessment runs, no
 
 **Implementation**: API connects to `localhost\SQLEXPRESS` using Windows authentication. This is the standard SQL Server Express instance installed on development machines. No Docker Compose override needed for local runs.
 
+
+### ADR-017: Generate Synthetic Events One at a Time
+
+I changed the default synthetic data generation from a fixed batch to exactly one event per request, with the event type rotating deterministically across calls (offset by the number of events already generated).
+
+I made this change because a one-by-one walkthrough mirrors how operational events actually arrive: the operator generates a single event, watches it get triaged, sees the anomaly appear, and follows the agent's resolution trace for that one case before moving to the next. A pre-built batch hides the lifecycle that the assessment is meant to demonstrate.
+
+The rotation cycles seven scenarios in a fixed order — inventory sync, purchase order, shipment, invoice, EDI 997 acknowledgement, connection timeout, and authentication failure — so consecutive clicks walk every anomaly class, including one that auto-resolves and one that escalates to a human.
+
+Single-event pacing also keeps each agentic resolution inside the demo LLM deployment's rate limit, so the live LLM path stays exercised instead of tripping into fallback.
+
+Bulk generation remains available for tests and load scenarios through an explicit `count` query parameter (`POST /admin/generate-events?count=10`, clamped to 50).
+
+### ADR-018: Agentic-First Runtime with Explicit Fallback Notification
+
+I made the live LLM path (Azure AI Foundry, gpt-5.4-mini) the default runtime for local development, with the API key held in .NET user-secrets so no credential exists in the repository.
+
+I keep the deterministic rules engine as the always-available degradation path, but I surface every fallback explicitly: the resolution response records the true `FallbackReason`, the batch triage response reports whether any auto-resolution fell back, and the UI raises a popup telling the operator that a result was rules-produced rather than LLM-reasoned. Silent degradation previously masked a broken LLM integration; visible degradation keeps the system honest about which brain produced each decision.
+
+Tests and containers force the deterministic provider so suites stay fast, offline, and repeatable regardless of local credentials.

@@ -32,6 +32,10 @@ public sealed class RawEvent : AuditedEntity
     public string PayloadHash { get; set; } = string.Empty;
     public Guid? CanonicalEventId { get; set; }
     public string Status { get; set; } = "Pending";
+
+    /// <summary>Human-readable scenario summary (e.g. "Missing PO receipt confirmation").
+    /// Nullable so historical rows created before this column existed remain valid.</summary>
+    public string? Description { get; set; }
 }
 
 public sealed class CanonicalEvent : AuditedEntity

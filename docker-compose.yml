@@ -46,8 +46,10 @@ services:
 
   web:
     build:
-      context: ./src/TrueCommerce.Web
-      dockerfile: Dockerfile
+      # Repo root as context so the canonical assignment/ documents are
+      # available to the Vite build (bundled into the Deliverables viewer).
+      context: .
+      dockerfile: src/TrueCommerce.Web/Dockerfile
     container_name: truecommerce-web
     ports:
       - "3000:3000"

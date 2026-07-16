@@ -127,6 +127,7 @@ public sealed class OperationalController(
                 Id = a.Id,
                 PartnerId = a.PartnerId,
                 CorrelationId = a.CorrelationId,
+                AnomalyType = a.AnomalyType,
                 Title = a.Title,
                 Status = a.ResolutionStatus,
                 Severity = a.Severity,
@@ -163,7 +164,7 @@ public sealed class OperationalController(
                 ObservedAtUtc = e.ObservedAtUtc,
                 ReceivedAtUtc = e.ReceivedAtUtc,
                 RawPayload = e.PayloadJson,
-                NormalizedSummary = e.EventType,
+                NormalizedSummary = !string.IsNullOrWhiteSpace(e.Description) ? e.Description : e.EventType,
                 Severity = 0,
                 Classification = e.Status
             })
@@ -233,7 +234,7 @@ public sealed class OperationalController(
                 ObservedAtUtc = e.ObservedAtUtc,
                 ReceivedAtUtc = e.ReceivedAtUtc,
                 RawPayload = e.PayloadJson,
-                NormalizedSummary = e.EventType,
+                NormalizedSummary = !string.IsNullOrWhiteSpace(e.Description) ? e.Description : e.EventType,
                 Severity = 0,
                 Classification = e.Status
             })
@@ -338,6 +339,7 @@ public sealed class OperationalController(
                 Id = a.Id,
                 PartnerId = a.PartnerId,
                 CorrelationId = a.CorrelationId,
+                AnomalyType = a.AnomalyType,
                 Title = a.Title,
                 Status = a.ResolutionStatus,
                 Severity = a.Severity,
@@ -948,13 +950,13 @@ public sealed class OperationalController(
     /// </summary>
     [HttpPost("admin/generate-events")]
     [ProducesResponseType(typeof(ResetDataResult), StatusCodes.Status200OK)]
-    public async Task<ActionResult<ResetDataResult>> GenerateEvents(CancellationToken cancellationToken = default)
+    public async Task<ActionResult<ResetDataResult>> GenerateEvents([FromQuery] int count = 1, CancellationToken cancellationToken = default)
     {
-        logStream.Append("Information", "POST /admin/generate-events", "Generating random test events. This is a development-only endpoint.");
+        logStream.Append("Information", "POST /admin/generate-events", $"Generating {count} test event(s). This is a development-only endpoint.");
 
         try
         {
-            var result = await resetDataService.GenerateTestEventsAsync();
+            var result = await resetDataService.GenerateTestEventsAsync(count);
             logStream.Append("Information", "POST /admin/generate-events", $"Event generation complete: {result.EventsGenerated} events generated.");
             return Ok(result);
         }

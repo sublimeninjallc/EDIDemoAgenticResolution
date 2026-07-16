@@ -113,7 +113,7 @@ public class E2EWorkflowTests : IAsyncLifetime
     public async Task CompleteWorkflow_GenerateTriageResolve_ShouldTransitionThroughAllStages()
     {
         // Stage 1: Generate Events
-        var generateResponse = await _client!.PostAsync("/admin/generate-events", null);
+        var generateResponse = await _client!.PostAsync("/admin/generate-events?count=10", null);
         Assert.Equal(System.Net.HttpStatusCode.OK, generateResponse.StatusCode);
 
         var eventsAfterGenerate = await GetEventsAsync();
@@ -154,7 +154,7 @@ public class E2EWorkflowTests : IAsyncLifetime
         var eventCountBefore = statsBefore?.TotalEvents ?? 0;
 
         // Act - Generate events
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
 
         // Assert - Verify event count increased
         var statsAfter = await GetStatsAsync();
@@ -167,7 +167,7 @@ public class E2EWorkflowTests : IAsyncLifetime
     public async Task E2EWorkflow_DataConsistency_AllGeneratedEventsShouldBeTriageable()
     {
         // Arrange
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
         var eventsBeforeTriage = await GetEventsAsync();
         var generatedCount = eventsBeforeTriage.Count;
 
@@ -191,7 +191,7 @@ public class E2EWorkflowTests : IAsyncLifetime
     public async Task E2EWorkflow_DataConsistency_AnomalyStatusShouldReflectInStats()
     {
         // Arrange
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
         await _client.PostAsync("/admin/triage-all-events", null);
 
         var statsBefore = await GetStatsAsync();
@@ -227,7 +227,7 @@ public class E2EWorkflowTests : IAsyncLifetime
     public async Task E2EWorkflow_ConcurrentRequests_MultipleClientsShouldNotCorruptData()
     {
         // Arrange
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
         await _client.PostAsync("/admin/triage-all-events", null);
 
         var anomalies = await GetAnomaliesAsync(minimumCount: 3);
@@ -235,7 +235,7 @@ public class E2EWorkflowTests : IAsyncLifetime
 
         // Act - Send concurrent generate and triage requests
         var responses = await Task.WhenAll(
-            _client.PostAsync("/admin/generate-events", null),
+            _client.PostAsync("/admin/generate-events?count=10", null),
             _client.PostAsync("/admin/triage-all-events", null),
             _client.GetAsync("/operational/stats"));
 
@@ -256,7 +256,7 @@ public class E2EWorkflowTests : IAsyncLifetime
     public async Task E2EWorkflow_ConcurrentResolutions_MultipleAnomaliesShouldResolveIndependently()
     {
         // Arrange
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
         await _client.PostAsync("/admin/triage-all-events", null);
 
         var anomalies = await GetAnomaliesAsync(minimumCount: 3);
@@ -314,7 +314,7 @@ public class E2EWorkflowTests : IAsyncLifetime
     public async Task E2EWorkflow_ErrorRecovery_ShouldRecoverAfterFailedOperation()
     {
         // Arrange
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
         await _client.PostAsync("/admin/triage-all-events", null);
 
         var anomalies = await GetAnomaliesAsync();
@@ -346,7 +346,7 @@ public class E2EWorkflowTests : IAsyncLifetime
     public async Task E2EWorkflow_ClearData_ShouldClearAllData()
     {
         // Arrange - Generate some data
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
         await _client.PostAsync("/admin/triage-all-events", null);
 
         var statsBefore = await GetStatsAsync();
@@ -375,7 +375,7 @@ public class E2EWorkflowTests : IAsyncLifetime
         var timeout = TimeSpan.FromSeconds(30);
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
-        await _client!.PostAsync("/admin/generate-events", null);
+        await _client!.PostAsync("/admin/generate-events?count=10", null);
         await _client.PostAsync("/admin/triage-all-events", null);
 
         var anomalies = await GetAnomaliesAsync();

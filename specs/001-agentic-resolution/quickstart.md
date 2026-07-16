@@ -532,7 +532,7 @@ curl http://localhost:5097/system/logs | jq '.[] | select(.Level == "Error")'
 
 ## Next Steps
 
-- **Production Deployment**: See Implementation/Docs/ for cloud deployment guide
+- **Production Deployment**: See implementation/ for cloud deployment guide
 - **Custom Tools**: Add new operational tools by implementing IOperationalTool interface
 - **Performance Tuning**: Monitor /system/logs and database query times; add indexes as needed
 - **Integration Testing**: Extend tests/TrueCommerce.Api.Tests/ with additional triage + resolution scenarios

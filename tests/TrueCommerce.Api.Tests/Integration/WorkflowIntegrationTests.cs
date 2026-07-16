@@ -46,7 +46,7 @@ public class WorkflowIntegrationTests : IAsyncLifetime
         clearResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
         // Generate new events
-        var generateResponse = await _client.PostAsync("/admin/generate-events", null);
+        var generateResponse = await _client.PostAsync("/admin/generate-events?count=10", null);
         generateResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var resultContent = await generateResponse.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<JsonElement>(resultContent);
@@ -224,7 +224,7 @@ public class WorkflowIntegrationTests : IAsyncLifetime
     {
         // Setup: Generate events
         await _client!.PostAsync("/admin/clear-data", null);
-        await _client.PostAsync("/admin/generate-events", null);
+        await _client.PostAsync("/admin/generate-events?count=10", null);
 
         // Act: Triage all events
         var response = await _client.PostAsync("/admin/triage-all-events", null);
@@ -483,7 +483,7 @@ public class WorkflowIntegrationTests : IAsyncLifetime
         clearResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
         // Step 2: Generate events
-        var generateResponse = await _client.PostAsync("/admin/generate-events", null);
+        var generateResponse = await _client.PostAsync("/admin/generate-events?count=10", null);
         generateResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
         // Step 3: Triage all events

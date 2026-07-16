@@ -71,7 +71,7 @@ public sealed class ErrorClassifierLLM : IErrorClassifier
             {
                 // Use Task.Wait with timeout to block properly on async operation
                 var task = CallLlmAsync(eventSummary);
-                if (!task.Wait(TimeSpan.FromSeconds(5)))
+                if (!task.Wait(TimeSpan.FromSeconds(10)))
                 {
                     _logger.LogWarning("LLM classification timeout, using fallback");
                     return _fallbackClassifier.Classify(request);
@@ -167,21 +167,22 @@ public sealed class ErrorClassifierLLM : IErrorClassifier
         try
         {
             var client = GetOrCreateHttpClient();
-            var token = await GetAccessTokenAsync();
 
+            // v1 chat-completions endpoint: deployment goes in the body as "model".
+            // This model family rejects the legacy max_tokens/top_p parameters.
             var endpoint = _options.Endpoint.TrimEnd('/');
-            var url = $"{endpoint}/deployments/{_options.Deployment}/chat/completions?api-version=2024-02-15-preview";
+            var url = $"{endpoint}/chat/completions";
 
             var requestBody = new
             {
+                model = _options.Deployment,
                 messages = new object[]
                 {
                     new { role = "system", content = SystemPrompt },
                     new { role = "user", content = $"Classify these events:\n{eventSummary}\n\nProvide response as JSON." }
                 },
                 temperature = 0.2,
-                max_tokens = 200,
-                top_p = 0.95
+                max_completion_tokens = 500
             };
 
             var request = new HttpRequestMessage(HttpMethod.Post, url)
@@ -192,7 +193,17 @@ public sealed class ErrorClassifierLLM : IErrorClassifier
                     "application/json")
             };
 
-            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            // Prefer the configured API key (local dev); fall back to Azure AD tokens
+            // for managed-identity deployments.
+            if (!string.IsNullOrWhiteSpace(_options.ApiKey))
+            {
+                request.Headers.Add("api-key", _options.ApiKey);
+            }
+            else
+            {
+                var token = await GetAccessTokenAsync();
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            }
 
             var response = await client.SendAsync(request, cts.Token);
             response.EnsureSuccessStatusCode();

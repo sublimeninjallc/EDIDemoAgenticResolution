@@ -5,6 +5,7 @@ import {
   BookOpen,
   ChevronRight,
   Database,
+  FileText,
   HelpCircle,
   LayoutDashboard,
   Layers3,
@@ -35,6 +36,7 @@ type PartnerProfile = {
 
 type AnomalySummary = {
   Id: string
+  AnomalyType?: string
   PartnerId: string
   CorrelationId: string
   Title: string
@@ -86,6 +88,10 @@ type AnomalyResolutionResponse = {
   ReasoningSummary: string
   EscalationFlag: boolean
   Confidence: number
+  ProviderName?: string
+  ModelName?: string
+  PromptVersion?: string
+  FallbackReason?: string | null
 }
 
 type AgentAction = {
@@ -179,9 +185,12 @@ const navigation = [
   { label: 'Resolution Trace', icon: Sparkles },
   { label: 'Operation Logs', icon: Activity, group: 'reference' },
   { label: 'API Docs', icon: BookOpen, group: 'reference' },
-  { label: 'Assignment Parity', icon: BookOpen, group: 'reference' },
   { label: 'Documentation', icon: BookOpen, group: 'reference' },
+  { label: 'Assignment Parity', icon: BookOpen, group: 'assessment' },
+  { label: 'Deliverables', icon: FileText, group: 'assessment' },
 ]
+
+const NAV_SECTIONS = new Set(navigation.map((item) => item.label))
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:5000`
 
@@ -214,6 +223,15 @@ function formatUtc(value: string): string {
   }).format(new Date(value))
 }
 
+function formatPayload(raw: string): string {
+  try {
+    return JSON.stringify(JSON.parse(raw), null, 2)
+  } catch {
+    // Not JSON (e.g. raw X12 EDI segments) — show as-is.
+    return raw
+  }
+}
+
 export default function App() {
   const [dashboard, setDashboard] = useState<DashboardState>({
     Health: null,
@@ -227,6 +245,10 @@ export default function App() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   void [errorMessage]
   const [activeSection, setActiveSection] = useState(() => {
+    // A ?section= query param (used for in-app deep links, e.g. from the
+    // Assignment Parity page) takes priority over the last-used tab.
+    const fromUrl = new URLSearchParams(window.location.search).get('section')
+    if (fromUrl && NAV_SECTIONS.has(fromUrl)) return fromUrl
     return localStorage.getItem('activeSection') || 'Overview'
   })
   const [resolutionLogs, setResolutionLogs] = useState<string[]>([])
@@ -261,6 +283,10 @@ export default function App() {
     const saved = localStorage.getItem('eventFilters')
     return saved ? JSON.parse(saved) : { partner: '', eventType: '', status: '', correlationId: '' }
   })
+
+  // Deterministic-fallback popup: set to a reason string whenever a resolution
+  // was NOT produced by the LLM agent, so the operator is explicitly informed.
+  const [fallbackNotice, setFallbackNotice] = useState<string | null>(null)
 
   // Resolution outcome modal state
   const [showOutcomeModal, setShowOutcomeModal] = useState(false)
@@ -494,12 +520,12 @@ export default function App() {
 
   async function generateTestData() {
     setErrorMessage(null)
-    const toastId = showToast('Generating mocked events...', 'loading')
+    const toastId = showToast('Generating mocked event...', 'loading')
 
     try {
       const result = await apiPost<{EventsGenerated: number; Timestamp: string; MessageTypes: string[]}>('/admin/generate-events', {})
       removeToast(toastId)
-      showToast(`✓ Generated ${result.EventsGenerated} mocked events`, 'success', 2000)
+      showToast(`✓ Generated ${result.EventsGenerated} mocked event${result.EventsGenerated === 1 ? '' : 's'}`, 'success', 2000)
 
       // Refresh the dashboard to show new data
       setTimeout(() => void refreshDashboard(), 500)
@@ -516,9 +542,14 @@ export default function App() {
     const toastId = showToast('Calling Triage Agents...', 'loading')
 
     try {
-      const result = await apiPost<{EventsTriaged: number; AnomaliesCreated: number; AnomaliesAutoResolved: number}>('/admin/triage-all-events', {})
+      const result = await apiPost<{EventsTriaged: number; AnomaliesCreated: number; AnomaliesAutoResolved: number; ResolutionFallbackUsed?: boolean; ResolutionFallbackReason?: string | null}>('/admin/triage-all-events', {})
       removeToast(toastId)
       showToast(`✓ ${result.EventsTriaged} events triaged, ${result.AnomaliesCreated} anomalies created, ${result.AnomaliesAutoResolved ?? 0} auto-resolved`, 'success', 3000)
+
+      if (result.ResolutionFallbackUsed) {
+        setFallbackNotice(result.ResolutionFallbackReason
+          || 'The AI agent was not available; the deterministic rules engine handled the resolutions.')
+      }
 
       // Refresh the dashboard to show anomalies
       setTimeout(() => void refreshDashboard(), 500)
@@ -534,16 +565,19 @@ export default function App() {
   async function runResolve() {
     setErrorMessage(null)
     setIsResolving(true)
-    const anomaly = dashboard.Anomalies[0]
+    // Act on the anomaly the operator actually selected — not an arbitrary
+    // first-in-list pick — and use ITS real correlation ID to find the event
+    // that really caused it, matching how the "Triggered by" card link works.
+    const anomaly = dashboard.Anomalies.find((a) => a.Id === selectedAnomalyId)
     const partner = dashboard.Partners.find((item) => item.Id === anomaly?.PartnerId)
-    const event = dashboard.Events.find((item) => item.PartnerId === anomaly?.PartnerId)
+    const event = dashboard.Events.find((item) => item.CorrelationId === anomaly?.CorrelationId)
 
-    if (!anomaly || !partner || !event) {
-      setErrorMessage('No anomaly available.')
-      showToast('No anomalies to resolve', 'error', 3000)
-      addLog(`✗ Resolution failed: No data available`, {
-        error: 'Missing anomaly, partner, or event data',
-        action: 'Run "Triage All Events" first',
+    if (!anomaly || !partner) {
+      setErrorMessage('Select an anomaly first.')
+      showToast('Select an anomaly on the Anomalies tab first', 'error', 3000)
+      addLog(`✗ Resolution failed: No anomaly selected`, {
+        error: 'Select an anomaly card before invoking the resolution agent',
+        action: 'Go to Anomalies tab and click a card to select it',
         timestamp: new Date().toLocaleTimeString()
       })
       setIsResolving(false)
@@ -559,15 +593,15 @@ export default function App() {
       partnerTier: partner.PartnerTier,
       severity: `${anomaly.Severity}/10`,
       status: anomaly.ResolutionStatus,
-      sourceSystem: event.SourceSystem,
+      sourceSystem: event?.SourceSystem ?? 'unknown',
       timestamp: new Date().toLocaleTimeString()
     })
 
     try {
       const triageResult: EventsTriageResponse = {
         PartnerId: partner.Id,
-        CorrelationId: event.CorrelationId,
-        Classification: anomaly.Title,
+        CorrelationId: anomaly.CorrelationId,
+        Classification: anomaly.AnomalyType || anomaly.Title,
         Severity: anomaly.Severity,
         Remediation: anomaly.Summary,
         AiStatus: 'Success',
@@ -580,7 +614,7 @@ export default function App() {
         TriageResult: triageResult,
         BusinessContext: {
           PartnerTier: partner.PartnerTier,
-          DocumentType: event.SourceFormat,
+          DocumentType: event?.SourceFormat ?? '',
           ExpectedCadence: partner.ExpectedCadence,
           HistoricalSyncPatterns: `Expected ${partner.ExpectedCadence} syncs; last successful sync ${formatUtc(partner.LastSuccessfulSyncUtc)}`,
           LastKnownStatus: partner.IsActive ? 'Active' : 'Inactive',
@@ -590,33 +624,16 @@ export default function App() {
 
       removeToast(toastId)
 
-      // Check if this is a deterministic fallback response
-      const isDeterministicFallback = (response as any).Summary?.includes('Deterministic') || response.FinalStatus === '0'
+      // The provider metadata tells us truthfully whether the LLM agent produced
+      // this resolution or the deterministic rules engine did.
+      const isDeterministicFallback = response.ProviderName === 'DeterministicRules'
+        || (!!response.FallbackReason && response.FallbackReason !== 'None')
 
       if (isDeterministicFallback) {
-        // Show warning modal for fallback mode
-        const userConfirms = window.confirm(
-          '⚠️ Agent Unavailable - Fallback Mode\n\n' +
-          'The AI agent is not available. The system will use a deterministic fallback method instead.\n\n' +
-          'Tools that will be used:\n' +
-          response.ToolsInvoked.join('\n') + '\n\n' +
-          'Fallback Summary:\n' +
-          response.ReasoningSummary + '\n\n' +
-          'Do you want to proceed with this failover resolution?'
-        )
-
-        if (!userConfirms) {
-          setIsResolving(false)
-          showToast('✗ Fallback resolution cancelled', 'error', 3000)
-          addLog(`⚠️ User cancelled fallback resolution for ${partner.PartnerName}`, {
-            anomaly: anomaly.Title,
-            reason: 'User declined fallback method',
-            timestamp: new Date().toLocaleTimeString()
-          })
-          return
-        }
-
-        showToast('⚠️ Using fallback resolution method', 'warning', 3000)
+        setFallbackNotice(response.FallbackReason && response.FallbackReason !== 'None'
+          ? response.FallbackReason
+          : 'The AI agent was not available; the deterministic rules engine produced this resolution.')
+        showToast('⚠️ Resolved via deterministic fallback', 'warning', 3000)
       }
 
       showToast(`✓ Resolution: ${response.FinalStatus}`, 'success', 3000)
@@ -697,7 +714,28 @@ export default function App() {
 
   useEffect(() => {
     localStorage.setItem('activeSection', activeSection)
+    // Keep the address bar in sync (replaceState, no history entry / no reload)
+    // so the current tab is bookmarkable and linkable via ?section=<Tab>.
+    const url = new URL(window.location.href)
+    url.searchParams.set('section', activeSection)
+    window.history.replaceState(null, '', url)
   }, [activeSection])
+
+  // Let same-origin embedded pages (e.g. the Assignment Parity iframe) jump the
+  // app to a specific tab without leaving the app or reloading the page.
+  useEffect(() => {
+    function handleMessage(event: MessageEvent) {
+      if (event.origin !== window.location.origin) return
+      const data = event.data as { type?: string; section?: string } | undefined
+      if (data?.type === 'navigate-section' && data.section && NAV_SECTIONS.has(data.section)) {
+        setActiveSection(data.section)
+        setSidebarOpen(false)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+    }
+    window.addEventListener('message', handleMessage)
+    return () => window.removeEventListener('message', handleMessage)
+  }, [])
 
   // Load audit trail when anomaly is selected
   useEffect(() => {
@@ -781,7 +819,7 @@ export default function App() {
           {navigation.map((item, idx) => {
             const Icon = item.icon
             const isActive = activeSection === item.label
-            const showDivider = idx > 0 && !navigation[idx - 1].group && item.group === 'reference'
+            const showDivider = idx > 0 && item.group && item.group !== navigation[idx - 1].group
             return (
               <div key={item.label}>
                 {showDivider && <div className="nav-divider" />}
@@ -874,7 +912,7 @@ export default function App() {
                 onClick={() => void generateTestData()}
               >
                 <Sparkles size={16} />
-                Generate Mocked Events
+                Generate Mocked Event
               </button>
               <button
                 className="sequence-button"
@@ -891,6 +929,7 @@ export default function App() {
                 type="button"
                 onClick={() => void runResolve()}
                 disabled={isResolving}
+                title={selectedAnomalyId ? undefined : 'Select an anomaly on the Anomalies tab first, or this will show an error'}
                 style={{ opacity: isResolving ? 0.6 : 1, cursor: isResolving ? 'wait' : 'pointer' }}
               >
                 <ShieldCheck size={16} />
@@ -1299,16 +1338,33 @@ export default function App() {
             {statusFilteredEvents.length === 0 ? (
               <p className="log-empty">{dashboard.Events.length === 0 ? 'No events' : 'No matching events. Try adjusting filters.'}</p>
             ) : (
-              pagedEvents.map((event) => (
+              pagedEvents.map((event) => {
+              const eventPartner = dashboard.Partners.find((p) => p.Id === event.PartnerId)
+              // Same CorrelationId links a RawEvent to the Anomaly it produced (if any) —
+              // this is a display-only join; nothing here changes backend state.
+              const resultingAnomaly = dashboard.Anomalies.find((a) => a.CorrelationId === event.CorrelationId)
+              return (
               <article className="event-card" key={event.Id}>
                 <div className="event-header">
                   <div>
                     <strong>{event.EventType}</strong>
+                    <span className="event-partner">{eventPartner?.PartnerName || 'Unknown Partner'}</span>
                     <p>{event.NormalizedSummary}</p>
                   </div>
-                  <span className="pill">{event.Classification}</span>
+                  <div className="event-header-badges">
+                    <span className="pill">{event.Classification}</span>
+                    {resultingAnomaly && (
+                      <span className={`status-badge ${resultingAnomaly.ResolutionStatus.toLowerCase()}`}>
+                        → {resultingAnomaly.ResolutionStatus}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <dl className="event-grid">
+                  <div>
+                    <dt>Partner</dt>
+                    <dd>{eventPartner?.PartnerCode || '—'}</dd>
+                  </div>
                   <div>
                     <dt>Correlation</dt>
                     <dd>{event.CorrelationId}</dd>
@@ -1326,8 +1382,14 @@ export default function App() {
                     <dd>{formatUtc(event.ObservedAtUtc)}</dd>
                   </div>
                 </dl>
+                {event.RawPayload && (
+                  <details className="payload-details">
+                    <summary>View payload</summary>
+                    <pre className="payload-pre">{formatPayload(event.RawPayload)}</pre>
+                  </details>
+                )}
               </article>
-              ))
+              )})
             )}
           </div>
           {renderPager(eventsPage, eventsPageCount, setEventsPage)}
@@ -1363,6 +1425,10 @@ export default function App() {
             ) : (
               pagedAnomalies.map((anomaly) => {
                 const partner = dashboard.Partners.find((p) => p.Id === anomaly.PartnerId)
+                // Same CorrelationId links this Anomaly back to the RawEvent that triggered
+                // it — a display-only join so the operator can see what actually happened,
+                // not just the classifier's generic remediation text.
+                const sourceEvent = dashboard.Events.find((e) => e.CorrelationId === anomaly.CorrelationId)
                 const detectedDate = new Date(anomaly.DetectedAtUtc)
                 const nowUtc = new Date()
                 const ageMinutes = Math.floor((nowUtc.getTime() - detectedDate.getTime()) / 60000)
@@ -1420,11 +1486,31 @@ export default function App() {
                       )}
                     </div>
 
-                    <p className="business-impact">{anomaly.Summary}</p>
+                    {sourceEvent && (
+                      <p className="business-impact triggered-by">
+                        <strong>Triggered by:</strong> {sourceEvent.EventType} — {sourceEvent.NormalizedSummary}
+                      </p>
+                    )}
+                    <p className="business-impact"><strong>Recommended action:</strong> {anomaly.Summary}</p>
 
-                    <div className="anomaly-card-footer">
-                      <span className="detected-time">Detected: {formatUtc(anomaly.DetectedAtUtc)}</span>
-                    </div>
+                    <dl className="anomaly-detail-grid">
+                      <div>
+                        <dt>Type</dt>
+                        <dd>{anomaly.AnomalyType || '—'}</dd>
+                      </div>
+                      <div>
+                        <dt>Correlation</dt>
+                        <dd>{anomaly.CorrelationId || '—'}</dd>
+                      </div>
+                      <div>
+                        <dt>Detected</dt>
+                        <dd>{formatUtc(anomaly.DetectedAtUtc)}</dd>
+                      </div>
+                      <div>
+                        <dt>{anomaly.ResolvedAtUtc ? (anomaly.ResolutionStatus === 'Escalated' ? 'Escalated' : 'Resolved') : 'Status Since'}</dt>
+                        <dd>{anomaly.ResolvedAtUtc ? formatUtc(anomaly.ResolvedAtUtc) : ageDisplay}</dd>
+                      </div>
+                    </dl>
                   </article>
                 )
               })
@@ -2140,7 +2226,65 @@ export default function App() {
           </div>
         </section>
 
+        <section className={`panel ${activeSection === 'Deliverables' ? '' : 'compact-hide'}`}>
+          <div className="panel-heading">
+            <h2>Deliverables</h2>
+            <span className="subtle">The original assignment documents, rendered in-app for review</span>
+          </div>
+          <div style={{
+            height: '1000px',
+            background: '#fff',
+            borderRadius: '4px',
+            border: '1px solid #e5e7eb',
+            overflow: 'hidden'
+          }}>
+            <iframe
+              title="Assignment Deliverables"
+              src="/assignment-deliverables.html"
+              style={{
+                width: '100%',
+                height: '100%',
+                border: 'none',
+                display: 'block',
+                background: '#fff'
+              }}
+            />
+          </div>
+        </section>
+
       </main>
+
+      {/* Deterministic Fallback Notice */}
+      {fallbackNotice && (
+        <div className="modal-overlay" onClick={() => setFallbackNotice(null)}>
+          <div className="modal-content fallback-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h1>⚠️ Deterministic Fallback Used</h1>
+              <button type="button" className="modal-close" onClick={() => setFallbackNotice(null)}>✕</button>
+            </div>
+            <div style={{ padding: '1.25rem 1.5rem' }}>
+              <p style={{ margin: 0, color: '#92400e', background: '#fef3c7', border: '1px solid #f59e0b', borderRadius: '0.5rem', padding: '0.75rem 1rem', fontSize: '0.9rem' }}>
+                The LLM agent did not produce this resolution — the deterministic rules engine handled it instead.
+              </p>
+              <p style={{ margin: '1rem 0 0.25rem', fontWeight: 600, fontSize: '0.85rem', color: '#374151' }}>Reason</p>
+              <p style={{ margin: 0, fontSize: '0.85rem', color: '#4b5563' }}>{fallbackNotice}</p>
+              <p style={{ margin: '1rem 0 0', fontSize: '0.8rem', color: '#6b7280' }}>
+                Results are still valid and fully audited, but were produced by rules, not LLM reasoning.
+                Check the Foundry endpoint, API key, and network connectivity to restore the agentic path.
+              </p>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1.25rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setFallbackNotice(null)}
+                  style={{ padding: '0.5rem 1.25rem', background: '#3b82f6', color: '#fff', border: 'none', borderRadius: '0.375rem', cursor: 'pointer', fontWeight: 600 }}
+                >
+                  Understood
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Resolution Outcome Modal */}
       {showOutcomeModal && (
@@ -2314,10 +2458,11 @@ export default function App() {
 
                     <h3>Getting Started</h3>
                     <ol>
-                      <li>Access the system at http://localhost:3000</li>
+                      <li>Access the system at http://localhost:5173 (Vite dev) or http://localhost:3000 (Docker)</li>
                       <li>Check API Status in top-right corner (should be Green/Healthy)</li>
-                      <li>Click "Generate Events" to create test data</li>
-                      <li>Watch the Dashboard Stats Panel update in real-time</li>
+                      <li>Click "Generate Mocked Event" — each click creates ONE event, cycling through the scenario catalog (inventory sync, PO, shipment, invoice, EDI 997, connection timeout, auth failure)</li>
+                      <li>Click "Triage All Events Agent" to classify it; qualifying events become anomalies and are resolved autonomously by the agent</li>
+                      <li>Repeat one event at a time to walk each scenario end to end, watching the Dashboard update in real-time</li>
                     </ol>
                   </div>
                 )}
@@ -2425,6 +2570,18 @@ export default function App() {
                       <li>Partner tier classification</li>
                       <li>Health status indicators</li>
                     </ul>
+
+                    <h3>What does Partner Tier mean?</h3>
+                    <p>Tier is a business-priority label on each partner (visible as the colored badge on Partner, Anomaly, and Resolution cards). It is not a technical setting — it tells the agent how much slack to give a partner before escalating to a human, and it directly changes anomaly behavior:</p>
+                    <dl>
+                      <dt>Tier1 — strategic / high-value partner</dt>
+                      <dd>Adds <code>+2</code> to the calculated severity score and <code>+3%</code> to resolution confidence for any anomaly. Automatically triggers the <code>notify_partner_outreach</code> tool regardless of classification. When the LLM agent reasons about the case, it is explicitly instructed to <em>escalate if uncertain</em> — Tier1 issues are the ones most likely to reach a human reviewer.</dd>
+                      <dt>Tier2 — standard partner</dt>
+                      <dd>Adds <code>+1</code> to severity and <code>+2%</code> confidence. This is the default assumed tier whenever a request omits the partner's business context.</dd>
+                      <dt>Tier3 — lower-priority partner</dt>
+                      <dd>No severity or confidence bonus. The agent is instructed it <em>can resolve automatically</em> if the health-check tools come back clean, so Tier3 anomalies are the most likely to auto-resolve without escalation.</dd>
+                    </dl>
+                    <p>In short: the same failure (e.g. a missed EDI acknowledgement) is scored and handled differently depending on who it happened to — a Tier1 partner's anomaly runs hotter and is escalated faster, while the identical anomaly on a Tier3 partner is more likely to be resolved autonomously.</p>
                   </div>
                 )}
 
@@ -2478,7 +2635,7 @@ Step 5: Complete
 
                     <h3>Quick Tips</h3>
                     <ul>
-                      <li>📌 Use "Generate Events" to populate test data quickly</li>
+                      <li>📌 "Generate Mocked Event" creates one event per click, cycling event types — ideal for demoing scenarios one at a time</li>
                       <li>📌 Click "Refresh" button to force dashboard update</li>
                       <li>📌 Check "Operation Logs" for detailed error messages</li>
                       <li>📌 View "Resolution Trace" to debug agent decisions</li>
@@ -2504,7 +2661,7 @@ Step 5: Complete
                     <p><strong>Problem:</strong> Events queue is empty</p>
                     <p><strong>Solutions:</strong></p>
                     <ol>
-                      <li>Click "Generate Events" to create test data</li>
+                      <li>Click "Generate Mocked Event" (one event per click) to create test data</li>
                       <li>Verify database isn't cleared (check "Operation Logs")</li>
                       <li>Try refreshing the page (Ctrl+R)</li>
                       <li>Check API is running and responding</li>

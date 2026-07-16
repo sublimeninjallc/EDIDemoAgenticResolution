@@ -6,7 +6,7 @@ I use this document to record the product discovery work that informs the soluti
 
 The solution design document is:
 
-- `Assignment/Agentic_Anomaly_Resolution_SD.md`
+- `assignment/Agentic_Anomaly_Resolution_SD.md`
 
 ---
 

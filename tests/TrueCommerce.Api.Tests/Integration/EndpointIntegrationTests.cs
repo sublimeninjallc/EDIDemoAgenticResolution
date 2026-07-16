@@ -443,7 +443,7 @@ public class EndpointIntegrationTests : IAsyncLifetime
     {
         await _client!.PostAsync("/admin/clear-data", null);
 
-        var response = await _client.PostAsync("/admin/generate-events", null);
+        var response = await _client.PostAsync("/admin/generate-events?count=10", null);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var resultContent = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<JsonElement>(resultContent);

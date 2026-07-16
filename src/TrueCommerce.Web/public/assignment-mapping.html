@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <title>Assignment Requirements Mapping - Anomaly Resolution</title>
     <style>
         * {
@@ -227,6 +228,38 @@
             font-weight: bold;
             margin-right: 5px;
         }
+
+        /* Real in-app navigation links: clicking these jumps the running
+           dashboard to the matching tab without leaving the app. */
+        .app-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            margin: 2px 4px 2px 0;
+            background: white;
+            color: #667eea;
+            border: 1px solid #667eea;
+            border-radius: 999px;
+            font-size: 0.8em;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .app-link:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .app-link:after {
+            content: "↗";
+        }
+
+        .app-link-row {
+            margin-top: 8px;
+        }
     </style>
 </head>
 <body>
@@ -269,8 +302,12 @@
                     <p><strong>Requirement:</strong> Provide a high-level diagram showing data flow from disparate systems through ingestion, into data lake (Snowflake), and how AI service interacts.</p>
                     <div class="mapping">
                         <span class="mapping-label">✓ Deliverable Location:</span>
-                        <p><code>docs/Architectural_Decision_Record.md</code> - Contains system architecture overview, component interactions, and decision rationale</p>
-                        <p><code>docs/Agentic_Anomaly_Resolution_SD.md</code> - Solution Design with detailed pipeline architecture</p>
+                        <p><code>assignment/Architectural_Decision_Record.md</code> - Contains system architecture overview, component interactions, and decision rationale</p>
+                        <p><code>assignment/Agentic_Anomaly_Resolution_SD.md</code> - Solution Design with detailed pipeline architecture</p>
+                        <div class="app-link-row">
+                            <a class="app-link" href="#" onclick="gotoApp('Agents'); return false;">See the live pipeline: Agents tab</a>
+                            <a class="app-link" href="#" onclick="gotoApp('Resolution Trace'); return false;">Resolution Trace tab</a>
+                        </div>
                     </div>
                 </div>
 
@@ -281,12 +318,12 @@
                     <div class="mapping">
                         <span class="mapping-label">✓ Implementation:</span>
                         <ul class="checklist">
-                            <li><strong>Event Ingestion:</strong> Multiple partner event sources → normalized RawEvent model</li>
-                            <li><strong>Anomaly Detection:</strong> Event patterns trigger anomaly creation via SeverityScorer</li>
-                            <li><strong>Agent Reasoning:</strong> Anomalies routed to Azure Foundry agents for autonomous resolution</li>
+                            <li><strong>Event Ingestion:</strong> Multiple partner event sources → normalized RawEvent model — <a class="app-link" href="#" onclick="gotoApp('Events'); return false;">Events tab</a></li>
+                            <li><strong>Anomaly Detection:</strong> Event patterns trigger anomaly creation via SeverityScorer — <a class="app-link" href="#" onclick="gotoApp('Anomalies'); return false;">Anomalies tab</a></li>
+                            <li><strong>Agent Reasoning:</strong> Anomalies routed to Azure Foundry agents for autonomous resolution — <a class="app-link" href="#" onclick="gotoApp('Agents'); return false;">Agents tab</a></li>
                             <li><strong>Tool Invocation:</strong> Agents call tools: check-partner-health, notify-partner-outreach, open-internal-ticket, escalate-to-operations</li>
-                            <li><strong>Resolution Trace:</strong> Complete audit trail of agent reasoning, tool results, and actions</li>
-                            <li><strong>Analytics:</strong> Operational metrics dashboard with resolution success rates and trends</li>
+                            <li><strong>Resolution Trace:</strong> Complete audit trail of agent reasoning, tool results, and actions — <a class="app-link" href="#" onclick="gotoApp('Resolution Trace'); return false;">Resolution Trace tab</a></li>
+                            <li><strong>Analytics:</strong> Operational metrics dashboard with resolution success rates and trends — <a class="app-link" href="#" onclick="gotoApp('Overview'); return false;">Overview tab</a></li>
                         </ul>
                     </div>
                 </div>
@@ -323,6 +360,10 @@
                             <li>Returns validated, structured response</li>
                             <li>Handles LLM failures gracefully with fallback classification</li>
                         </ul>
+                        <div class="app-link-row">
+                            <a class="app-link" href="#" onclick="gotoApp('API Docs'); return false;">Try it live: API Docs tab</a>
+                            <a class="app-link" href="#" onclick="gotoApp('Events'); return false;">See results: Events tab</a>
+                        </div>
                     </div>
                 </div>
 
@@ -341,6 +382,11 @@
                             <li>Records all actions taken with confidence and escalation status</li>
                             <li>Persists audit trail to database</li>
                         </ul>
+                        <div class="app-link-row">
+                            <a class="app-link" href="#" onclick="gotoApp('API Docs'); return false;">Try it live: API Docs tab</a>
+                            <a class="app-link" href="#" onclick="gotoApp('Anomalies'); return false;">Anomalies tab</a>
+                            <a class="app-link" href="#" onclick="gotoApp('Resolution Trace'); return false;">Resolution Trace tab</a>
+                        </div>
                     </div>
                 </div>
 
@@ -351,15 +397,18 @@
                     <div class="mapping">
                         <span class="mapping-label">✓ Additional Endpoints:</span>
                         <ul class="checklist">
-                            <li><span class="badge">GET</span> <code>/operational/anomalies</code> - Retrieve all detected anomalies</li>
-                            <li><span class="badge">GET</span> <code>/operational/events</code> - Retrieve all operational events</li>
-                            <li><span class="badge">GET</span> <code>/operational/partners</code> - Retrieve partner catalog</li>
-                            <li><span class="badge">GET</span> <code>/operational/stats</code> - Dashboard metrics and KPIs</li>
-                            <li><span class="badge">GET</span> <code>/operational/anomalies/{id}</code> - Specific anomaly with details</li>
-                            <li><span class="badge">GET</span> <code>/operational/anomalies/{id}/resolution-trace</code> - Agent reasoning chain</li>
-                            <li><span class="badge">GET</span> <code>/operational/anomalies/{id}/audit-trail</code> - Complete audit history</li>
-                            <li><span class="badge">GET</span> <code>/operational/agent-actions</code> - Real-time agent activity</li>
+                            <li><span class="badge">GET</span> <code>/operational/anomalies</code> - Retrieve all detected anomalies — <a class="app-link" href="#" onclick="gotoApp('Anomalies'); return false;">Anomalies tab</a></li>
+                            <li><span class="badge">GET</span> <code>/operational/events</code> - Retrieve all operational events — <a class="app-link" href="#" onclick="gotoApp('Events'); return false;">Events tab</a></li>
+                            <li><span class="badge">GET</span> <code>/operational/partners</code> - Retrieve partner catalog — <a class="app-link" href="#" onclick="gotoApp('Partners'); return false;">Partners tab</a></li>
+                            <li><span class="badge">GET</span> <code>/operational/stats</code> - Dashboard metrics and KPIs — <a class="app-link" href="#" onclick="gotoApp('Overview'); return false;">Overview tab</a></li>
+                            <li><span class="badge">GET</span> <code>/operational/anomalies/{id}</code> - Specific anomaly with details — <a class="app-link" href="#" onclick="gotoApp('Anomalies'); return false;">Anomalies tab</a></li>
+                            <li><span class="badge">GET</span> <code>/operational/anomalies/{id}/resolution-trace</code> - Agent reasoning chain — <a class="app-link" href="#" onclick="gotoApp('Resolution Trace'); return false;">Resolution Trace tab</a></li>
+                            <li><span class="badge">GET</span> <code>/operational/anomalies/{id}/audit-trail</code> - Complete audit history — <a class="app-link" href="#" onclick="gotoApp('Agents'); return false;">Agents tab</a></li>
+                            <li><span class="badge">GET</span> <code>/operational/agent-actions</code> - Real-time agent activity — <a class="app-link" href="#" onclick="gotoApp('Agents'); return false;">Agents tab</a></li>
                         </ul>
+                        <div class="app-link-row">
+                            <a class="app-link" href="#" onclick="gotoApp('API Docs'); return false;">Browse the full live schema: API Docs tab</a>
+                        </div>
                     </div>
                 </div>
 
@@ -614,12 +663,13 @@
                     <div class="mapping">
                         <span class="mapping-label">✓ Documentation Files:</span>
                         <ul class="checklist">
-                            <li><code>docs/Architectural_Decision_Record.md</code> - Core architecture decisions</li>
-                            <li><code>docs/Agentic_Anomaly_Resolution_SD.md</code> - Solution design rationale</li>
-                            <li><code>docs/Agentic_Delivery_Operating_Model.md</code> - Delivery strategy and team model</li>
-                            <li><code>DECISIONS.md</code> - Implementation decisions and tradeoffs</li>
+                            <li><code>assignment/Architectural_Decision_Record.md</code> - Core architecture decisions and tradeoffs (18 ADR entries)</li>
+                            <li><code>assignment/Agentic_Anomaly_Resolution_SD.md</code> - Solution design rationale</li>
                             <li><code>README.md</code> - Comprehensive documentation and setup guide</li>
                         </ul>
+                        <div class="app-link-row">
+                            <a class="app-link" href="#" onclick="gotoApp('Documentation'); return false;">In-app user documentation</a>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -667,12 +717,15 @@
                         <h4>Terminal 1: Start API</h4>
                         <p><code>cd src/TrueCommerce.Api && dotnet run</code></p>
                         <p>API runs on <code>http://localhost:5000</code></p>
-                        <p>Swagger UI: <code>http://localhost:5000/swagger</code></p>
+                        <p>Swagger UI: <code>http://localhost:5000/swagger</code> — <a class="app-link" href="#" onclick="gotoApp('API Docs'); return false;">open in this app</a></p>
                     </div>
                     <div class="tech-stack">
                         <h4>Terminal 2: Start React UI</h4>
                         <p><code>cd src/TrueCommerce.Web && npm install && npm run dev</code></p>
                         <p>UI runs on <code>http://localhost:5173</code></p>
+                    </div>
+                    <div class="app-link-row">
+                        <a class="app-link" href="#" onclick="gotoApp('Overview'); return false;">Jump to the live Overview dashboard</a>
                     </div>
                 </div>
             </section>
@@ -680,9 +733,18 @@
 
         <footer>
             <p>Anomaly Resolution | Technical Assessment Implementation</p>
-            <p>For detailed requirements and assignment context, see <code>docs/</code> folder</p>
+            <p>For detailed requirements and assignment context, see <code>assignment/</code> folder</p>
             <p>Last updated: July 2026 | Status: Production-Ready POC</p>
         </footer>
     </div>
+    <script>
+        // This page is loaded in an iframe inside the running dashboard (same
+        // origin). Clicking an .app-link asks the PARENT window to switch tabs
+        // instead of navigating this iframe anywhere, so the reviewer never
+        // leaves the app.
+        function gotoApp(section) {
+            window.parent.postMessage({ type: 'navigate-section', section: section }, window.location.origin);
+        }
+    </script>
 </body>
 </html>

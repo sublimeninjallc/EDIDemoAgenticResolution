@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TrueCommerce.Api.Infrastructure;
 using Xunit;
@@ -84,7 +85,15 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
 
         builder.ConfigureAppConfiguration((context, config) =>
         {
-            // Configure for testing if needed
+            // Tests must never call the real LLM endpoint (slow, rate-limited, and
+            // non-deterministic). Force the deterministic provider regardless of the
+            // developer's local Foundry configuration or user-secrets.
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Foundry:Endpoint"] = "",
+                ["Foundry:ApiKey"] = "",
+                ["Foundry:FallbackMode"] = "Deterministic"
+            });
         });
     }
 

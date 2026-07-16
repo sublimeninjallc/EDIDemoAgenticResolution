@@ -26,11 +26,11 @@ Spec Kit gives me a structured path from specification to implementation without
 
 The implementation team must treat these artifacts as authoritative:
 
-1. `Assignment/Agentic_Technical_Interview_Prompt.md`
-2. `Assignment/Agentic_Anomaly_Resolution_PRD.md`
-3. `Assignment/Agentic_Anomaly_Resolution_SD.md`
-4. `Assignment/Architectural_Decision_Record.md`
-5. `Assignment/Agentic_Delivery_Operating_Model.md`
+1. `assignment/Agentic_Technical_Interview_Prompt.md`
+2. `assignment/Agentic_Anomaly_Resolution_PRD.md`
+3. `assignment/Agentic_Anomaly_Resolution_SD.md`
+4. `assignment/Architectural_Decision_Record.md`
+5. `Agentic_Delivery_Operating_Model.md`
 6. GitHub Project issues
 7. This spec-driven implementation document
 
@@ -188,11 +188,11 @@ I use a master handoff prompt after the spec and issues are ready.
 You are working in the TrueCommerce assessment repository.
 
 Source of truth:
-- Assignment/Agentic_Technical_Interview_Prompt.md
-- Assignment/Agentic_Anomaly_Resolution_PRD.md
-- Assignment/Agentic_Anomaly_Resolution_SD.md
-- Assignment/Architectural_Decision_Record.md
-- Assignment/Agentic_Delivery_Operating_Model.md
+- assignment/Agentic_Technical_Interview_Prompt.md
+- assignment/Agentic_Anomaly_Resolution_PRD.md
+- assignment/Agentic_Anomaly_Resolution_SD.md
+- assignment/Architectural_Decision_Record.md
+- Agentic_Delivery_Operating_Model.md
 - The GitHub issue assigned to you
 
 Rules:

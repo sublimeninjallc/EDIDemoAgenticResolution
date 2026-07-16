@@ -426,6 +426,9 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("EventType")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -477,6 +480,7 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                             CanonicalEventId = new Guid("d3b9e97f-0df5-4c08-8a83-6cb42e3ae101"),
                             CorrelationId = "SYNC-20260707-001",
                             CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 0, 10, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Description = "Expected EDI 997 functional acknowledgement not received within 4 hours of transmission",
                             EventType = "997Missing",
                             ExternalReference = "PO-10492",
                             ObservedAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -495,6 +499,7 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                             CanonicalEventId = new Guid("f8d4a6e2-7f21-4f1f-bf89-aeac11b0e102"),
                             CorrelationId = "SYNC-20260707-002",
                             CreatedAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 2, 5, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Description = "Payment gateway did not respond; request timeout after 45 seconds",
                             EventType = "Timeout",
                             ExternalReference = "INV-5512",
                             ObservedAtUtc = new DateTimeOffset(new DateTime(2026, 7, 7, 14, 2, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
