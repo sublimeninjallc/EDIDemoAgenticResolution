@@ -59,6 +59,7 @@ public sealed class TriagedEvent : AuditedEntity
     public bool FallbackUsed { get; set; }
     public string ModelName { get; set; } = string.Empty;
     public string ModelVersion { get; set; } = string.Empty;
+    public string? PromptVersion { get; set; }
     public decimal Confidence { get; set; }
     public string Summary { get; set; } = string.Empty;
     public string EvidenceJson { get; set; } = string.Empty;
@@ -94,6 +95,7 @@ public sealed class ResolutionTrace : AuditedEntity
     public string TraceSummary { get; set; } = string.Empty;
     public string ModelName { get; set; } = string.Empty;
     public string ModelVersion { get; set; } = string.Empty;
+    public string? PromptVersion { get; set; }
     public DateTimeOffset StartedAtUtc { get; set; }
     public DateTimeOffset? CompletedAtUtc { get; set; }
 }

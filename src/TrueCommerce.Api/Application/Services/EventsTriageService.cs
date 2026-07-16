@@ -69,6 +69,7 @@ public sealed class EventsTriageService(
             FallbackUsed = response.AiStatus == "Fallback",
             ModelName = response.ModelName,
             ModelVersion = response.ModelVersion,
+            PromptVersion = response.PromptVersion,
             Confidence = response.Confidence,
             Summary = response.Classification,
             EvidenceJson = System.Text.Json.JsonSerializer.Serialize(request.Events),

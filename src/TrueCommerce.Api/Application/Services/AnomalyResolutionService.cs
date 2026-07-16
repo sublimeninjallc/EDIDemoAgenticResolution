@@ -38,6 +38,14 @@ public sealed class AnomalyResolutionService(
                 ? parsedTier
                 : PartnerTier.Tier3;
 
+        // Contextual metadata from the alert; derived from the partner record when the caller omits it
+        var historicalSyncPatterns = !string.IsNullOrWhiteSpace(request.BusinessContext.HistoricalSyncPatterns)
+            ? request.BusinessContext.HistoricalSyncPatterns
+            : $"Expected cadence: {(string.IsNullOrWhiteSpace(request.BusinessContext.ExpectedCadence) ? "unknown" : request.BusinessContext.ExpectedCadence)}; last recorded activity {partner.UpdatedAtUtc:yyyy-MM-dd HH:mm} UTC";
+        var lastKnownStatus = !string.IsNullOrWhiteSpace(request.BusinessContext.LastKnownStatus)
+            ? request.BusinessContext.LastKnownStatus
+            : (partner.IsActive ? "Active" : "Inactive");
+
         var toolContext = new OperationalToolContext
         {
             PartnerId = partner.Id,
@@ -50,7 +58,9 @@ public sealed class AnomalyResolutionService(
                 : ErrorCategory.Unknown,
             Severity = request.TriageResult.Severity,
             DocumentType = request.BusinessContext.DocumentType,
-            ExpectedCadence = request.BusinessContext.ExpectedCadence
+            ExpectedCadence = request.BusinessContext.ExpectedCadence,
+            HistoricalSyncPatterns = historicalSyncPatterns,
+            LastKnownStatus = lastKnownStatus
         };
 
         var startedAtUtc = DateTimeOffset.UtcNow;
@@ -112,6 +122,7 @@ public sealed class AnomalyResolutionService(
             TraceSummary = plan.Summary,
             ModelName = plan.ProviderMetadata.ModelName,
             ModelVersion = plan.ProviderMetadata.ModelVersion,
+            PromptVersion = plan.ProviderMetadata.PromptVersion,
             StartedAtUtc = startedAtUtc,
             CompletedAtUtc = completedAtUtc,
             CreatedAtUtc = completedAtUtc,

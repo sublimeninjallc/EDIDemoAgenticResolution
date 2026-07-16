@@ -111,6 +111,68 @@ public class AgenticOrchestrationIntegrationTests : IDisposable
         // Cleanup if needed
     }
 
+    #region Alert Context Metadata Tests
+
+    [Fact]
+    public async Task DeterministicPlan_AddsInternalTicket_WhenLastKnownStatusIndicatesOutage()
+    {
+        var provider = new DeterministicResolutionAgentProvider(
+            Options.Create(new FoundryRuntimeOptions()),
+            _mockClassifier.Object,
+            _mockScorer.Object);
+
+        var context = new OperationalToolContext
+        {
+            PartnerId = Guid.NewGuid(),
+            AnomalyId = Guid.NewGuid(),
+            CorrelationId = "test-correlation",
+            PartnerName = "TestPartner",
+            PartnerTier = PartnerTier.Tier2,
+            // MissingAcknowledgement at severity 4 would not open a ticket on its own
+            ErrorCategory = ErrorCategory.MissingAcknowledgement,
+            Severity = 4,
+            DocumentType = "PO",
+            ExpectedCadence = "Daily",
+            LastKnownStatus = "Inactive since 2026-07-14",
+            HistoricalSyncPatterns = "Daily syncs; last success 26h ago"
+        };
+
+        var plan = await provider.CreatePlanAsync(context);
+
+        plan.ToolNames.Should().Contain("open_internal_ticket");
+        plan.Summary.Should().Contain("Inactive since 2026-07-14");
+        plan.Summary.Should().Contain("Daily syncs; last success 26h ago");
+    }
+
+    [Fact]
+    public async Task DeterministicPlan_DoesNotAddTicket_WhenStatusIsHealthy()
+    {
+        var provider = new DeterministicResolutionAgentProvider(
+            Options.Create(new FoundryRuntimeOptions()),
+            _mockClassifier.Object,
+            _mockScorer.Object);
+
+        var context = new OperationalToolContext
+        {
+            PartnerId = Guid.NewGuid(),
+            AnomalyId = Guid.NewGuid(),
+            CorrelationId = "test-correlation",
+            PartnerName = "TestPartner",
+            PartnerTier = PartnerTier.Tier2,
+            ErrorCategory = ErrorCategory.MissingAcknowledgement,
+            Severity = 4,
+            DocumentType = "PO",
+            ExpectedCadence = "Daily",
+            LastKnownStatus = "Active"
+        };
+
+        var plan = await provider.CreatePlanAsync(context);
+
+        plan.ToolNames.Should().NotContain("open_internal_ticket");
+    }
+
+    #endregion
+
     #region Tool Orchestration Tests
 
     [Fact]

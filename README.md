@@ -19,7 +19,7 @@ The assignment artifacts and design documents live in `docs/`:
 
 1. **Ingest / simulate**: synthetic partner events are generated in-code (`POST /admin/generate-events` creates a fixed batch of 10 events) or streamed continuously by the event broadcaster.
 2. **Triage**: `POST /events/triage` classifies each event, assigns a severity score, and returns a structured remediation suggestion with provider metadata (model, prompt version, confidence, fallback reason).
-3. **Resolve**: `POST /anomalies/resolve` runs the agentic resolution: a plan is produced, at least three operational tools are invoked (check partner health, check sync history, open internal ticket, notify partner outreach, escalate to operations), and a **resolution trace** (reasoning summary, tool call chain with real timings, escalation decision, confidence) is persisted and returned.
+3. **Resolve**: `POST /anomalies/resolve` runs the agentic resolution. The alert carries contextual metadata (partner tier, historical sync patterns, last known status) that feeds the agent's reasoning; a plan is produced, at least three operational tools are invoked (check partner health, check sync history, open internal ticket, notify partner outreach, escalate to operations), and a **resolution trace** (reasoning summary, tool call chain with real timings, escalation decision, confidence, prompt version) is persisted and returned.
 4. **Audit**: every LLM interaction, tool invocation, and state change is written to an audit log and retrievable via the audit-trail endpoints.
 5. **Observe**: the React dashboard shows events, anomalies, agent actions, resolution outcomes, and live system logs.
 
@@ -92,7 +92,7 @@ docker-compose up -d
 | Dockerfile / containerization | `Dockerfile`, `docker-compose.yml` |
 | CI pipeline (bonus) | `.github/workflows/ci.yml` |
 | Tradeoff documentation (ADR) | [docs/Architectural_Decision_Record.md](docs/Architectural_Decision_Record.md) |
-| Prompt versioning & graceful degradation | `Foundry` options (`PromptVersion`), provider fallback with recorded `FallbackReason` |
+| Prompt versioning & graceful degradation | `Foundry` options (`PromptVersion`), persisted on every `ResolutionTrace`/`TriagedEvent`; provider fallback with recorded `FallbackReason` |
 
 ## Code and Commit Standards
 

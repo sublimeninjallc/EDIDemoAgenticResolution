@@ -58,6 +58,12 @@ public sealed class BusinessContext
     public string PartnerTier { get; set; } = string.Empty;
     public string DocumentType { get; set; } = string.Empty;
     public string ExpectedCadence { get; set; } = string.Empty;
+
+    /// <summary>Summary of the partner's recent sync behavior (e.g. "Daily syncs, last success 26h ago").</summary>
+    public string HistoricalSyncPatterns { get; set; } = string.Empty;
+
+    /// <summary>Last known operational status of the partner connection (e.g. "Active", "Inactive since 2026-07-14").</summary>
+    public string LastKnownStatus { get; set; } = string.Empty;
 }
 
 public sealed class AnomalyResolutionResponse

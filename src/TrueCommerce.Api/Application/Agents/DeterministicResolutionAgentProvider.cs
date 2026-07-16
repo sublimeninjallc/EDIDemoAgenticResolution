@@ -141,6 +141,17 @@ public sealed class DeterministicResolutionAgentProvider : IResolutionAgentProvi
             tools.Add("notify_partner_outreach");
         }
 
+        // A partner already known to be down or degraded warrants a ticket even when
+        // the classification alone would not open one.
+        var statusIndicatesOutage = !string.IsNullOrWhiteSpace(context.LastKnownStatus)
+            && (context.LastKnownStatus.Contains("inactive", StringComparison.OrdinalIgnoreCase)
+                || context.LastKnownStatus.Contains("degraded", StringComparison.OrdinalIgnoreCase)
+                || context.LastKnownStatus.Contains("down", StringComparison.OrdinalIgnoreCase));
+        if (statusIndicatesOutage && !tools.Contains("open_internal_ticket"))
+        {
+            tools.Add("open_internal_ticket");
+        }
+
         var escalate = context.Severity >= 7 || context.ErrorCategory is ErrorCategory.UpstreamOutage or ErrorCategory.AuthenticationFailure or ErrorCategory.InvalidSchema;
         if (escalate)
         {
@@ -164,6 +175,16 @@ public sealed class DeterministicResolutionAgentProvider : IResolutionAgentProvi
             ErrorCategory.RateLimited => "Deterministic agent selected backoff-oriented actions because the remote system is throttling requests.",
             _ => "Deterministic agent selected the default operational workflow because no stronger rule matched."
         };
+
+        // Surface the contextual metadata the plan was based on in the reasoning trace.
+        if (!string.IsNullOrWhiteSpace(context.LastKnownStatus))
+        {
+            summary += $" Last known status: {context.LastKnownStatus}.";
+        }
+        if (!string.IsNullOrWhiteSpace(context.HistoricalSyncPatterns))
+        {
+            summary += $" Sync history: {context.HistoricalSyncPatterns}.";
+        }
 
         return Task.FromResult(new ResolutionPlan
         {

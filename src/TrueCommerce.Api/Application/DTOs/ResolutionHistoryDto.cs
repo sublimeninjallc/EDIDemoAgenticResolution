@@ -14,6 +14,7 @@ public sealed class ResolutionHistoryDto
     public decimal Confidence { get; set; }
     public string TraceSummary { get; set; } = string.Empty;
     public string ModelName { get; set; } = string.Empty;
+    public string? PromptVersion { get; set; }
     public DateTimeOffset StartedAtUtc { get; set; }
     public DateTimeOffset? CompletedAtUtc { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }

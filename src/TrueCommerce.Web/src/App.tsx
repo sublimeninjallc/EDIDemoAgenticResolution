@@ -514,6 +514,8 @@ export default function App() {
           PartnerTier: partner.PartnerTier,
           DocumentType: event.SourceFormat,
           ExpectedCadence: partner.ExpectedCadence,
+          HistoricalSyncPatterns: `Expected ${partner.ExpectedCadence} syncs; last successful sync ${formatUtc(partner.LastSuccessfulSyncUtc)}`,
+          LastKnownStatus: partner.IsActive ? 'Active' : 'Inactive',
         },
         OperatorInstructions: 'Use the current working set and record the recommended action.',
       })

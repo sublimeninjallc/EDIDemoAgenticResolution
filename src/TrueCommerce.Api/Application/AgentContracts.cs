@@ -103,6 +103,8 @@ public sealed class OperationalToolContext
     public int Severity { get; set; }
     public string DocumentType { get; set; } = string.Empty;
     public string ExpectedCadence { get; set; } = string.Empty;
+    public string HistoricalSyncPatterns { get; set; } = string.Empty;
+    public string LastKnownStatus { get; set; } = string.Empty;
 }
 
 public sealed class OperationalToolResult

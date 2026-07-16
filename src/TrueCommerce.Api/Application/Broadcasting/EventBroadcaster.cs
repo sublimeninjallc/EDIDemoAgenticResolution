@@ -263,11 +263,23 @@ public sealed class EventBroadcaster : IEventBroadcaster, IDisposable
     {
         try
         {
+            // Build the alert's contextual metadata from the partner profile rather than placeholders
+            var partnerProfile = _catalog.FindPartner(partnerId);
+            var hoursSinceLastSync = partnerProfile is null
+                ? (double?)null
+                : (DateTimeOffset.UtcNow - partnerProfile.LastSuccessfulSyncUtc).TotalHours;
+
             var businessContext = new BusinessContext
             {
-                PartnerTier = "Tier1",
+                PartnerTier = partnerProfile?.PartnerTier ?? "Tier3",
                 DocumentType = "PO",
-                ExpectedCadence = "Daily"
+                ExpectedCadence = partnerProfile?.ExpectedCadence ?? "Daily",
+                HistoricalSyncPatterns = partnerProfile is null
+                    ? string.Empty
+                    : $"Expected {partnerProfile.ExpectedCadence} syncs; last successful sync {hoursSinceLastSync:F0}h ago",
+                LastKnownStatus = partnerProfile is null
+                    ? string.Empty
+                    : (partnerProfile.IsActive ? "Active" : "Inactive")
             };
 
             var request = new AnomalyResolutionRequest

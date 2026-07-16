@@ -65,11 +65,6 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("ResolvedAtUtc")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
                     b.Property<int>("Severity")
                         .HasColumnType("int");
 
@@ -188,11 +183,6 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                     b.Property<string>("Reasoning")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
                     b.Property<bool?>("Success")
                         .HasColumnType("bit");
 
@@ -248,11 +238,6 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
 
                     b.Property<DateTimeOffset?>("NextRunAtUtc")
                         .HasColumnType("datetimeoffset");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
 
                     b.Property<string>("ScenarioName")
                         .IsRequired()
@@ -314,11 +299,6 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
 
                     b.Property<Guid>("RawEventId")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
 
                     b.Property<string>("SourceFormat")
                         .IsRequired()
@@ -393,11 +373,6 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                     b.Property<string>("PartnerTier")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
 
                     b.Property<string>("SourceSystem")
                         .IsRequired()
@@ -475,11 +450,6 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
 
                     b.Property<DateTimeOffset>("ReceivedAtUtc")
                         .HasColumnType("datetimeoffset");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
 
                     b.Property<string>("SourceFormat")
                         .IsRequired()
@@ -573,6 +543,9 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("PromptVersion")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("RecommendedAction")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -580,11 +553,6 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                     b.Property<string>("ResolutionState")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
 
                     b.Property<DateTimeOffset>("StartedAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -650,11 +618,6 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                     b.Property<string>("ResponseJson")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
 
                     b.Property<DateTimeOffset>("StartedAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -738,14 +701,12 @@ namespace TrueCommerce.Api.Infrastructure.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("PromptVersion")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("RemediationHint")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
 
                     b.Property<int>("Severity")
                         .HasColumnType("int");

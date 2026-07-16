@@ -188,6 +188,115 @@ public class ResolutionServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ResolveAsync_PassesAlertContextMetadataToPlanner()
+    {
+        var anomaly = _dbContext.Anomalies.First();
+        var partner = _catalog.Partners[0];
+
+        var request = new AnomalyResolutionRequest
+        {
+            AnomalyId = anomaly.Id,
+            PartnerId = partner.Id,
+            TriageResult = new EventsTriageResponse { Classification = "DelayedSync", Severity = 5 },
+            BusinessContext = new BusinessContext
+            {
+                PartnerTier = "Tier1",
+                DocumentType = "X12",
+                ExpectedCadence = "Daily",
+                HistoricalSyncPatterns = "Daily syncs; last success 26h ago",
+                LastKnownStatus = "Degraded"
+            }
+        };
+
+        OperationalToolContext? capturedContext = null;
+        _mockProvider
+            .Setup(p => p.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .Callback<OperationalToolContext, CancellationToken>((ctx, _) => capturedContext = ctx)
+            .ReturnsAsync(new ResolutionPlan
+            {
+                FinalStatus = ResolutionStatus.Resolved,
+                ToolNames = new List<string>(),
+                ProviderMetadata = new ProviderMetadata()
+            });
+
+        await _service.ResolveAsync(request);
+
+        capturedContext.Should().NotBeNull();
+        capturedContext!.HistoricalSyncPatterns.Should().Be("Daily syncs; last success 26h ago");
+        capturedContext.LastKnownStatus.Should().Be("Degraded");
+    }
+
+    [Fact]
+    public async Task ResolveAsync_DerivesAlertContextFromPartnerWhenOmitted()
+    {
+        var anomaly = _dbContext.Anomalies.First();
+        var partner = _catalog.Partners[0];
+
+        var request = new AnomalyResolutionRequest
+        {
+            AnomalyId = anomaly.Id,
+            PartnerId = partner.Id,
+            TriageResult = new EventsTriageResponse { Classification = "DelayedSync", Severity = 5 },
+            BusinessContext = new BusinessContext { PartnerTier = "Tier1", DocumentType = "X12", ExpectedCadence = "Daily" }
+        };
+
+        OperationalToolContext? capturedContext = null;
+        _mockProvider
+            .Setup(p => p.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .Callback<OperationalToolContext, CancellationToken>((ctx, _) => capturedContext = ctx)
+            .ReturnsAsync(new ResolutionPlan
+            {
+                FinalStatus = ResolutionStatus.Resolved,
+                ToolNames = new List<string>(),
+                ProviderMetadata = new ProviderMetadata()
+            });
+
+        await _service.ResolveAsync(request);
+
+        capturedContext.Should().NotBeNull();
+        capturedContext!.HistoricalSyncPatterns.Should().NotBeNullOrWhiteSpace();
+        capturedContext.LastKnownStatus.Should().Be("Active");
+    }
+
+    [Fact]
+    public async Task ResolveAsync_PersistsPromptVersionOnResolutionTrace()
+    {
+        var anomaly = _dbContext.Anomalies.First();
+        var partner = _catalog.Partners[0];
+
+        var request = new AnomalyResolutionRequest
+        {
+            AnomalyId = anomaly.Id,
+            PartnerId = partner.Id,
+            TriageResult = new EventsTriageResponse { Classification = "MissingAcknowledgement", Severity = 4 },
+            BusinessContext = new BusinessContext { PartnerTier = "Tier1", DocumentType = "X12", ExpectedCadence = "Daily" }
+        };
+
+        var plan = new ResolutionPlan
+        {
+            FinalStatus = ResolutionStatus.Resolved,
+            ToolNames = new List<string> { "check_partner_health" },
+            ProviderMetadata = new ProviderMetadata
+            {
+                ProviderName = "TestProvider",
+                ModelName = "test-model",
+                ModelVersion = "1.0",
+                PromptVersion = "2.3"
+            }
+        };
+
+        _mockProvider
+            .Setup(p => p.CreatePlanAsync(It.IsAny<OperationalToolContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(plan);
+
+        var result = await _service.ResolveAsync(request);
+
+        var trace = _dbContext.ResolutionTraces.First(t => t.Id == result.TraceId);
+        trace.PromptVersion.Should().Be("2.3");
+        result.PromptVersion.Should().Be("2.3");
+    }
+
+    [Fact]
     public async Task ResolveAsync_WithEscalation_SetsEscalationFlag()
     {
         var anomaly = _dbContext.Anomalies.First();

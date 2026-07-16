@@ -402,6 +402,8 @@ public sealed class AzureFoundryAgentProvider : IResolutionAgentProvider
             Partner Tier: {context.PartnerTier}
             Document Type: {context.DocumentType}
             Expected Cadence: {context.ExpectedCadence}
+            Historical Sync Patterns: {context.HistoricalSyncPatterns}
+            Last Known Status: {context.LastKnownStatus}
             Partner Name: {context.PartnerName}
             Correlation ID: {context.CorrelationId}
 
