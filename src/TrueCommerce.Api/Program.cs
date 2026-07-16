@@ -33,7 +33,7 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
     {
-        Title = "TrueCommerce Agentic Resolution API",
+        Title = "Anomaly Resolution API",
         Version = "1.0.0",
         Description = "Event triage, agentic resolution, and operational orchestration platform for B2B integration anomalies",
         Contact = new OpenApiContact
@@ -213,7 +213,7 @@ app.UseSwagger(options =>
 
 app.UseSwaggerUI(options =>
 {
-    options.SwaggerEndpoint("/swagger/v1/swagger.json", "TrueCommerce API v1.0");
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "Anomaly Resolution API v1.0");
     options.RoutePrefix = "swagger";
     options.DocExpansion(Swashbuckle.AspNetCore.SwaggerUI.DocExpansion.List);
     options.DefaultModelsExpandDepth(2);

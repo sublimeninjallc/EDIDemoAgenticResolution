@@ -179,6 +179,7 @@ const navigation = [
   { label: 'Resolution Trace', icon: Sparkles },
   { label: 'Operation Logs', icon: Activity, group: 'reference' },
   { label: 'API Docs', icon: BookOpen, group: 'reference' },
+  { label: 'Assignment Parity', icon: BookOpen, group: 'reference' },
   { label: 'Documentation', icon: BookOpen, group: 'reference' },
 ]
 
@@ -283,6 +284,16 @@ export default function App() {
   // Mobile sidebar state
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
+  // Status filters and paging for the list sections (Events / Anomalies / Agents)
+  const PAGE_SIZE = 8
+  const [eventStatusFilter, setEventStatusFilter] = useState<'All' | 'Pending' | 'Triaged'>('All')
+  const [eventsPage, setEventsPage] = useState(1)
+  const [anomalyStatusFilter, setAnomalyStatusFilter] = useState<'All' | 'Open' | 'Resolved' | 'Escalated'>('All')
+  const [anomaliesPage, setAnomaliesPage] = useState(1)
+  const [agentLogFilter, setAgentLogFilter] = useState<'All' | 'Triage' | 'Anomalies' | 'Resolution' | 'Tools'>('All')
+  const [agentLogsPage, setAgentLogsPage] = useState(1)
+  const [agentActionsPage, setAgentActionsPage] = useState(1)
+
   function addLog(message: string, details?: Record<string, string>) {
     const timestamp = new Date().toLocaleTimeString()
     const logEntry = details
@@ -330,14 +341,71 @@ export default function App() {
     if (eventFilters.eventType) {
       results = results.filter((e) => e.EventType.toLowerCase().includes(eventFilters.eventType.toLowerCase()))
     }
-    if (eventFilters.status) {
-      results = results.filter((e) => e.SourceFormat?.toLowerCase().includes(eventFilters.status.toLowerCase()) || false)
-    }
     if (eventFilters.correlationId) {
       results = results.filter((e) => e.CorrelationId.toLowerCase().includes(eventFilters.correlationId.toLowerCase()))
     }
     return results
   }, [dashboard.Events, dashboard.Partners, eventFilters])
+
+  // Events: status chips (the Classification field carries the raw event status) + paging
+  const statusFilteredEvents = useMemo(
+    () => (eventStatusFilter === 'All' ? filteredEvents : filteredEvents.filter((e) => e.Classification === eventStatusFilter)),
+    [filteredEvents, eventStatusFilter],
+  )
+  const eventsPageCount = Math.max(1, Math.ceil(statusFilteredEvents.length / PAGE_SIZE))
+  const pagedEvents = useMemo(
+    () => statusFilteredEvents.slice((eventsPage - 1) * PAGE_SIZE, eventsPage * PAGE_SIZE),
+    [statusFilteredEvents, eventsPage],
+  )
+
+  // Anomalies: resolution-status chips + paging
+  const filteredAnomalies = useMemo(
+    () => (anomalyStatusFilter === 'All' ? dashboard.Anomalies : dashboard.Anomalies.filter((a) => a.ResolutionStatus === anomalyStatusFilter)),
+    [dashboard.Anomalies, anomalyStatusFilter],
+  )
+  const anomaliesPageCount = Math.max(1, Math.ceil(filteredAnomalies.length / PAGE_SIZE))
+  const pagedAnomalies = useMemo(
+    () => filteredAnomalies.slice((anomaliesPage - 1) * PAGE_SIZE, anomaliesPage * PAGE_SIZE),
+    [filteredAnomalies, anomaliesPage],
+  )
+
+  // Agents: workflow-stage chips over the audit log + paging
+  const filteredAuditLogs = useMemo(() => {
+    switch (agentLogFilter) {
+      case 'Triage': return auditLogs.filter((l) => l.EventType.startsWith('TRIAGE'))
+      case 'Anomalies': return auditLogs.filter((l) => l.EventType === 'ANOMALY_CREATED')
+      case 'Resolution': return auditLogs.filter((l) => l.EventType.startsWith('RESOLUTION'))
+      case 'Tools': return auditLogs.filter((l) => l.EventType === 'TOOL_INVOCATION')
+      default: return auditLogs
+    }
+  }, [auditLogs, agentLogFilter])
+  const agentLogsPageCount = Math.max(1, Math.ceil(filteredAuditLogs.length / PAGE_SIZE))
+  const pagedAuditLogs = useMemo(
+    () => filteredAuditLogs.slice((agentLogsPage - 1) * PAGE_SIZE, agentLogsPage * PAGE_SIZE),
+    [filteredAuditLogs, agentLogsPage],
+  )
+  const agentActionsPageCount = Math.max(1, Math.ceil(agentActions.length / PAGE_SIZE))
+  const pagedAgentActions = useMemo(
+    () => agentActions.slice((agentActionsPage - 1) * PAGE_SIZE, agentActionsPage * PAGE_SIZE),
+    [agentActions, agentActionsPage],
+  )
+
+  // Keep the current page valid when filters change or lists shrink
+  useEffect(() => { if (eventsPage > eventsPageCount) setEventsPage(1) }, [eventsPage, eventsPageCount])
+  useEffect(() => { if (anomaliesPage > anomaliesPageCount) setAnomaliesPage(1) }, [anomaliesPage, anomaliesPageCount])
+  useEffect(() => { if (agentLogsPage > agentLogsPageCount) setAgentLogsPage(1) }, [agentLogsPage, agentLogsPageCount])
+  useEffect(() => { if (agentActionsPage > agentActionsPageCount) setAgentActionsPage(1) }, [agentActionsPage, agentActionsPageCount])
+
+  function renderPager(page: number, pageCount: number, setPage: (page: number) => void) {
+    if (pageCount <= 1) return null
+    return (
+      <div className="pager">
+        <button type="button" className="pager-btn" disabled={page <= 1} onClick={() => setPage(page - 1)}>← Prev</button>
+        <span className="pager-info">Page {page} of {pageCount}</span>
+        <button type="button" className="pager-btn" disabled={page >= pageCount} onClick={() => setPage(page + 1)}>Next →</button>
+      </div>
+    )
+  }
 
   const criticalCount = useMemo(
     () => dashboard.Anomalies.filter((item) => item.Severity >= 4).length,
@@ -755,7 +823,7 @@ export default function App() {
           </button>
           <div>
             <p className="eyebrow">Operational control plane</p>
-            <h1>TrueCommerce anomaly resolution</h1>
+            <h1>Anomaly Resolution</h1>
           </div>
 
           <div className="header-stack">
@@ -1171,7 +1239,21 @@ export default function App() {
         <section className={`panel ${activeSection === 'Events' ? '' : 'compact-hide'}`}>
           <div className="panel-heading">
             <h2>Events</h2>
-            <span className="subtle">Latest operational records ({filteredEvents.length} / {dashboard.Events.length})</span>
+            <span className="subtle">Latest operational records ({statusFilteredEvents.length} / {dashboard.Events.length})</span>
+          </div>
+
+          {/* Status chips: demonstrate the Pending → Triaged lifecycle */}
+          <div className="status-chips">
+            {(['All', 'Pending', 'Triaged'] as const).map((status) => (
+              <button
+                type="button"
+                key={status}
+                className={`status-chip ${eventStatusFilter === status ? 'active' : ''}`}
+                onClick={() => { setEventStatusFilter(status); setEventsPage(1) }}
+              >
+                {status} ({status === 'All' ? filteredEvents.length : filteredEvents.filter((e) => e.Classification === status).length})
+              </button>
+            ))}
           </div>
 
           {/* Event Filters */}
@@ -1214,10 +1296,10 @@ export default function App() {
           </div>
 
           <div className="stack">
-            {filteredEvents.length === 0 ? (
+            {statusFilteredEvents.length === 0 ? (
               <p className="log-empty">{dashboard.Events.length === 0 ? 'No events' : 'No matching events. Try adjusting filters.'}</p>
             ) : (
-              filteredEvents.map((event) => (
+              pagedEvents.map((event) => (
               <article className="event-card" key={event.Id}>
                 <div className="event-header">
                   <div>
@@ -1248,6 +1330,7 @@ export default function App() {
               ))
             )}
           </div>
+          {renderPager(eventsPage, eventsPageCount, setEventsPage)}
         </section>
         <section className={`panel ${activeSection === 'Anomalies' ? '' : 'compact-hide'}`}>
           <div className="panel-heading">
@@ -1259,11 +1342,26 @@ export default function App() {
             </h2>
             <span className="subtle">{openCount} open | {criticalCount} critical</span>
           </div>
+
+          {/* Resolution-status chips: Open → Resolved / Escalated */}
+          <div className="status-chips">
+            {(['All', 'Open', 'Resolved', 'Escalated'] as const).map((status) => (
+              <button
+                type="button"
+                key={status}
+                className={`status-chip ${anomalyStatusFilter === status ? 'active' : ''}`}
+                onClick={() => { setAnomalyStatusFilter(status); setAnomaliesPage(1) }}
+              >
+                {status} ({status === 'All' ? dashboard.Anomalies.length : dashboard.Anomalies.filter((a) => a.ResolutionStatus === status).length})
+              </button>
+            ))}
+          </div>
+
           <div className="anomalies-grid">
-            {dashboard.Anomalies.length === 0 ? (
-              <p className="focus-copy">No anomalies detected. Run Load Partner Events → Classify Event to populate.</p>
+            {filteredAnomalies.length === 0 ? (
+              <p className="focus-copy">{dashboard.Anomalies.length === 0 ? 'No anomalies detected. Run Load Partner Events → Classify Event to populate.' : `No ${anomalyStatusFilter.toLowerCase()} anomalies.`}</p>
             ) : (
-              dashboard.Anomalies.map((anomaly) => {
+              pagedAnomalies.map((anomaly) => {
                 const partner = dashboard.Partners.find((p) => p.Id === anomaly.PartnerId)
                 const detectedDate = new Date(anomaly.DetectedAtUtc)
                 const nowUtc = new Date()
@@ -1332,6 +1430,7 @@ export default function App() {
               })
             )}
           </div>
+          {renderPager(anomaliesPage, anomaliesPageCount, setAnomaliesPage)}
         </section>
 
         <section className={`panel ${activeSection === 'Resolution' ? '' : 'compact-hide'}`}>
@@ -1399,7 +1498,32 @@ export default function App() {
                 <HelpCircle size={16} />
               </span>
             </h2>
-            <span className="subtle">Full conversation log with LLM and tool orchestration ({auditLogs.length} events)</span>
+            <span className="subtle">Full conversation log with LLM and tool orchestration ({filteredAuditLogs.length} / {auditLogs.length} events)</span>
+          </div>
+
+          {/* Workflow-stage chips over the audit log */}
+          <div className="status-chips">
+            {(['All', 'Triage', 'Anomalies', 'Resolution', 'Tools'] as const).map((stage) => {
+              const count = stage === 'All'
+                ? auditLogs.length
+                : stage === 'Triage'
+                  ? auditLogs.filter((l) => l.EventType.startsWith('TRIAGE')).length
+                  : stage === 'Anomalies'
+                    ? auditLogs.filter((l) => l.EventType === 'ANOMALY_CREATED').length
+                    : stage === 'Resolution'
+                      ? auditLogs.filter((l) => l.EventType.startsWith('RESOLUTION')).length
+                      : auditLogs.filter((l) => l.EventType === 'TOOL_INVOCATION').length
+              return (
+                <button
+                  type="button"
+                  key={stage}
+                  className={`status-chip ${agentLogFilter === stage ? 'active' : ''}`}
+                  onClick={() => { setAgentLogFilter(stage); setAgentLogsPage(1) }}
+                >
+                  {stage} ({count})
+                </button>
+              )
+            })}
           </div>
 
           {auditLogs.length === 0 && agentActions.length === 0 ? (
@@ -1409,10 +1533,10 @@ export default function App() {
           ) : (
             <div className="stack">
               {/* Audit Trail - Full Message Log */}
-              {auditLogs.length > 0 && (
+              {filteredAuditLogs.length > 0 && (
                 <div style={{ marginBottom: '24px', borderTop: '2px solid #3b82f6', paddingTop: '16px' }}>
-                  <h3 style={{ marginBottom: '16px', color: '#1f2937', fontSize: '1rem' }}>📋 Complete Message Log ({auditLogs.length} events)</h3>
-                  {auditLogs.map((log) => (
+                  <h3 style={{ marginBottom: '16px', color: '#1f2937', fontSize: '1rem' }}>📋 Complete Message Log ({filteredAuditLogs.length} events)</h3>
+                  {pagedAuditLogs.map((log) => (
                     <div key={log.Id} style={{ marginBottom: '20px', borderLeft: '4px solid #3b82f6', paddingLeft: '16px', background: '#f9fafb', padding: '16px', borderRadius: '4px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                         <strong style={{ color: '#1f2937' }}>
@@ -1481,6 +1605,7 @@ export default function App() {
                       )}
                     </div>
                   ))}
+                  {renderPager(agentLogsPage, agentLogsPageCount, setAgentLogsPage)}
                 </div>
               )}
 
@@ -1488,7 +1613,7 @@ export default function App() {
               {agentActions.length > 0 && (
                 <div style={{ borderTop: '2px solid #8b5cf6', paddingTop: '16px' }}>
                   <h3 style={{ marginBottom: '16px', color: '#1f2937', fontSize: '1rem' }}>🔧 Tool Actions Summary ({agentActions.length} calls)</h3>
-                  {agentActions.map((action, idx) => (
+                  {pagedAgentActions.map((action, idx) => (
                     <div key={idx} style={{ padding: '12px 16px', marginBottom: '8px', borderBottom: '1px solid #e5e7eb', background: idx % 2 === 0 ? '#f9fafb' : '#fff' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '8px' }}>
                         <div style={{ fontWeight: 600, color: '#1f2937' }}>{action.ToolName}</div>
@@ -1506,6 +1631,7 @@ export default function App() {
                       )}
                     </div>
                   ))}
+                  {renderPager(agentActionsPage, agentActionsPageCount, setAgentActionsPage)}
                 </div>
               )}
             </div>
@@ -1984,6 +2110,32 @@ export default function App() {
                 </body>
                 </html>
               `}
+            />
+          </div>
+        </section>
+
+        <section className={`panel ${activeSection === 'Assignment Parity' ? '' : 'compact-hide'}`}>
+          <div className="panel-heading">
+            <h2>Assignment Parity</h2>
+            <span className="subtle">Every assignment requirement mapped to where it is implemented in this solution</span>
+          </div>
+          <div style={{
+            height: '1000px',
+            background: '#fff',
+            borderRadius: '4px',
+            border: '1px solid #e5e7eb',
+            overflow: 'hidden'
+          }}>
+            <iframe
+              title="Assignment Requirements Mapping"
+              src="/assignment-mapping.html"
+              style={{
+                width: '100%',
+                height: '100%',
+                border: 'none',
+                display: 'block',
+                background: '#fff'
+              }}
             />
           </div>
         </section>

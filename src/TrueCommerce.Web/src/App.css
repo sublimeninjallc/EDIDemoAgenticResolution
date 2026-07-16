@@ -1973,6 +1973,72 @@ td span {
   background: #dc2626;
 }
 
+/* Status filter chips (Events / Anomalies / Agents sections) */
+.status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem 0 0.75rem;
+}
+
+.status-chip {
+  padding: 0.35rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #4b5563;
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.status-chip:hover {
+  background: #e5e7eb;
+}
+
+.status-chip.active {
+  color: #1d4ed8;
+  background: #dbeafe;
+  border-color: #3b82f6;
+  font-weight: 600;
+}
+
+/* Pagination controls */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0.75rem 0 0.25rem;
+}
+
+.pager-btn {
+  padding: 0.35rem 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #374151;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.pager-btn:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+.pager-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pager-info {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
 .modal-content {
   background: white;
   border-radius: 12px;
