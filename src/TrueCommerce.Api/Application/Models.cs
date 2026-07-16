@@ -119,6 +119,7 @@ public sealed class AnomalySummary
 {
     public Guid Id { get; set; }
     public Guid PartnerId { get; set; }
+    public string CorrelationId { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public int Severity { get; set; }

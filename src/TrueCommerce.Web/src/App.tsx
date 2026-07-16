@@ -516,8 +516,38 @@ export default function App() {
       })
 
       removeToast(toastId)
+
+      // Check if this is a deterministic fallback response
+      const isDeterministicFallback = (response as any).Summary?.includes('Deterministic') || response.FinalStatus === '0'
+
+      if (isDeterministicFallback) {
+        // Show warning modal for fallback mode
+        const userConfirms = window.confirm(
+          '⚠️ Agent Unavailable - Fallback Mode\n\n' +
+          'The AI agent is not available. The system will use a deterministic fallback method instead.\n\n' +
+          'Tools that will be used:\n' +
+          response.ToolsInvoked.join('\n') + '\n\n' +
+          'Fallback Summary:\n' +
+          response.ReasoningSummary + '\n\n' +
+          'Do you want to proceed with this failover resolution?'
+        )
+
+        if (!userConfirms) {
+          setIsResolving(false)
+          showToast('✗ Fallback resolution cancelled', 'error', 3000)
+          addLog(`⚠️ User cancelled fallback resolution for ${partner.PartnerName}`, {
+            anomaly: anomaly.Title,
+            reason: 'User declined fallback method',
+            timestamp: new Date().toLocaleTimeString()
+          })
+          return
+        }
+
+        showToast('⚠️ Using fallback resolution method', 'warning', 3000)
+      }
+
       showToast(`✓ Resolution: ${response.FinalStatus}`, 'success', 3000)
-      addLog(`✓ Resolution complete: ${response.FinalStatus}`, {
+      addLog(`✓ Resolution complete: ${response.FinalStatus}${isDeterministicFallback ? ' (Fallback)' : ''}`, {
         status: response.FinalStatus,
         partner: partner.PartnerName,
         anomaly: anomaly.Title,
@@ -525,6 +555,7 @@ export default function App() {
         confidence: `${(response.Confidence * 100).toFixed(0)}%`,
         requiresReview: response.EscalationFlag ? 'Yes' : 'No',
         summary: response.ReasoningSummary,
+        fallback: isDeterministicFallback ? 'Yes' : 'No',
         timestamp: new Date().toLocaleTimeString()
       })
       setActionState((current) => ({ ...current, Resolution: response }))

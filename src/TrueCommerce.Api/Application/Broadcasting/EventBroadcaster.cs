@@ -366,12 +366,24 @@ public sealed class EventBroadcaster : IEventBroadcaster, IDisposable
             {
                 var dbContext = scope.ServiceProvider.GetRequiredService<TrueCommerceDbContext>();
 
+                // Fetch triaged event to get correlation ID
+                var triagedEvent = await dbContext.TriagedEvents
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(t => t.Id == triagedEventId, cancellationToken);
+
+                if (triagedEvent is null)
+                {
+                    _logStream.Append("Warning", "EventBroadcaster", $"Triaged event not found: {triagedEventId}");
+                    return Guid.Empty;
+                }
+
                 // Create anomaly
                 var anomaly = new Anomaly
                 {
                     Id = Guid.NewGuid(),
                     PartnerId = partnerId,
                     TriagedEventId = triagedEventId,
+                    CorrelationId = triagedEvent.CorrelationId,
                     AnomalyType = triageResponse.Classification,
                     Title = $"{triageResponse.Classification} - Severity {triageResponse.Severity}",
                     Description = triageResponse.Remediation,

@@ -962,7 +962,7 @@ td span {
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 1rem;
   padding: 1rem;
 }
@@ -1556,6 +1556,10 @@ td span {
     grid-template-columns: 1fr;
   }
 
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
   .hero-actions {
     justify-content: flex-start;
   }
@@ -1852,6 +1856,11 @@ td span {
 
 .btn-confirm:hover {
   background: #059669;
+}
+
+/* Hamburger button - desktop hide */
+.hamburger-button {
+  display: none;
 }
 
 /* Event Filtering */
@@ -2183,7 +2192,7 @@ td span {
 
   /* Mobile hamburger menu */
   .hamburger-button {
-    display: flex;
+    display: flex !important;
     align-items: center;
     justify-content: center;
     width: 40px;

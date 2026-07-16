@@ -266,6 +266,7 @@ public class ResetDataService(
                     {
                         Id = anomalyId.Value,
                         PartnerId = rawEvent.PartnerId,
+                        CorrelationId = correlationId,
                         TriagedEventId = triageId,
                         AnomalyType = triageResponse.Classification ?? "Unknown",
                         Title = $"{triageResponse.Classification ?? "Unknown"} - {partner.PartnerName ?? "Unknown Partner"}",

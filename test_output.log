@@ -1,3 +1,0 @@
-  Determining projects to restore...
-C:\Users\SublimeNinjaUser\Desktop\TrueCommerce\Solution\src\TrueCommerce.Api\TrueCommerce.Api.csproj : warning NU1902: Package 'Swashbuckle.AspNetCore.SwaggerUI' 6.2.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-qrmm-w75w-3wpx [C:\Users\SublimeNinjaUser\Desktop\TrueCommerce\Solution\TrueCommerce.sln]
-  All projects are up-to-date for restore.

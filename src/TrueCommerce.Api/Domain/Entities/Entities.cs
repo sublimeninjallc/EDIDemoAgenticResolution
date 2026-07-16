@@ -7,14 +7,6 @@ public abstract class AuditedEntity
     public Guid Id { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
     public DateTimeOffset UpdatedAtUtc { get; set; }
-
-    /// <summary>
-    /// Optimistic concurrency control token. Updated automatically by database on each change.
-    /// Used to detect and prevent lost updates in concurrent scenarios.
-    /// In SQL Server, this maps to a ROWVERSION column. In PostgreSQL, this maps to xmin.
-    /// </summary>
-    [Timestamp]
-    public byte[]? RowVersion { get; set; }
 }
 
 public sealed class Partner : AuditedEntity

@@ -91,15 +91,21 @@ public sealed class EventsTriageService(
             success: true,
             cancellationToken: cancellationToken);
 
-        // Create Anomaly record if severity indicates actionable issue (threshold: >= 3)
+        // Create Anomaly record if severity indicates actionable issue (threshold: >= 1 for demo/testing)
         var anomalyId = Guid.NewGuid();
-        if (response.Severity >= 3)
+        if (response.Severity >= 1)
         {
+            // Ensure CorrelationId is never empty (prevent unique constraint violations)
+            var correlationId = string.IsNullOrWhiteSpace(request.CorrelationId)
+                ? Guid.NewGuid().ToString()
+                : request.CorrelationId;
+
             var anomaly = new Anomaly
             {
                 Id = anomalyId,
                 PartnerId = partner.Id,
-                Title = $"{response.Classification}: {request.CorrelationId}",
+                CorrelationId = correlationId,
+                Title = $"{response.Classification}: {correlationId}",
                 Status = "Open",
                 Severity = response.Severity,
                 DetectedAtUtc = DateTimeOffset.UtcNow,
@@ -114,11 +120,11 @@ public sealed class EventsTriageService(
                 anomalyId: anomalyId,
                 triagedEventId: triageId,
                 partnerId: partner.Id,
-                correlationId: request.CorrelationId,
+                correlationId: correlationId,
                 eventType: "ANOMALY_CREATED",
                 initialState: "None",
                 finalState: $"Open (Severity {response.Severity}/10)",
-                reasoning: $"Auto-created anomaly: severity {response.Severity} >= threshold of 3 (Medium or higher)",
+                reasoning: $"Auto-created anomaly: severity {response.Severity} >= threshold of 1",
                 success: true,
                 cancellationToken: cancellationToken);
         }

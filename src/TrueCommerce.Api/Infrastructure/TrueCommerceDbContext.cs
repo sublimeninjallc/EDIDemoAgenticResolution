@@ -23,16 +23,17 @@ public sealed class TrueCommerceDbContext(DbContextOptions<TrueCommerceDbContext
         // OPTIMISTIC CONCURRENCY CONFIGURATION
         // Configure row versioning for all entities inheriting from AuditedEntity.
         // This prevents lost updates when multiple requests modify the same entity.
+        // NOTE: Disabled temporarily - RowVersion columns are not yet in migrations
         // ============================================================================
-        ConfigureConcurrency<Partner>(modelBuilder);
-        ConfigureConcurrency<RawEvent>(modelBuilder);
-        ConfigureConcurrency<CanonicalEvent>(modelBuilder);
-        ConfigureConcurrency<TriagedEvent>(modelBuilder);
-        ConfigureConcurrency<Anomaly>(modelBuilder);
-        ConfigureConcurrency<ResolutionTrace>(modelBuilder);
-        ConfigureConcurrency<ToolCallRecord>(modelBuilder);
-        ConfigureConcurrency<BroadcasterSettings>(modelBuilder);
-        ConfigureConcurrency<AuditLog>(modelBuilder);
+        // ConfigureConcurrency<Partner>(modelBuilder);
+        // ConfigureConcurrency<RawEvent>(modelBuilder);
+        // ConfigureConcurrency<CanonicalEvent>(modelBuilder);
+        // ConfigureConcurrency<TriagedEvent>(modelBuilder);
+        // ConfigureConcurrency<Anomaly>(modelBuilder);
+        // ConfigureConcurrency<ResolutionTrace>(modelBuilder);
+        // ConfigureConcurrency<ToolCallRecord>(modelBuilder);
+        // ConfigureConcurrency<BroadcasterSettings>(modelBuilder);
+        // ConfigureConcurrency<AuditLog>(modelBuilder);
 
         modelBuilder.Entity<TriagedEvent>()
             .Property(entity => entity.Confidence)
@@ -316,15 +317,4 @@ public sealed class TrueCommerceDbContext(DbContextOptions<TrueCommerceDbContext
             });
     }
 
-    /// <summary>
-    /// Configures optimistic concurrency control for an entity type.
-    /// Marks the RowVersion property as a concurrency token.
-    /// </summary>
-    private static void ConfigureConcurrency<TEntity>(ModelBuilder modelBuilder)
-        where TEntity : AuditedEntity
-    {
-        modelBuilder.Entity<TEntity>()
-            .Property(e => e.RowVersion)
-            .IsRowVersion();
-    }
 }

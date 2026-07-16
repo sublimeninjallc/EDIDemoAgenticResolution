@@ -126,6 +126,7 @@ public sealed class OperationalController(
             {
                 Id = a.Id,
                 PartnerId = a.PartnerId,
+                CorrelationId = a.CorrelationId,
                 Title = a.Title,
                 Status = a.ResolutionStatus,
                 Severity = a.Severity,

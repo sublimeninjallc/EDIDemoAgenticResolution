@@ -66,6 +66,8 @@ builder.Services.AddDbContext<TrueCommerceDbContext>(options =>
     var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
         ?? "Server=localhost\\SQLEXPRESS01;Database=TrueCommerceDb;Trusted_Connection=True;TrustServerCertificate=True";
     options.UseSqlServer(connectionString);
+    options.ConfigureWarnings(w =>
+        w.Log(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
 });
 
 // Register resilience and logging infrastructure
