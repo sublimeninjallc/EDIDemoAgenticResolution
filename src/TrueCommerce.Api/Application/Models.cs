@@ -124,5 +124,8 @@ public sealed class AnomalySummary
     public string Status { get; set; } = string.Empty;
     public int Severity { get; set; }
     public DateTimeOffset DetectedAtUtc { get; set; }
+    public DateTimeOffset? ResolvedAtUtc { get; set; }
+    public string ResolutionStatus { get; set; } = string.Empty;
+    public string? ResolutionOutcome { get; set; }
     public string Summary { get; set; } = string.Empty;
 }

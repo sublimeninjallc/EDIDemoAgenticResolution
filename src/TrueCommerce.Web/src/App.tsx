@@ -36,10 +36,14 @@ type PartnerProfile = {
 type AnomalySummary = {
   Id: string
   PartnerId: string
+  CorrelationId: string
   Title: string
   Status: string
   Severity: number
   DetectedAtUtc: string
+  ResolvedAtUtc?: string
+  ResolutionStatus: string
+  ResolutionOutcome?: string
   Summary: string
 }
 
@@ -206,7 +210,6 @@ function formatUtc(value: string): string {
   return new Intl.DateTimeFormat('en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
-    timeZone: 'UTC',
   }).format(new Date(value))
 }
 
@@ -342,7 +345,7 @@ export default function App() {
   )
 
   const openCount = useMemo(
-    () => dashboard.Anomalies.filter((item) => item.Status !== 'Resolved').length,
+    () => dashboard.Anomalies.filter((item) => item.ResolutionStatus !== 'Resolved').length,
     [dashboard.Anomalies],
   )
 
@@ -487,7 +490,7 @@ export default function App() {
       partner: partner.PartnerName,
       partnerTier: partner.PartnerTier,
       severity: `${anomaly.Severity}/10`,
-      status: anomaly.Status,
+      status: anomaly.ResolutionStatus,
       sourceSystem: event.SourceSystem,
       timestamp: new Date().toLocaleTimeString()
     })
@@ -995,10 +998,15 @@ export default function App() {
                           <span className={`severity-indicator severity-${anomaly.Severity}`}>
                             Severity {anomaly.Severity}
                           </span>
-                          <span className={`status-badge ${anomaly.Status.toLowerCase()}`}>
-                            {anomaly.Status}
+                          <span className={`status-badge ${anomaly.ResolutionStatus.toLowerCase()}`}>
+                            {anomaly.ResolutionStatus}
                           </span>
-                          {anomaly.Status === 'Open' && isSelected && (
+                          {anomaly.ResolutionOutcome && (
+                            <span style={{ fontSize: '0.7rem', color: '#059669', fontWeight: 600 }}>
+                              {anomaly.ResolutionOutcome}
+                            </span>
+                          )}
+                          {anomaly.ResolutionStatus === 'Open' && isSelected && (
                             <button
                               onClick={(e) => {
                                 e.stopPropagation()
@@ -1293,11 +1301,16 @@ export default function App() {
                       <span className={`severity-badge severity-${anomaly.Severity}`}>
                         Severity {anomaly.Severity}/10
                       </span>
-                      <span className={`status-badge ${anomaly.Status.toLowerCase()}`}>
-                        {anomaly.Status}
+                      <span className={`status-badge ${anomaly.ResolutionStatus.toLowerCase()}`}>
+                        {anomaly.ResolutionStatus}
                       </span>
+                      {anomaly.ResolutionOutcome && (
+                        <span style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 600, marginLeft: '0.5rem' }}>
+                          Solution: {anomaly.ResolutionOutcome}
+                        </span>
+                      )}
                       <span className="age-badge">{ageDisplay}</span>
-                      {anomaly.Status === 'Open' && (
+                      {anomaly.ResolutionStatus === 'Open' && (
                         <button
                           onClick={() => openResolutionOutcomeModal(anomaly.Id)}
                           style={{

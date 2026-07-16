@@ -131,6 +131,9 @@ public sealed class OperationalController(
                 Status = a.ResolutionStatus,
                 Severity = a.Severity,
                 DetectedAtUtc = a.DetectedAtUtc,
+                ResolvedAtUtc = a.ResolvedAtUtc,
+                ResolutionStatus = a.ResolutionStatus,
+                ResolutionOutcome = a.ResolutionOutcome,
                 Summary = !string.IsNullOrEmpty(a.Description) ? a.Description : $"Anomaly detected on {a.DetectedAtUtc:yyyy-MM-dd HH:mm:ss} UTC"
             })
             .ToList();
