@@ -63,8 +63,12 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddDbContext<TrueCommerceDbContext>(options =>
 {
+    // Fail fast instead of silently falling back: a hardcoded fallback here once
+    // pointed at a differently named database, splitting data by environment.
     var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-        ?? "Server=localhost\\SQLEXPRESS01;Database=TrueCommerceDb;Trusted_Connection=True;TrustServerCertificate=True";
+        ?? throw new InvalidOperationException(
+            "Connection string 'DefaultConnection' is not configured. Define it in appsettings.json " +
+            "or via the ConnectionStrings__DefaultConnection environment variable.");
     options.UseSqlServer(connectionString);
     options.ConfigureWarnings(w =>
         w.Log(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
