@@ -33,6 +33,19 @@
 
 ---
 
+## Diagram Index
+
+Jump straight to a visual instead of reading top to bottom:
+
+- [Data Model Diagram](#data-model-diagram) — every table and relationship in one ER diagram
+- [Local Run Topology](#local-run-topology) — what actually runs in Docker Compose today
+- [Cloud-Ready Topology](#cloud-ready-topology) — the required end-to-end diagram: disparate systems → ingestion → Snowflake → AI service
+- [Assessment Implementation Architecture](#assessment-implementation-architecture) — as-built module map: endpoints, tools, persistence, UI
+- [Resolution Sequence](#resolution-sequence) — request-by-request flow through triage and agentic resolution
+- [Option 1 → Option 2 Pipeline](#how-option-1-supports-option-2) — how the two use cases chain together
+
+---
+
 ## Architecture Positioning
 
 I select **Agentic Anomaly Resolution** as the primary use case because silent partner sync failures create downstream operational, analytical, and financial risk. In a B2B integration environment, the absence of an expected document, acknowledgement, file, or sync event can be as important as an explicit error.
@@ -239,122 +252,121 @@ I use SQL Server with a small operational schema that matches the contracts abov
 | `ToolCallRecords` | Stores deterministic or model-guided tool invocation records. |
 | `BroadcasterSettings` | Stores the walkthrough broadcaster cadence and active state. |
 
-#### Locked Schema Contract
+#### Data Model Diagram
 
-I keep the schema intentionally small and explicit:
+```mermaid
+erDiagram
+    PARTNER ||--o{ RAW_EVENT : originates
+    PARTNER ||--o{ CANONICAL_EVENT : owns
+    PARTNER ||--o{ TRIAGED_EVENT : owns
+    PARTNER ||--o{ ANOMALY : owns
+    PARTNER ||--o{ RESOLUTION_TRACE : owns
+    RAW_EVENT ||--o| CANONICAL_EVENT : "normalizes to"
+    CANONICAL_EVENT ||--o{ TRIAGED_EVENT : "classified as"
+    TRIAGED_EVENT ||--o{ ANOMALY : "escalates to"
+    ANOMALY ||--o{ RESOLUTION_TRACE : "resolved by"
+    RESOLUTION_TRACE ||--o{ TOOL_CALL_RECORD : invokes
+    ANOMALY ||--o{ AUDIT_LOG : "audited by"
+    TRIAGED_EVENT ||--o{ AUDIT_LOG : "audited by"
 
-**Partners**
-- `Id` (`uniqueidentifier`)
-- `PartnerCode` (`nvarchar(50)`)
-- `PartnerName` (`nvarchar(200)`)
-- `PartnerTier` (`nvarchar(50)`)
-- `SourceSystem` (`nvarchar(100)`)
-- `IsActive` (`bit`)
-- `CreatedAtUtc` (`datetime2`)
-- `UpdatedAtUtc` (`datetime2`)
+    PARTNER {
+        guid Id PK
+        string PartnerCode
+        string PartnerName
+        string PartnerTier
+        string SourceSystem
+        bool IsActive
+    }
+    RAW_EVENT {
+        guid Id PK
+        guid PartnerId FK
+        string CorrelationId
+        string EventType
+        string PayloadJson
+        string PayloadHash
+        guid CanonicalEventId FK "nullable"
+        string Status "Pending or Triaged"
+        string Description "nullable, human-readable summary"
+    }
+    CANONICAL_EVENT {
+        guid Id PK
+        guid PartnerId FK
+        guid RawEventId FK
+        string CorrelationId
+        string DocumentType
+        string NormalizedPayloadJson
+        string NormalizedSummary
+    }
+    TRIAGED_EVENT {
+        guid Id PK
+        guid CanonicalEventId FK "nullable"
+        guid PartnerId FK
+        string CorrelationId
+        string ErrorCategory
+        int Severity
+        string RemediationHint
+        bool FallbackUsed
+        string ModelName
+        string PromptVersion "nullable"
+        decimal Confidence
+        string EvidenceJson
+    }
+    ANOMALY {
+        guid Id PK
+        guid PartnerId FK
+        guid TriagedEventId FK
+        string CorrelationId
+        string AnomalyType
+        string Title
+        string Status "legacy: set once at creation, not authoritative"
+        string ResolutionStatus "Open, Resolved, or Escalated -- the authoritative UI state"
+        string ResolutionOutcome "nullable"
+        int Severity
+        datetime DetectedAtUtc
+        datetime ResolvedAtUtc "nullable"
+        guid CurrentResolutionTraceId FK "nullable"
+    }
+    RESOLUTION_TRACE {
+        guid Id PK
+        guid AnomalyId FK
+        guid PartnerId FK
+        string ResolutionState
+        string RecommendedAction
+        string EscalationDecision
+        decimal Confidence
+        string TraceSummary
+        string ModelName
+        string PromptVersion "nullable"
+        datetime StartedAtUtc
+        datetime CompletedAtUtc "nullable"
+    }
+    TOOL_CALL_RECORD {
+        guid Id PK
+        guid ResolutionTraceId FK
+        string ToolName
+        string ToolAction
+        string RequestJson
+        string ResponseJson
+        bool Succeeded
+    }
+    AUDIT_LOG {
+        guid Id PK
+        guid AnomalyId FK "nullable"
+        guid TriagedEventId FK "nullable"
+        guid PartnerId FK
+        string CorrelationId
+        string EventType
+        string LlmPromptSent "nullable"
+        string LlmResponseReceived "nullable"
+        string ToolName "nullable"
+        bool Success "nullable"
+        datetime ExecutedAtUtc
+    }
+```
 
-**RawEvents**
-- `Id` (`uniqueidentifier`)
-- `PartnerId` (`uniqueidentifier`)
-- `CorrelationId` (`nvarchar(100)`)
-- `SourceSystem` (`nvarchar(100)`)
-- `SourceFormat` (`nvarchar(50)`)
-- `EventType` (`nvarchar(100)`)
-- `ExternalReference` (`nvarchar(150)`)
-- `ObservedAtUtc` (`datetime2`)
-- `ReceivedAtUtc` (`datetime2`)
-- `PayloadJson` (`nvarchar(max)`)
-- `PayloadHash` (`nvarchar(128)`)
-- `CanonicalEventId` (`uniqueidentifier`, nullable)
-- `CreatedAtUtc` (`datetime2`)
-- `UpdatedAtUtc` (`datetime2`)
+`BroadcasterSettings` is a standalone singleton config row (walkthrough cadence, enabled flag) with no foreign keys, so it is omitted from the diagram above. Every table also carries the shared `CreatedAtUtc` / `UpdatedAtUtc` audit columns, omitted from the diagram for readability.
 
-**CanonicalEvents**
-- `Id` (`uniqueidentifier`)
-- `PartnerId` (`uniqueidentifier`)
-- `RawEventId` (`uniqueidentifier`)
-- `CorrelationId` (`nvarchar(100)`)
-- `SourceSystem` (`nvarchar(100)`)
-- `SourceFormat` (`nvarchar(50)`)
-- `EventType` (`nvarchar(100)`)
-- `DocumentType` (`nvarchar(50)`)
-- `NormalizedAtUtc` (`datetime2`)
-- `NormalizedPayloadJson` (`nvarchar(max)`)
-- `NormalizedSummary` (`nvarchar(500)`)
-- `CreatedAtUtc` (`datetime2`)
-- `UpdatedAtUtc` (`datetime2`)
-
-**TriagedEvents**
-- `Id` (`uniqueidentifier`)
-- `CanonicalEventId` (`uniqueidentifier`)
-- `PartnerId` (`uniqueidentifier`)
-- `CorrelationId` (`nvarchar(100)`)
-- `ErrorCategory` (`nvarchar(100)`)
-- `Severity` (`int`)
-- `RemediationHint` (`nvarchar(500)`)
-- `FallbackUsed` (`bit`)
-- `ModelName` (`nvarchar(100)`)
-- `ModelVersion` (`nvarchar(50)`)
-- `Confidence` (`decimal(5,2)`)
-- `Summary` (`nvarchar(1000)`)
-- `EvidenceJson` (`nvarchar(max)`)
-- `CreatedAtUtc` (`datetime2`)
-- `UpdatedAtUtc` (`datetime2`)
-
-**Anomalies**
-- `Id` (`uniqueidentifier`)
-- `PartnerId` (`uniqueidentifier`)
-- `TriagedEventId` (`uniqueidentifier`)
-- `AnomalyType` (`nvarchar(100)`)
-- `Title` (`nvarchar(200)`)
-- `Description` (`nvarchar(1000)`)
-- `Severity` (`int`)
-- `Status` (`nvarchar(50)`)
-- `DetectedAtUtc` (`datetime2`)
-- `LastObservedAtUtc` (`datetime2`, nullable)
-- `TargetDueAtUtc` (`datetime2`, nullable)
-- `CurrentResolutionTraceId` (`uniqueidentifier`, nullable)
-- `CreatedAtUtc` (`datetime2`)
-- `UpdatedAtUtc` (`datetime2`)
-
-**ResolutionTraces**
-- `Id` (`uniqueidentifier`)
-- `AnomalyId` (`uniqueidentifier`)
-- `PartnerId` (`uniqueidentifier`)
-- `ResolutionState` (`nvarchar(50)`)
-- `RecommendedAction` (`nvarchar(200)`)
-- `EscalationDecision` (`nvarchar(50)`)
-- `Confidence` (`decimal(5,2)`)
-- `TraceSummary` (`nvarchar(1000)`)
-- `ModelName` (`nvarchar(100)`)
-- `ModelVersion` (`nvarchar(50)`)
-- `StartedAtUtc` (`datetime2`)
-- `CompletedAtUtc` (`datetime2`, nullable)
-- `CreatedAtUtc` (`datetime2`)
-- `UpdatedAtUtc` (`datetime2`)
-
-**ToolCallRecords**
-- `Id` (`uniqueidentifier`)
-- `ResolutionTraceId` (`uniqueidentifier`)
-- `ToolName` (`nvarchar(100)`)
-- `ToolAction` (`nvarchar(100)`)
-- `RequestJson` (`nvarchar(max)`)
-- `ResponseJson` (`nvarchar(max)`)
-- `Succeeded` (`bit`)
-- `StartedAtUtc` (`datetime2`)
-- `CompletedAtUtc` (`datetime2`, nullable)
-- `CreatedAtUtc` (`datetime2`)
-- `UpdatedAtUtc` (`datetime2`)
-
-**BroadcasterSettings**
-- `Id` (`uniqueidentifier`)
-- `IsEnabled` (`bit`)
-- `IntervalSeconds` (`int`)
-- `LastRunAtUtc` (`datetime2`, nullable)
-- `NextRunAtUtc` (`datetime2`, nullable)
-- `ScenarioName` (`nvarchar(100)`)
-- `CreatedAtUtc` (`datetime2`)
-- `UpdatedAtUtc` (`datetime2`)
+Two fields are worth calling out because they are easy to misread from the names alone: `Anomaly.Status` is a legacy field written once at creation (and by the escalation tool) — the UI and API read `Anomaly.ResolutionStatus` as the authoritative state (`Open` / `Resolved` / `Escalated`). `RawEvent.Description` and the `PromptVersion` fields on `TriagedEvent`/`ResolutionTrace` were added after the initial schema pass and are nullable so historical rows stay valid.
 
 #### Data Contract Rules
 
@@ -368,15 +380,7 @@ I keep the schema intentionally small and explicit:
 
 #### Shared Columns
 
-I use the same audit pattern across tables:
-
-- `Id`
-- `CreatedAtUtc`
-- `UpdatedAtUtc`
-- `CreatedBy`
-- `UpdatedBy`
-- `CorrelationId` where applicable
-- `SourceSystem` where applicable
+I use the same audit pattern across tables via a common `AuditedEntity` base: `Id`, `CreatedAtUtc`, `UpdatedAtUtc`. `CorrelationId` and `SourceSystem` appear on the tables where they apply, shown per-table in the [data model diagram](#data-model-diagram) above.
 
 #### Naming Rules
 
@@ -387,14 +391,7 @@ I use the same audit pattern across tables:
 
 #### Indexing And Relationships
 
-- `Partners` has one-to-many relationships to events and anomalies.
-- `RawEvents` links to `Partners` and optionally to `CanonicalEvents`.
-- `CanonicalEvents` links to `TriagedEvents`.
-- `TriagedEvents` links to `Anomalies`.
-- `ResolutionTraces` links to `Anomalies`.
-- `ToolCallRecords` links to `ResolutionTraces`.
-
-I keep indexes focused on lookup and Operational Paths:
+Table relationships are shown in the [data model diagram](#data-model-diagram) above. I keep indexes focused on lookup and Operational Paths:
 
 - partner id
 - correlation id
@@ -632,12 +629,15 @@ This is an architecturally stronger position than calling an LLM directly from r
 
 I end with a clean pipeline:
 
-```text
-Raw operational signals
-  -> Option 1: Event Monitoring and Triage
-  -> normalized event, severity, remediation hint, fallback metadata
-  -> Option 2: Agentic Anomaly Resolution
-  -> tool calls, action recommendation, resolution trace, escalation decision
+```mermaid
+flowchart LR
+    raw[Raw operational signals]
+    opt1["Option 1: Event Monitoring & Triage<br/>normalize · classify · score"]
+    ctx[Normalized event, severity,<br/>remediation hint, fallback metadata]
+    opt2["Option 2: Agentic Anomaly Resolution<br/>tool calls · action · trace"]
+    out[Resolution trace &<br/>escalation decision]
+
+    raw --> opt1 --> ctx --> opt2 --> out
 ```
 
 ### Industry-Standard Design Approach
@@ -876,24 +876,6 @@ The deployment story is intentionally simple:
 
 ### Local Run Topology
 
-```text
-Developer Machine
-  |
-  |-- Docker Compose
-      |
-      |-- api: ASP.NET Core Web API service
-      |     |-- /events/triage
-      |     |-- /anomalies/resolve
-      |     |-- /operational/anomalies
-      |
-      |-- ui: operational dashboard
-      |
-      |-- db: SQL Server-backed persistence
-      |     |-- anomalies
-      |     |-- normalized_events
-      |     |-- resolution_traces
-```
-
 ```mermaid
 flowchart TB
     user[Architect / Reviewer]
@@ -988,18 +970,6 @@ Recommended fixture scenarios:
 I keep the fixtures in code as typed seed data or JSON files loaded at startup. They stay stable so unit tests, integration tests, UI Walkthroughs, and agent traces are repeatable.
 
 ### Cloud-Ready Topology
-
-```text
-Acquired Platforms / EDI Gateways / ERP Connectors / SFTP Jobs
-  -> Kafka-compatible event stream for high-volume telemetry ingestion
-  -> Event Intelligence service for normalization and triage
-  -> Azure SQL for operational state and traces
-  -> Snowflake on Azure for analytical event lake and reporting
-  -> Agentic Resolution service for tool-based anomaly response
-  -> Durable command queue for retries, delayed work, and dead-letter handling
-  -> Operations UI hosted as containerized app or static web app
-  -> GitHub Actions for test, build, container publish, and deployment
-```
 
 ```mermaid
 flowchart LR
@@ -1217,89 +1187,59 @@ The tests validate the contract and the workflow, not just the happy path. That 
 
 ## 8. Architecture Overview
 
-The diagrams are embedded inline in the sections that explain them:
+See the [Diagram Index](#diagram-index) at the top of this document to jump straight to any of them. The diagrams are embedded inline in the sections that explain them, all as Mermaid unless noted:
 
-- option flow and scope split;
-- local run topology;
-- cloud-ready topology;
-- agent resolution sequence;
-- GitHub Project delivery plan.
+- option 1 → option 2 pipeline (Section 2);
+- data model / ER diagram (Section 5, Database Design);
+- local run topology (Section 5.2);
+- cloud-ready topology (Section 5.2) — this is the required end-to-end diagram showing data moving from disparate systems through ingestion into Snowflake and how the AI service interacts with the ecosystem;
+- assessment implementation architecture (below) — as-built module map, replaces the conceptual/target diagram for "what actually runs";
+- agent resolution sequence (Section 10).
 
-I can still preview the Mermaid files locally if needed, but the design document itself now carries the primary architecture visuals.
+The GitHub Project delivery plan is not a diagram embedded here; it is tracked directly in GitHub Project issues, with the narrative summary linked from Section 20.
 
 ### Conceptual Architecture
 
-```text
-Disparate Platforms / Acquired Systems
-    | ERP connectors, EDI gateways, APIs, SFTP, workflow logs
-    v
-Event Producers
-    | raw sync events, error logs, acknowledgements, partner metadata
-    v
-Kafka-Compatible Event Backbone
-    | event stream and routing layer
-    v
-Event Intelligence Service
-    | normalize, classify, score severity, suggest remediation
-    | writes canonical operational events
-    v
-Operational Store + Snowflake Data Lake
-    | operational trace store for active resolution
-    | Snowflake for analytics, reporting, ML features, trend analysis
-    v
-Agentic Resolution Service
-    | receives anomaly alerts
-    | enriches with partner context
-    | invokes tools
-    | records resolution trace
-    v
-Operational Tools
-    | partner health check
-    | sync history check
-    | outreach
-    | ticketing
-    | human escalation
-    v
-Operations UI
-    | anomaly queue
-    | partner detail
-    | event triage
-    | agent trace
-    | action status
-```
+The target end-to-end shape — disparate platforms through a Kafka-compatible backbone into Event Intelligence, Snowflake, and the Agentic Resolution Service — is the [Cloud-Ready Topology](#cloud-ready-topology) diagram below. I do not duplicate it here; the two views were drifting out of sync with each other, and a single canonical target diagram is easier to keep accurate than two.
 
 ### Assessment Implementation Architecture
 
-```text
-ASP.NET Core Web API Application (.NET 10)
-    |
-    |-- /events/triage
-    |     |-- schema normalization
-    |     |-- LLM triage adapter
-    |     |-- fallback classifier
-    |
-    |-- /anomalies/resolve
-    |     |-- anomaly policy
-    |     |-- agent planner
-    |     |-- tool registry
-    |     |-- resolution trace
-    |
-    |-- Mock tools
-    |     |-- check_partner_health
-    |     |-- check_sync_history
-    |     |-- send_partner_outreach
-    |     |-- open_internal_ticket
-    |     |-- escalate_to_human
-    |
-    |-- EF Core Code-First Persistence
-    |     |-- anomaly records
-    |     |-- normalized events
-    |     |-- resolution traces
-    |
-    |-- UI
-          |-- anomaly queue
-          |-- triage detail
-          |-- trace timeline
+This is the as-built module map for what actually runs today, distinct from the target topology above: which endpoint owns which internal steps, which tools it calls, and what gets persisted.
+
+```mermaid
+flowchart TB
+    api[ASP.NET Core Web API — .NET 10]
+
+    subgraph triageFlow["POST /events/triage"]
+        norm[Schema normalization]
+        llmTriage[LLM triage adapter]
+        fallback[Deterministic fallback classifier]
+    end
+
+    subgraph resolveFlow["POST /anomalies/resolve"]
+        policy[Anomaly policy]
+        planner[Agent planner]
+        registry[Tool registry]
+        trace[Resolution trace writer]
+    end
+
+    subgraph mockTools["Mock tools"]
+        t1[check_partner_health]
+        t2[check_sync_history]
+        t3[open_internal_ticket]
+        t4[notify_partner_outreach]
+        t5[escalate_to_operations]
+    end
+
+    ef[(EF Core code-first persistence<br/>anomalies · events · traces<br/>tool calls · audit log)]
+    ui[React UI<br/>anomaly queue · triage detail · trace timeline]
+
+    ui --> api
+    api --> triageFlow
+    api --> resolveFlow
+    registry --> mockTools
+    triageFlow --> ef
+    resolveFlow --> ef
 ```
 
 ### Agentic Implementation
@@ -1466,9 +1406,9 @@ This approach keeps my code implementation agent-agnostic while still allowing A
 | --- | --- | --- | --- |
 | check_partner_health | Inspect partner/platform health state | No | No |
 | check_sync_history | Retrieve recent sync history | No | No |
-| send_partner_outreach | Send templated external communication | Yes | For high-risk partners in production |
 | open_internal_ticket | Create internal support/engineering ticket | Yes | No for severity >= medium |
-| escalate_to_human | Notify operations team for review | Yes | No |
+| notify_partner_outreach | Send templated external communication | Yes | For high-risk partners in production |
+| escalate_to_operations | Notify operations team for review | Yes | No |
 
 ### Agent Guardrails
 
@@ -1766,14 +1706,12 @@ I pin the client-generation workflow instead of generating ad hoc.
 
 #### Local Login And Security
 
-I keep the local build to a single full-access user with a simple login page.
+I scope authentication out of the assessment build entirely rather than building a login page for a single local user. The API and UI run open on localhost with no session, no cookie, and no credential check on any endpoint, including the admin/reset endpoints.
 
-- login credentials come from local configuration or user-secrets
-- the session uses an `HttpOnly` cookie
-- the cookie lifetime is short enough for the assessment walkthrough but long enough for the demo
+- no login page, no session cookie, no credential store in the assessment build
 - CORS is restricted to the local UI origin
-- antiforgery is enabled where browser write operations need it
 - no roles, no Entra ID, and no required SSO in the assessment build
+- the production authentication path below is the intended real-world design; the local build does not implement it, since a single-reviewer local walkthrough gets no security value from a login screen and the time was better spent on the agentic workflow itself
 
 #### Logging And Observability
 
@@ -2000,7 +1938,6 @@ My UI should feel like an operational B2B integration tool, not a marketing site
 
 ### Primary Views
 
-- **Login Page:** a simple local login that opens the walkthrough with a single full-access identity.
 - **Anomaly Queue:** filterable list of partner sync anomalies by severity, tier, status, and age.
 - **Partner Context Panel:** partner tier, expected cadence, last sync, document type, source system, historical reliability.
 - **Event Intelligence Panel:** recent related events, classifications, severity, remediation suggestions.
@@ -2022,7 +1959,7 @@ This is a responsive web dashboard, not a separate mobile app. I keep the layout
 
 I expose application documentation through the frontend so the walkthrough has a built-in reference surface.
 
-I do not upload the PRD or the SD into the application. Instead, I publish app-specific documentation that helps a reviewer understand the runtime:
+I publish app-specific documentation that helps a reviewer understand the runtime without leaving the app:
 
 - overview of the app purpose and workflow;
 - endpoint catalog;
@@ -2034,17 +1971,20 @@ I do not upload the PRD or the SD into the application. Instead, I publish app-s
 - security and safety notes;
 - troubleshooting notes.
 
-I surface this content in a dedicated documentation view or help drawer inside the UI. The source can be static Markdown rendered by the frontend or a small app-owned documentation endpoint that returns curated content. The important part is that the documentation is part of the product experience, not a separate uploaded file set.
+I also render the assignment's own source documents — the Technical Interview Prompt, PRD, SD, and ADR — directly inside the app on a dedicated Deliverables page, fetched live from the `assignment/` folder rather than copy-pasted, so the reviewer never has to leave the running app to see the design artifacts that produced it. That is in addition to, not instead of, the curated app-specific documentation above.
+
+I surface both through a dedicated documentation view inside the UI, backed by static Markdown rendered by the frontend. The important part is that the documentation is part of the product experience, not a separate uploaded file set.
 
 ### Documentation Hierarchy
 
 I keep documentation in three layers so the reviewer can navigate it without guessing:
 
-- **System docs:** PRD, SD, ADR, and delivery model in `Assignment/`
-- **Run docs:** README for prerequisites, commands, ports, test execution, reset steps, and walkthrough flow
-- **User docs:** app-owned help content inside the frontend for glossary, workflow guidance, endpoint summary, and safety notes
+- **System docs:** the Technical Interview Prompt, PRD, SD, and ADR in `assignment/` — these are the required deliverables, and the app's Deliverables page renders them live from this folder.
+- **Process docs:** delivery model and spec-driven implementation notes in `implementation/` — supporting reference material, not assignment deliverables.
+- **Run docs:** README for prerequisites, commands, ports, test execution, reset steps, and walkthrough flow.
+- **User docs:** app-owned help content inside the frontend for glossary, workflow guidance, endpoint summary, and safety notes.
 
-I do not duplicate the PRD or SD inside the app. I use the README for execution and the frontend docs for users.
+The README links to `assignment/` and `implementation/` for anyone reading outside the app; the in-app Deliverables and Documentation views cover the same ground for anyone reviewing the running app.
 
 ---
 
@@ -2105,14 +2045,14 @@ I treat security as part of the runtime design, not as a later add-on.
 
 ### Security Model
 
-- I use a single local run user with full access and a simple login page.
+- I run the assessment build with no authentication at all; every endpoint, including the admin/reset endpoints, is reachable without a login or session.
 - I do not implement roles in the assessment build.
 - I protect write operations with policy checks and keep side-effecting tool calls behind explicit approval rules.
 - I minimize sensitive partner data in prompts and traces.
 - I redact secrets, credentials, and raw payloads from logs.
 - I store structured audit records for user actions, agent actions, and tool outcomes.
 - I validate all inbound request payloads and all model outputs against typed schemas.
-- I keep CORS, antiforgery, and local network exposure conservative for the Local runtime.
+- I keep CORS and local network exposure conservative for the Local runtime; antiforgery tokens are not implemented since the assessment build has no session to protect.
 
 ### Production Authentication Path
 
@@ -2135,32 +2075,31 @@ The proper production path for this kind of app would be Microsoft Entra ID with
 - secret-handling strategy;
 - local threat notes for the Local runtime.
 
-### SECURITY CAVEAT: Unauthenticated Admin Endpoints
+### SECURITY CAVEAT: The Entire API Is Unauthenticated
 
 **⚠️ DEVELOPMENT-ONLY WARNING**
 
-The assessment implementation includes an **unauthenticated admin endpoint** at `POST /admin/reset-data` for database reset and synthetic test data generation. This endpoint:
+There is no login page, no session, and no authentication middleware anywhere in the assessment build — every endpoint on the API is reachable by anyone who can reach the port, not only the admin routes. That includes four unauthenticated admin endpoints in particular:
 
-- requires **NO authentication or authorization checks**;
-- **truncates transactional data** (events, anomalies, traces, tool calls);
-- **regenerates random test events** from 5 message types;
-- is **intended for local development and testing only**.
+- `POST /admin/reset-data` — **truncates transactional data** (events, anomalies, traces, tool calls) and reseeds partners;
+- `POST /admin/clear-data` — clears events, anomalies, and traces without reseeding;
+- `POST /admin/generate-events` — **regenerates random test events**, cycling through 7 scenario types;
+- `POST /admin/triage-all-events` — bulk-triages every pending event.
 
-**This endpoint must NOT be exposed to production or shared environments.**
+**None of these endpoints, nor any other endpoint in the API, must be exposed to production or shared environments as-is.**
 
 Remediation for production:
 
-1. Restrict access by network policy (internal subnet only, VPN required).
-2. Add authentication check requiring valid JWT or session cookie.
-3. Add authorization check for admin or test roles only.
-4. Add an explicit environment variable gate that disables the endpoint in production.
-5. Log all data reset operations with timestamps and correlation IDs.
-6. Consider rate-limiting or cooldown periods between resets.
-7. Move test data generation to a separate command-line tool or initialization script rather than a live endpoint.
+1. Implement the authentication path described above (Entra ID / OIDC / OAuth 2.0, JWT bearer for the API, cookie session for the web app).
+2. Restrict admin endpoints further by network policy (internal subnet only, VPN required) and an admin/test-only role.
+3. Add an explicit environment variable gate that disables the admin endpoints in production.
+4. Log all data reset operations with timestamps and correlation IDs.
+5. Consider rate-limiting or cooldown periods between resets.
+6. Move test data generation to a separate command-line tool or initialization script rather than a live endpoint.
 
-**Local Development**: The endpoint is safe for CI/CD, isolated local testing, and assessment walkthroughs because the local environment has no external network exposure and no production data.
+**Local Development**: The endpoints are safe for CI/CD, isolated local testing, and assessment walkthroughs because the local environment has no external network exposure and no production data.
 
-**Target State**: In a Kubernetes or Azure Container Apps production deployment, the endpoint should be gated behind a separate admin service, authentication, and strict network policy, or removed entirely if tests use a fixture loader rather than live reset.
+**Target State**: In a Kubernetes or Azure Container Apps production deployment, the whole API should sit behind the authentication path above, with admin routes additionally gated behind a separate admin service and strict network policy, or removed entirely if tests use a fixture loader rather than live reset.
 
 ---
 

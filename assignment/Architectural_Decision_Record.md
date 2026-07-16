@@ -102,13 +102,13 @@ I do not implement roles, Entra ID, or required single sign-on in the assessment
 
 The production-ready methods I would use later are Microsoft Entra ID, OpenID Connect, OAuth 2.0, JWT bearer tokens for APIs, cookie-based auth for the web app, and policy-based authorization or claims-based access control.
 
-For the local assessment run, I use a simple cookie session with a hardcoded local login and a conservative CORS boundary restricted to the local web origin.
+For the local assessment run, I scope authentication out entirely rather than build a login page for a single local reviewer: no session, no cookie, no credential check on any endpoint. CORS stays restricted to the local web origin. A single-reviewer local walkthrough gets no real security value from a login screen, so that time went into the agentic workflow instead — the production path above is the intended real design, not something the local build approximates.
 
 ### ADR-011: Expose Documentation in the Frontend
 
 I expose application documentation through the UI as curated, app-owned content.
 
-I do not upload the PRD or SD into the application. The app should expose its own operating guidance, endpoint summary, and glossary instead.
+Beyond the app's own operating guidance, endpoint summary, and glossary, I also render the assignment's source documents (Technical Interview Prompt, PRD, SD, ADR) directly in the app on a Deliverables page, fetched live from the `assignment/` folder so there is no copy to drift out of sync.
 
 ### ADR-012: Keep CI/CD Lightweight but Visible
 
